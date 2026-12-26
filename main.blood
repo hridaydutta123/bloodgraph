@@ -16,6 +16,7 @@ struct Opts {
     m: u64,
     prob: f64,
     seed: u64,
+    threads: u64,
     algorithm: str,
     model: str,
     algorithms: str,
@@ -39,6 +40,7 @@ fn default_opts() -> Opts {
         m: 0,
         prob: 0.0,
         seed: 0,
+        threads: 1,
         algorithm: "",
         model: "",
         algorithms: "",
@@ -194,7 +196,10 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--algorithms" {
             opts.algorithms = next_val(args, i)?;
             i += 1;
-        } else if a == "--threads" || a == "--memory-limit" || a == "--execution" ||
+        } else if a == "--threads" {
+            opts.threads = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--memory-limit" || a == "--execution" ||
                   a == "--compression" || a == "--timeout" || a == "--temp-dir" ||
                   a == "--disk-limit" || a == "--compare" || a == "--strategy" {
             if i < args.len() && !is_flag(args.get(i)?) {
@@ -450,7 +455,7 @@ fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move 
     0
 }
 
-fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     if p.cmd == "" || p.cmd == "help" {
         std.sys.Stdio.write_out(USAGE)?;
         return 2;
@@ -506,7 +511,11 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails
         return cmd_degree(p, g)?;
     }
     if p.cmd == "pagerank" {
-        let scores = bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?;
+        let scores = if p.opts.threads > 1 {
+            bloodgraph.algos.pagerank_par(g, 0.85, 1.0e-8, 100)?
+        } else {
+            bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?
+        };
         return cmd_scored(p, g, scores, "pagerank")?;
     }
     if p.cmd == "eigenvector" {
@@ -546,7 +555,11 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails
         return 0;
     }
     if p.cmd == "triangles" {
-        let t = bloodgraph.algos.triangles(g)?;
+        let t = if p.opts.threads > 1 {
+            bloodgraph.algos.triangles_par(g)?
+        } else {
+            bloodgraph.algos.triangles(g)?
+        };
         let list = Vec.new<str>();
         list.push("triangles");
         list.push("$t");
@@ -817,7 +830,8 @@ fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Std
 }
 
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
-    try {
+    provide { std.tasks.PoolTasks } {
+        try {
         let p = parse_args(std.os.args())?;
         run(p)?
     } catch {
@@ -879,4 +893,5 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
             1
         }
     }
+}
 }

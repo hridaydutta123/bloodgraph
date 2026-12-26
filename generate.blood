@@ -6,22 +6,14 @@ struct Rng {
     state: u64,
 }
 
-fn rng_new(seed: u64) -> Rng {
-    Rng { state: if seed == 0 { 0x9E3779B97F4A7C15 } else { seed } }
+fn rng_state(seed: u64) -> u64 {
+    if seed == 0 { 0x9E3779B97F4A7C15 } else { seed }
 }
 
 @overflow(wrap)
-fn next_u64(mut r: Rng) -> u64 {
-    r.state = r.state * 6364136223846793005 + 1442695040888963407;
-    let z = r.state;
-    (z >> 29) | (z << 35)
-}
-
-fn below(mut r: Rng, bound: u64) -> u64 {
-    if bound == 0 {
-        return 0;
-    }
-    next_u64(mut r) % bound
+fn rng_next(state: u64) -> u64 {
+    let s = state * 6364136223846793005 + 1442695040888963407;
+    (s >> 29) | (s << 35)
 }
 
 struct EdgeU {
@@ -58,11 +50,12 @@ fn fen_prefix(f: view Fenwick, i: u64) -> u64 fails { std.NotFound } {
 }
 
 // Sample a vertex with probability proportional to its current degree.
-fn fen_pick(mut f: Fenwick, total: u64, mut r: Rng) -> u64 fails { std.NotFound, bloodgraph.import.ImportError } {
+// `raw` is a uniform draw in [0, total).
+fn fen_pick(f: view Fenwick, total: u64, raw: u64) -> u64 fails { std.NotFound, bloodgraph.import.ImportError } {
     if total == 0 {
         fail bloodgraph.import.ImportError.BadIndex;
     }
-    let x = below(mut r, total) + 1;
+    let x = raw + 1;
     // smallest index with prefix >= x
     let lo: u64 = 0;
     let hi = f.n - 1;
@@ -80,6 +73,7 @@ fn fen_pick(mut f: Fenwick, total: u64, mut r: Rng) -> u64 fails { std.NotFound,
 // Barabasi-Albert preferential attachment: seed clique of m vertices, then
 // each new vertex attaches to m distinct targets drawn proportionally to
 // current degree (exact linear preferential attachment via Fenwick tree).
+@overflow(wrap)
 pub fn barabasi_albert(n: u64, m: u64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
     let edges = Vec.with_capacity<EdgeU>(n * m);
     let m0 = if m < 1 { 1 } else if m + 1 > n { n } else { m + 1 };
@@ -96,18 +90,22 @@ pub fn barabasi_albert(n: u64, m: u64, seed: u64) -> bloodgraph.graph.Graph fail
     for v in 0..m0 {
         fen_add(mut fen, v, deg.get(v)?)?;
     }
-    let r = rng_new(seed);
+    let state = rng_state(seed);
     for v in m0..n {
         let picked = Vec.with_capacity<u64>(m);
         let chosen: u64 = 0;
         let tries: u64 = 0;
         let total = fen_prefix(fen, v - 1)?;
+        dbg(total);
+        dbg(v);
         while chosen < m {
             tries += 1;
             if tries > 200 * m + 100 {
                 break;
             }
-            let t = fen_pick(mut fen, total, mut r)?;
+            state = state * 6364136223846793005 + 1442695040888963407;
+            let raw = (state >> 29) | (state << 35);
+            let t = fen_pick(fen, total, raw % total)?;
             if t == v || picked.contains(t) {
                 continue;
             }
@@ -116,17 +114,21 @@ pub fn barabasi_albert(n: u64, m: u64, seed: u64) -> bloodgraph.graph.Graph fail
             picked.push(t);
             chosen += 1;
         }
+        // v's acquired degree joins the attachment pool for future vertices
+        fen_add(mut fen, v, chosen)?;
     }
     from_edges(n, mut edges, false)?
 }
 
 // Erdos-Renyi G(n, p).
+@overflow(wrap)
 pub fn erdos_renyi(n: u64, p: f64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
     let edges = Vec.with_capacity<EdgeU>((n * n / 2) + 8);
-    let r = rng_new(seed);
+    let state = rng_state(seed ^ 0x51ED270B);
     for u in 0..n {
         for v in (u + 1)..n {
-            let x = next_u64(mut r) % 1000000;
+            let x = rng_next(state) % 1000000;
+            state = rng_next(state);
             let pv: u64 = (p.clamp(0.0, 1.0) * 1000000.0).to_u64();
             if x < pv {
                 edges.push(EdgeU { a: u.to_u32(), b: v.to_u32() });

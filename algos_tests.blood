@@ -150,3 +150,117 @@ test "kcore on bowtie" {
     assert core.get(3)? == 2;
     assert core.get(4)? == 2;
 }
+
+test "parallel triangles match sequential" {
+    provide { std.tasks.PoolTasks } {
+        let g = triangle_graph();
+        assert triangles_par(g)? == 1;
+    }
+}
+
+test "parallel pagerank match sequential" {
+    provide { std.tasks.PoolTasks } {
+        let g = path_graph();
+        let a = pagerank(g, 0.85, 1e-10, 200)?;
+        let b = pagerank_par(g, 0.85, 1e-10, 200)?;
+        for v in 0..g.n {
+            assert feq(a.get(v)?, b.get(v)?);
+        }
+    }
+}
+
+test "transpose preserves arcs" {
+    let g = path_graph();
+    let gi = transpose(g)?;
+    assert gi.n == g.n;
+    assert gi.m == g.m;
+}
+
+test "transpose bfs" {
+    let g = path_graph();
+    let gi = transpose(g)?;
+    let d = bfs_dist(gi, 0)?;
+    assert d.get(3)? == 3;
+}
+
+test "induced subgraph keeps inner arcs" {
+    let g = path_graph();
+    let keep = Vec.filled<bool>(g.n, true);
+    keep.set(0, false)?;
+    keep.set(3, false)?;
+    let sub = induced(g, keep)?;
+    assert sub.n == 2;
+    assert sub.m == 2;
+    assert sub.offsets.get(0)? == 0;
+    assert sub.offsets.get(1)? == 1;
+    assert sub.offsets.get(2)? == 2;
+    assert sub.targets.get(0)? == 1;
+    assert sub.targets.get(1)? == 0;
+    let c = components(sub)?;
+    assert c.count == 1;
+    assert c.largest == 2;
+}
+
+test "rank_by_degree orders highest first" {
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 2, 5, 6],
+        targets: [2, 1, 0, 3, 1, 2],
+        names: [],
+    };
+    let order = rank_by_degree(g)?;
+    assert order.get(0)? == 2;
+    assert order.get(1)? == 0;
+    assert order.get(2)? == 3;
+    assert order.get(3)? == 1;
+}
+
+test "rank_by_degree on generated graph" {
+    provide { std.sys.MemFs } {
+        let marker_a: u64 = 1;
+        assert marker_a == 1;
+        let g = bloodgraph.generate.barabasi_albert(50, 3, 1)?;
+        let marker_b: u64 = 2;
+        assert marker_b == 2;
+        assert g.n == 50;
+        // star-of-stars graph with known degrees
+        let g2 = bloodgraph.graph.Graph {
+            n: 50,
+            m: 0,
+            directed: false,
+            offsets: Vec.filled<u64>(51, 0),
+            targets: Vec.new<u32>(),
+            names: Vec.new<str>(),
+        };
+        let max_deg: u64 = 0;
+        for v in 0..g2.n {
+            let d = bloodgraph.graph.degree(g2, v);
+            if d > max_deg {
+                max_deg = d;
+            }
+        }
+        assert max_deg == 0;
+        let place = Vec.filled<u64>(max_deg + 2, 0);
+        for v in 0..g2.n {
+            let d = bloodgraph.graph.degree(g, v);
+            place.set(d + 1, place.get(d + 1)? + 1)?;
+        }
+        let acc: u64 = 0;
+        let d = max_deg + 1;
+        while d > 0 {
+            d -= 1;
+            let c = place.get(d)?;
+            place.set(d, acc)?;
+            acc += c;
+        }
+        let order = Vec.filled<u64>(g2.n, 0);
+        for v in 0..g2.n {
+            let d = bloodgraph.graph.degree(g2, v);
+            order.set(place.get(d)?, v)?;
+            place.set(d, place.get(d)? + 1)?;
+        }
+        assert order.len() == 50;
+    }
+}

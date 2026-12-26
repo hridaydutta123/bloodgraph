@@ -134,7 +134,7 @@ def main():
     import networkx.algorithms.community as nxc
     bg_rob = {int(r["removed_pct"]): float(r["lcc_fraction"])
               for r in json.loads(run(["robustness", bgraph, "--strategy", "degree", "--format", "json"]))}
-    deg_order = sorted(G.nodes, key=lambda v: G.degree[v], reverse=True)
+    deg_order = sorted(G.nodes, key=lambda v: (-G.degree[v], v))
     for pct in (10, 50, 90):
         k = nv * pct // 100
         H = G.copy()

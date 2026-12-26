@@ -31,3 +31,15 @@ test "erdos-renyi bounds" {
     let g1 = erdos_renyi(20, 0.0, 1)?;
     assert g1.m == 0;
 }
+
+test "fenwick prefix sums" {
+    let f = fen_new(8)?;
+    fen_add(mut f, 2, 5)?;
+    fen_add(mut f, 5, 3)?;
+    fen_add(mut f, 7, 1)?;
+    assert fen_prefix(f, 1)? == 0;
+    assert fen_prefix(f, 2)? == 5;
+    assert fen_prefix(f, 5)? == 8;
+    assert fen_prefix(f, 6)? == 8;
+    assert fen_prefix(f, 7)? == 9;
+}
