@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Clang (Blood requires 16+)
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+
+      - name: Install Blood toolchain
+        run: |
+          curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
+          sh install.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Check
+        run: |
+          for i in 1 2 3 4 5; do
+            if blood check; then exit 0; fi
+            echo "retrying (known flaky 0.0.23 query compiler)"
+          done
+          exit 1
+
+      - name: Unit tests
+        run: |
+          for i in 1 2 3 4 5; do
+            if blood test; then exit 0; fi
+            echo "retrying (known flaky 0.0.23 query compiler)"
+          done
+          exit 1
+
+      - name: Build
+        run: |
+          for i in 1 2 3 4 5; do
+            if blood build; then exit 0; fi
+            echo "retrying"
+          done
+          exit 1
+
+      - name: CLI smoke test
+        run: |
+          ./bloodgraph doctor
+          ./bloodgraph generate --model barabasi-albert --nodes 1000 --m 3 --seed 42 -o /tmp/net.bgraph
+          ./bloodgraph info /tmp/net.bgraph
+          ./bloodgraph pagerank /tmp/net.bgraph --top 5 --format json
+          ./bloodgraph triangles /tmp/net.bgraph
+
+      - name: Cross-check vs NetworkX
+        run: |
+          pip install networkx scipy numpy
+          python3 bench/crosscheck.py
