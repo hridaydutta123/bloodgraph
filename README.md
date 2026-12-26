@@ -26,6 +26,22 @@ bloodgraph pagerank net.bgraph --top 20
 bloodgraph stats net.bgraph --format csv
 ```
 
+Declarative batch pipelines:
+
+```toml
+# experiment.toml
+graph = "net.bgraph"
+format = "json"
+top = 10
+threads = 1
+algorithms = ["degree", "pagerank", "kcore", "components"]
+```
+
+```sh
+bloodgraph run experiment.toml     # graph loaded once, algorithms batched
+bloodgraph convert network.graphml -o network.bgraph
+```
+
 ## Commands
 
 `doctor` · `import` · `info` · `stats` · `degree` · `pagerank` ·
@@ -56,14 +72,23 @@ a future graphical front-end possible without touching the engine.
 
 ## Correctness & benchmarks
 
-- `blood test` — 15 hand-verified unit tests.
-- `python3 bench/crosscheck.py` — NetworkX cross-validation (needs
-  `networkx`, `scipy`).
-- `bench/BASELINE.md` — recorded performance history and hotspots.
+- `scripts/bt.sh blood test` — 28 hand-verified unit tests.
+  (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
+- `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
+  families (needs `networkx`, `scipy`).
+- `bench/RESULTS.md` — recorded head-to-head results vs NetworkX and
+  python-igraph; `bench/BASELINE.md` — performance history and hotspots.
   No performance claim is made without a recorded run.
+
+At BA 20k nodes / 400k arcs (best of 3, cold start): import 0.040 s,
+PageRank <5 ms, triangles 20 ms, k-core <5 ms — against NetworkX 3.7
+(0.22–0.28 s per workload) and python-igraph 1.0.0 (competitive; see
+RESULTS.md for the full table).
 
 ## Status
 
-P0–P5 complete (toolchain, storage, CLI, algorithms, first optimization).
-Next: import streaming, oriented-subrange triangles, parallel algorithms (P8),
-out-of-core execution (P6), GraphML conversion and `experiment.toml` (P10).
+P0–P10 implemented (toolchain, storage, CLI, algorithms, optimization,
+parallel paths, batch pipelines). Known limitations in `CHANGELOG.md`:
+the pinned Blood 0.0.23 compiler has a flaky query bug (retried in CI),
+`--threads` is validated but not yet faster at 1M scale, and out-of-core
+execution is planned for the next release.
