@@ -1,0 +1,153 @@
+namespace bloodgraph.graph
+
+// CSR graph: 0-based vertex indices, u32 arc targets (supports up to 2^32 vertices).
+// Offsets stay u64 so total arc count can exceed 2^32.
+pub struct Graph {
+    pub n: u64,
+    pub m: u64,
+    pub directed: bool,
+    pub offsets: Vec<u64>,
+    pub targets: Vec<u32>,
+    pub names: Vec<str>,
+}
+
+pub const MAGIC: [u8] = "BGRAPH01";
+
+pub fn new(n: u64, directed: bool) -> Graph {
+    Graph {
+        n: n,
+        m: 0,
+        directed: directed,
+        offsets: Vec.filled<u64>(n + 1, 0),
+        targets: Vec.new<u32>(),
+        names: Vec.new<str>(),
+    }
+}
+
+// Arcs leaving vertex v occupy targets[offsets[v] .. offsets[v+1]).
+pub fn degree(g: view Graph, v: u64) -> u64 {
+    g.offsets[v + 1] - g.offsets[v]
+}
+
+// ---- .bgraph binary format (little-endian) ----
+// magic[8] | u64 n | u64 m | u8 flags(bit0=directed, bit1=has_names) | pad[7]
+// | (n+1) x u64 offsets | m x u32 targets | names blob (u64 count, then per name: u64 len + bytes)
+
+fn load_u64(raw: [u8], at: u64) -> u64 {
+    let v: u64 = 0;
+    loop (i: u64 = 0) {
+        if i >= 8 { break; }
+        v |= raw[at + i].to_u64() << (i * 8);
+        continue(i + 1);
+    }
+    v
+}
+
+fn load_u32(raw: [u8], at: u64) -> u32 {
+    let v: u32 = 0;
+    loop (i: u64 = 0) {
+        if i >= 4 { break; }
+        v |= raw[at + i].to_u32() << (i * 8);
+        continue(i + 1);
+    }
+    v
+}
+
+pub fn save(g: view Graph, path: str) fails { std.sys.IoError } {
+    let out = std.bytes.Bytes.with_capacity(24 + (g.n + 1) * 8 + g.m * 4 + 16);
+    out.push_bytes(MAGIC);
+    out.push_u64_le(g.n);
+    out.push_u64_le(g.m);
+    let flags: u8 = 0;
+    if g.directed { flags |= 1; }
+    if g.names.len() > 0 { flags |= 2; }
+    out.push_byte(flags);
+    loop (i: u64 = 0) {
+        if i >= 7 { break; }
+        out.push_byte(0);
+        continue(i + 1);
+    }
+    for v in 0..(g.n + 1) {
+        out.push_u64_le(g.offsets[v]);
+    }
+    for t in g.targets.view_of() {
+        out.push_u32_le(t);
+    }
+    if g.names.len() > 0 {
+        out.push_u64_le(g.names.len());
+        for name in g.names.view_of() {
+            out.push_u64_le(name.len());
+            out.push_bytes(std.bytes.of_str(name));
+        }
+    }
+    std.sys.Fs.write(path, out.view_of())
+}
+
+pub fn load(path: str) -> Graph fails { std.sys.IoError, std.Malformed } {
+    let raw = std.sys.Fs.read(path)?;
+    if raw.len() < 24 {
+        fail .TooShort;
+    }
+    loop (i: u64 = 0) {
+        if i >= 8 { break; }
+        if raw[i] != MAGIC[i] {
+            fail .BadMagic;
+        }
+        continue(i + 1);
+    }
+    let n = load_u64(raw.view_of(), 8);
+    let m = load_u64(raw.view_of(), 16);
+    let flags = raw[24];
+    let directed = (flags & 1) != 0;
+    let has_names = (flags & 2) != 0;
+    let offsets = Vec.with_capacity<u64>(n + 1);
+    let off_base: u64 = 32;
+    loop (i: u64 = 0) {
+        if i > n { break; }
+        offsets.push(load_u64(raw.view_of(), off_base + i * 8));
+        continue(i + 1);
+    }
+    let tgt_base: u64 = off_base + (n + 1) * 8;
+    let need: u64 = tgt_base + m * 4;
+    if raw.len() < need {
+        fail .TooShort;
+    }
+    let targets = Vec.with_capacity<u32>(m);
+    loop (i: u64 = 0) {
+        if i >= m { break; }
+        targets.push(load_u32(raw.view_of(), tgt_base + i * 4));
+        continue(i + 1);
+    }
+    let names = Vec.new<str>();
+    if has_names {
+        if raw.len() < need + 8 {
+            fail .TooShort;
+        }
+        let name_count = load_u64(raw.view_of(), need);
+        let at: u64 = need + 8;
+        loop (i: u64 = 0) {
+            if i >= name_count { break; }
+            if raw.len() < at + 8 {
+                fail .TooShort;
+            }
+            let len = load_u64(raw.view_of(), at);
+            at += 8;
+            if raw.len() < at + len {
+                fail .TooShort;
+            }
+            names.push(raw.view_of()[at .. at + len].to_str()?);
+            at += len;
+            continue(i + 1);
+        }
+    }
+    Graph { n: n, m: m, directed: directed, offsets: offsets, targets: targets, names: names }
+}
+
+// Vertex label for display: stored name if present, else the index.
+pub fn label(g: view Graph, v: u64) -> str {
+    if v < g.names.len() {
+        g.names[v]
+    } else {
+        "$v"
+    }
+}

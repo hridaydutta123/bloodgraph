@@ -1,0 +1,7 @@
+namespace bloodgraph
+
+pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let m = bloodgraph.graph.Meta { n: 3, m: 4, directed: false };
+    std.sys.Stdio.write_out("probe=${bloodgraph.graph.probe(m)}\n")?;
+    0
+}
