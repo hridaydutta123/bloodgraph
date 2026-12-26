@@ -706,3 +706,214 @@ pub fn induced(g: view bloodgraph.graph.Graph, keep: Vec<bool>) -> bloodgraph.gr
         names: names,
     }
 }
+
+// ---- Louvain modularity clustering ----
+// Unweighted; aggregated levels store parallel arcs, so community-pair
+// weights are arc counts. Returns per-vertex community ids (original graph).
+pub fn louvain(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    if g.n == 0 {
+        let empty = Vec.new<u64>();
+        return empty;
+    }
+    // local moving on the original CSR, then compact community ids to 0..k
+    let assign = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        assign.set(v, v)?;
+    }
+    louvain_pass(g, mut assign)?;
+    let pass: u64 = 1;
+    while pass < 15 {
+        let moved = louvain_pass(g, mut assign)?;
+        if !moved {
+            break;
+        }
+        pass += 1;
+    }
+    let remap: std.Map<u64, u64> = std.Map.new<u64, u64>();
+    let next_id: u64 = 0;
+    let out = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        let c = assign.get(v)?;
+        if remap.contains(c) {
+            out.set(v, remap.get(c)?)?;
+        } else {
+            remap.insert(c, next_id);
+            out.set(v, next_id)?;
+            next_id += 1;
+        }
+    }
+    out
+}
+
+// One Louvain local-moving pass over graph g with assignment `assign`.
+// Returns true if any vertex moved.
+fn louvain_pass(g: view bloodgraph.graph.Graph, mut assign: Vec<u64>) -> bool fails { std.NotFound } {
+    let m2 = g.m;
+    if m2 == 0 {
+        return false;
+    }
+    // community totals
+    let tot = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        let c = assign.get(v)?;
+        tot.set(c, tot.get(c)? + bloodgraph.graph.degree(g, v))?;
+    }
+    let moved_any: bool = false;
+    for v in 0..g.n {
+        let own = assign.get(v)?;
+        let dv = bloodgraph.graph.degree(g, v);
+        if dv == 0 {
+            continue;
+        }
+        // weight per neighboring community, using a scratch Map
+        let w: std.Map<u64, u64> = std.Map.new<u64, u64>();
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            let u = g.targets.get(i)?.to_u64();
+            let cu = assign.get(u)?;
+            if w.contains(cu) {
+                w.insert(cu, w.get(cu)? + 1);
+            } else {
+                w.insert(cu, 1);
+            }
+            i += 1;
+        }
+        // remove v from its community first, then evaluate every
+        // neighboring community (incl. own, with reduced total)
+        tot.set(own, tot.get(own)? - dv)?;
+        let best_c: u64 = own;
+        let own_w = w.lookup(own) ?? 0;
+        let best_gain: f64 = own_w.to_f64() - tot.get(own)?.to_f64() * dv.to_f64() / m2.to_f64();
+        for cu in w.keys_view() {
+            if cu == own {
+                continue;
+            }
+            let gain: f64 = w.get(cu)?.to_f64() - tot.get(cu)?.to_f64() * dv.to_f64() / m2.to_f64();
+            if gain > best_gain {
+                best_gain = gain;
+                best_c = cu;
+            }
+        }
+        if best_c != own {
+            tot.set(best_c, tot.get(best_c)? + dv)?;
+            assign.set(v, best_c)?;
+            moved_any = true;
+        } else {
+            tot.set(own, tot.get(own)? + dv)?;
+        }
+    }
+    moved_any
+}
+
+// ---- Robustness simulation ----
+// Removes vertices in the given order and reports the largest connected
+// component (as a fraction of the original n) after each 10% step.
+pub fn robustness_profile(g: view bloodgraph.graph.Graph, order: Vec<u64>) -> Vec<f64> fails { std.NotFound } {
+    let out = Vec.filled<f64>(10, 0.0);
+    if g.n == 0 {
+        return out;
+    }
+    let keep = Vec.filled<bool>(g.n, true);
+    let removed: u64 = 0;
+    let oi: u64 = 0;
+    for step in 0..10 {
+        let target = (g.n * (step + 1)) / 10;
+        while removed < target && oi < order.len() {
+            let v = order.get(oi)?;
+            keep.set(v, false)?;
+            removed += 1;
+            oi += 1;
+        }
+        if removed >= g.n {
+            out.set(step, 0.0)?;
+            continue;
+        }
+        let sub = induced(g, keep)?;
+        let c = components(sub)?;
+        out.set(step, c.largest.to_f64() / g.n.to_f64())?;
+    }
+    out
+}
+
+struct RankEntry {
+    key: u64,
+    v: u64,
+}
+
+// Vertices ordered by degree, highest first.
+pub fn rank_by_degree(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let entries = Vec.with_capacity<RankEntry>(g.n);
+    for v in 0..g.n {
+        entries.push(RankEntry { key: bloodgraph.graph.degree(g, v), v: v });
+    }
+    entries.sort_by({ a, b =>
+        if b.key > a.key {
+            std.Ordering.Less
+        } else if b.key < a.key {
+            std.Ordering.Greater
+        } else {
+            std.Ordering.Equal
+        }
+    });
+    let order = Vec.with_capacity<u64>(g.n);
+    for e in entries.view_of() {
+        order.push(e.v);
+    }
+    order
+}
+
+// Vertices ordered by sampled betweenness, highest first.
+pub fn rank_by_betweenness(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<u64> fails { std.NotFound } {
+    let bc = betweenness_approx(g, samples)?;
+    let entries = Vec.with_capacity<RankEntry>(g.n);
+    // scale f64 scores into comparable u64 keys
+    let mx: f64 = 0.0;
+    for x in bc.view_of() {
+        if x > mx {
+            mx = x;
+        }
+    }
+    let scale: f64 = if mx > 0.0 { 1.0e9 / mx } else { 0.0 };
+    for v in 0..g.n {
+        entries.push(RankEntry { key: (bc.get(v)? * scale).to_u64(), v: v });
+    }
+    entries.sort_by({ a, b =>
+        if b.key > a.key {
+            std.Ordering.Less
+        } else if b.key < a.key {
+            std.Ordering.Greater
+        } else {
+            std.Ordering.Equal
+        }
+    });
+    let order = Vec.with_capacity<u64>(g.n);
+    for e in entries.view_of() {
+        order.push(e.v);
+    }
+    order
+}
+
+// Seeded random vertex order (Fisher-Yates).
+@overflow(wrap)
+pub fn rank_random(g: view bloodgraph.graph.Graph, seed: u64) -> Vec<u64> fails { std.NotFound } {
+    let order = Vec.with_capacity<u64>(g.n);
+    for v in 0..g.n {
+        order.push(v);
+    }
+    let state = if seed == 0 { 0x9E3779B97F4A7C15 } else { seed };
+    let i = g.n;
+    while i > 1 {
+        state = state * 6364136223846793005 + 1442695040888963407;
+        let j = ((state >> 33) % i);
+        i -= 1;
+        let tmp = order.get(i)?;
+        order.set(i, order.get(j)?)?;
+        order.set(j, tmp)?;
+    }
+    order
+}

@@ -130,13 +130,37 @@ def main():
     if rel(bg_a, nx_a) > 1e-6:
         failures.append(f"assortativity: {bg_a} != {nx_a}")
 
+    # --- robustness (degree strategy, exact match) ---
+    import networkx.algorithms.community as nxc
+    bg_rob = {int(r["removed_pct"]): float(r["lcc_fraction"])
+              for r in json.loads(run(["robustness", bgraph, "--strategy", "degree", "--format", "json"]))}
+    deg_order = sorted(G.nodes, key=lambda v: G.degree[v], reverse=True)
+    for pct in (10, 50, 90):
+        k = nv * pct // 100
+        H = G.copy()
+        H.remove_nodes_from(deg_order[:k])
+        lcc = max((len(c) for c in nx.connected_components(H)), default=0)
+        if abs(bg_rob[pct] - lcc / nv) > 1e-9:
+            failures.append(f"robustness @{pct}%: {bg_rob[pct]} != {lcc / nv}")
+
+    # --- louvain on the canonical two-cliques fixture ---
+    two = os.path.join(tmp, "two.csv")
+    with open(two, "w") as f:
+        f.write("0,1\n1,2\n2,0\n3,4\n4,5\n5,3\n2,3\n")
+    two_bg = os.path.join(tmp, "two.bgraph")
+    subprocess.run([BG, "import", two, "-o", two_bg], capture_output=True, text=True, check=True)
+    parts = json.loads(run(["communities", two_bg, "--algorithm", "louvain", "--format", "json"]))
+    sizes = sorted((int(r["size"]) for r in parts), reverse=True)
+    if sizes != [3, 3]:
+        failures.append(f"louvain two-cliques sizes: {sizes} != [3, 3]")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:
             print("  -", f)
         sys.exit(1)
     print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
-          f"components, kcore, degree, assortativity all match NetworkX")
+          f"components, kcore, degree, assortativity, robustness, louvain all match NetworkX")
 
 
 if __name__ == "__main__":

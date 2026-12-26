@@ -188,7 +188,7 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--algorithm" {
             opts.algorithm = next_val(args, i)?;
             i += 1;
-        } else if a == "--model" {
+        } else if a == "--model" || a == "--strategy" {
             opts.model = next_val(args, i)?;
             i += 1;
         } else if a == "--algorithms" {
@@ -591,8 +591,34 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }
+    if p.cmd == "robustness" {
+        let order = if p.opts.model == "random" {
+            bloodgraph.algos.rank_random(g, p.opts.seed)?
+        } else if p.opts.model == "betweenness" {
+            bloodgraph.algos.rank_by_betweenness(g, p.opts.samples)?
+        } else {
+            bloodgraph.algos.rank_by_degree(g)?
+        };
+        let profile = bloodgraph.algos.robustness_profile(g, order)?;
+        let cols = Vec.new<str>();
+        cols.push("removed_pct");
+        cols.push("lcc_fraction");
+        let rows = Vec.new<Vec<str>>();
+        for step in 0..10 {
+            let r = Vec.new<str>();
+            r.push("${(step + 1) * 10}");
+            r.push(show_f(profile.get(step)?));
+            rows.push(r);
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
     if p.cmd == "communities" {
-        let labels = bloodgraph.algos.label_prop(g)?;
+        let labels = if p.opts.algorithm == "louvain" {
+            bloodgraph.algos.louvain(g)?
+        } else {
+            bloodgraph.algos.label_prop(g)?
+        };
         let sizes: std.Map<u64, u64> = std.Map.new<u64, u64>();
         for v in 0..g.n {
             let l = labels.get(v)?;
