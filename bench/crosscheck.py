@@ -1,0 +1,143 @@
+#!/usr/bin/env python3
+"""Independent correctness cross-validation: BloodGraph vs NetworkX.
+
+Generates a deterministic edge list, runs both engines, and compares
+results to tight tolerances. Exits non-zero on any mismatch.
+
+Python is used strictly as an independent reference (per project scope):
+correctness validation, not production computation.
+"""
+import json
+import math
+import subprocess
+import sys
+import tempfile
+import os
+
+import networkx as nx
+
+BG = os.environ.get("BG", "/data/workspace/bloodgraph/bloodgraph")
+
+
+def run(args):
+    out = subprocess.run([BG] + args, capture_output=True, text=True, check=True)
+    return out.stdout
+
+
+def rel(a, b):
+    if a == b:
+        return 0.0
+    return abs(a - b) / max(abs(a), abs(b), 1e-12)
+
+
+def main():
+    seed = 1234
+    n, m = 2000, 4
+    failures = []
+    tmp = tempfile.mkdtemp(prefix="bgxcheck-")
+    edge_csv = os.path.join(tmp, "net.csv")
+    bgraph = os.path.join(tmp, "net.bgraph")
+
+    # Deterministic graph from bloodgraph's own generator, exported as edges.
+    gen = subprocess.run([BG, "generate", "--model", "barabasi-albert",
+                          "--nodes", str(n), "--m", str(m), "--seed", str(seed),
+                          "-o", bgraph], capture_output=True, text=True)
+    assert gen.returncode == 0, gen.stderr
+
+    # Export edges via python by reading the .bgraph (documented format) —
+    # this keeps a single source of truth for the fixture.
+    with open(bgraph, "rb") as f:
+        raw = f.read()
+    assert raw[:8] == b"BGRAPH01"
+    nv = int.from_bytes(raw[8:16], "little")
+    narcs = int.from_bytes(raw[16:24], "little")
+    off = [int.from_bytes(raw[32 + 8 * i: 40 + 8 * i], "little") for i in range(nv + 1)]
+    tgt_base = 32 + 8 * (nv + 1)
+    edges = set()
+    for v in range(nv):
+        for i in range(off[v], off[v + 1]):
+            w = int.from_bytes(raw[tgt_base + 4 * i: tgt_base + 4 * i + 4], "little")
+            if v < w:
+                edges.add((v, w))
+    with open(edge_csv, "w") as f:
+        for a, b in sorted(edges):
+            f.write(f"{a},{b}\n")
+
+    # Import the edge list fresh through the CLI (exercises the importer).
+    imp = subprocess.run([BG, "import", edge_csv, "-o", bgraph],
+                         capture_output=True, text=True)
+    assert imp.returncode == 0, imp.stderr
+
+    G = nx.Graph()
+    G.add_edges_from(edges)
+    assert G.number_of_nodes() == nv, (G.number_of_nodes(), nv)
+
+    def kv(args):
+        rows = json.loads(run(args + ["--format", "json"]))
+        return {r["metric"]: r["value"] for r in rows}
+
+    # --- vertices/arcs ---
+    info = kv(["info", bgraph])
+    if int(info["vertices"]) != nv:
+        failures.append(f"vertices: {info['vertices']} != {nv}")
+
+    # --- triangles ---
+    bg_t = int(kv(["triangles", bgraph])["triangles"])
+    nx_t = sum(nx.triangles(G).values()) // 3
+    if bg_t != nx_t:
+        failures.append(f"triangles: {bg_t} != {nx_t}")
+
+    # --- clustering ---
+    bg_c = float(kv(["clustering", bgraph])["clustering"])
+    nx_c = nx.transitivity(G)
+    if rel(bg_c, nx_c) > 1e-9:
+        failures.append(f"clustering: {bg_c} != {nx_c}")
+
+    # --- pagerank ---
+    bg_pr = {int(r["vertex"]): float(r["pagerank"])
+             for r in json.loads(run(["pagerank", bgraph, "--format", "json", "--top", str(nv)]))}
+    nx_pr = nx.pagerank(G, alpha=0.85, tol=1e-10, max_iter=200)
+    worst = max(rel(bg_pr[v], nx_pr[v]) for v in range(nv))
+    if worst > 1e-5:
+        failures.append(f"pagerank worst rel err {worst}")
+
+    # --- components ---
+    comp = kv(["components", bgraph])
+    nx_lcc = max(len(c) for c in nx.connected_components(G))
+    if int(comp["largest"]) != nx_lcc:
+        failures.append(f"largest component: {comp['largest']} != {nx_lcc}")
+
+    # --- k-core ---
+    bg_k = {int(r["vertex"]): int(r["core"])
+            for r in json.loads(run(["kcore", bgraph, "--format", "json", "--top", str(nv)]))}
+    nx_core = nx.core_number(G)
+    for v in range(nv):
+        if bg_k[v] != nx_core[v]:
+            failures.append(f"kcore[{v}]: {bg_k[v]} != {nx_core[v]}")
+            break
+
+    # --- degree ---
+    bg_d = {int(r["vertex"]): int(r["degree"])
+            for r in json.loads(run(["degree", bgraph, "--format", "json", "--top", str(nv)]))}
+    for v in range(nv):
+        if bg_d[v] != G.degree[v]:
+            failures.append(f"degree[{v}]: {bg_d[v]} != {G.degree[v]}")
+            break
+
+    # --- assortativity ---
+    bg_a = float(kv(["assortativity", bgraph])["assortativity"])
+    nx_a = nx.degree_assortativity_coefficient(G)
+    if rel(bg_a, nx_a) > 1e-6:
+        failures.append(f"assortativity: {bg_a} != {nx_a}")
+
+    if failures:
+        print("CROSS-CHECK FAILURES:")
+        for f in failures:
+            print("  -", f)
+        sys.exit(1)
+    print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
+          f"components, kcore, degree, assortativity all match NetworkX")
+
+
+if __name__ == "__main__":
+    main()
