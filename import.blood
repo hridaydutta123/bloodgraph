@@ -231,3 +231,84 @@ pub fn from_edge_list_file_dense(path: str, directed: bool) -> Option<bloodgraph
     }
     .Some(g)
 }
+
+// ---- GraphML ingestion (pragmatic tag scan) ----
+// Extracts <node id=".."> and <edge source=".." target=".."/> declarations;
+// isolated nodes are kept. Data/key elements are ignored.
+
+fn attr_in(s: str, at: u64, name: str) -> str fails { ImportError, std.NotFound } {
+    let pat = name.clone();
+    pat.push("=\"");
+    let p = s.find_from(pat, at)?;
+    let vstart = p + pat.len();
+    let vend = s.find_from("\"", vstart)?;
+    s[vstart .. vend]
+}
+
+fn intern_all(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, move key: str) -> u64 fails { std.NotFound } {
+    if ids.contains(key) {
+        return ids.get(key)?;
+    }
+    intern(mut ids, mut names, mut deg, key.clone())?
+}
+
+pub fn from_graphml(text: str, directed: bool) -> bloodgraph.graph.Graph fails { ImportError, std.NotFound } {
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+
+    // declared nodes (isolated nodes survive)
+    let at: u64 = 0;
+    loop {
+        let p = text.find_from("<node", at) ?? break;
+        let tag_end = text.find_from(">", p)?;
+        let id = attr_in(text, p, "id")?;
+        intern_all(mut ids, mut names, mut deg, id.clone())?;
+        at = tag_end + 1;
+    }
+
+    // edges: count degrees
+    at = 0;
+    loop {
+        let p = text.find_from("<edge", at) ?? break;
+        let tag_end = text.find_from(">", p)?;
+        let src = attr_in(text, p, "source")?;
+        let dst = attr_in(text, p, "target")?;
+        let a = intern_all(mut ids, mut names, mut deg, src.clone())?;
+        let b = intern_all(mut ids, mut names, mut deg, dst.clone())?;
+        deg.set(a, deg.get(a)? + 1)?;
+        if !directed && a != b {
+            deg.set(b, deg.get(b)? + 1)?;
+        }
+        at = tag_end + 1;
+    }
+
+    let g = finish(names, deg, directed)?;
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+
+    at = 0;
+    loop {
+        let p = text.find_from("<edge", at) ?? break;
+        let tag_end = text.find_from(">", p)?;
+        let src = attr_in(text, p, "source")?;
+        let dst = attr_in(text, p, "target")?;
+        let a = ids.get(src)?;
+        let b = ids.get(dst)?;
+        g.targets.set(cursor.get(a)?, b.to_u32())?;
+        cursor.set(a, cursor.get(a)? + 1)?;
+        if !directed && a != b {
+            g.targets.set(cursor.get(b)?, a.to_u32())?;
+            cursor.set(b, cursor.get(b)? + 1)?;
+        }
+        at = tag_end + 1;
+    }
+    g
+}
+
+// GraphML by extension (graphml/xml).
+pub fn is_graphml(path: str) -> bool {
+    path.ends_with(".graphml") || path.ends_with(".xml")
+}

@@ -1,0 +1,91 @@
+namespace bloodgraph.minitoml
+
+// Minimal TOML subset for experiment pipelines: top-level string/int keys
+// and string arrays. Values on one line; '#' comments; no nested tables.
+
+pub enum Err { Bad }
+
+fn value_str(line: str) -> str fails { bloodgraph.minitoml.Err, std.NotFound } {
+    let eq = line.find("=")?;
+    let rest = line[eq + 1 .. line.len()].trim().clone();
+    if rest.len() >= 2 && rest.byte(0) == 34 {
+        let close = rest.find_from("\"", 1)?;
+        rest[1 .. close].clone()
+    } else {
+        fail Err.Bad;
+    }
+}
+
+pub fn get_str(text: str, key: str) -> str fails { bloodgraph.minitoml.Err } {
+    for line in text.lines().view_of() {
+        let s = line.trim();
+        let has_eq = try {
+            s.find("=")?;
+            true
+        } catch {
+            _ => false,
+        };
+        if s.starts_with(key) && has_eq {
+            return try {
+                value_str(s.clone())?
+            } catch {
+                _ => continue,
+            };
+        }
+    }
+    fail Err.Bad;
+}
+
+pub fn get_int(text: str, key: str) -> u64 fails { bloodgraph.minitoml.Err, std.NotFound, std.Malformed, std.Overflow } {
+    for line in text.lines().view_of() {
+        let s = line.trim();
+        if s.starts_with(key) && s.contains("=") {
+            let eq = s.find("= \"") ?? s.find("=")?;
+            let rest = s[eq + 1 .. s.len()].trim();
+            return std.num.parse_u64(rest) ?? 1;
+        }
+    }
+    fail Err.Bad;
+}
+
+// String array: algorithms = ["degree", "pagerank"]
+pub fn get_array(text: str, key: str) -> Vec<str> fails { bloodgraph.minitoml.Err, std.NotFound } {
+    let out = Vec.new<str>();
+    for line in text.lines().view_of() {
+        let s = line.trim();
+        if !(s.starts_with(key)) || !(s.contains("[")) {
+            continue;
+        }
+        let open = s.find("[")?;
+        let close = s.find("]")?;
+        let body = s[open + 1 .. close].clone();
+        let parts = body.split(",");
+        for p in parts.view_of() {
+            let item = p.trim();
+            if item.len() >= 2 && item.byte(0) == 34 {
+                out.push(item[1 .. item.len() - 1].clone());
+            }
+        }
+        return out;
+    }
+    out
+}
+
+pub fn has_key(text: str, key: str) -> bool {
+    for line in text.lines().view_of() {
+        if line.trim().starts_with(key) {
+            return true;
+        }
+    }
+    false
+}
+
+pub fn get_bool(text: str, key: str) -> bool {
+    for line in text.lines().view_of() {
+        let s = line.trim();
+        if s.starts_with(key) && s.contains("true") {
+            return true;
+        }
+    }
+    false
+}

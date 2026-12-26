@@ -455,7 +455,10 @@ fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move 
     0
 }
 
-fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
+    if p.cmd == "run" {
+        return cmd_run(p)?;
+    }
     if p.cmd == "" || p.cmd == "help" {
         std.sys.Stdio.write_out(USAGE)?;
         return 2;
@@ -497,7 +500,21 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
     if p.cmd == "benchmark" {
         return cmd_benchmark(p)?;
     }
+    if p.cmd == "convert" {
+        if p.opts.out == "" {
+            fail CliErr.BadUsage;
+        }
+        let text = std.sys.Fs.read_text(p.input)?;
+        let g = bloodgraph.import.from_graphml(text, false)?;
+        bloodgraph.graph.save(g, p.opts.out)?;
+        std.sys.Stdio.eprintln("converted: n=${g.n} m=${g.m} -> ${p.opts.out}");
+        return 0;
+    }
     let g = load_graph(p.input)?;
+    return dispatch(p, g)?;
+}
+
+fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     if p.cmd == "plan" {
         return cmd_plan(p, g)?;
     }
@@ -829,11 +846,64 @@ fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Std
     0
 }
 
+// Declarative pipeline: graph, format, threads, algorithms list.
+fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
+    if p.input == "" {
+        fail CliErr.BadUsage;
+    }
+    let text = std.sys.Fs.read_text(p.input)?;
+    let graph_path = bloodgraph.minitoml.get_str(text, "graph") ?? "";
+    let fmt_name = if bloodgraph.minitoml.has_key(text, "format") {
+        bloodgraph.minitoml.get_str(text, "format")?
+    } else {
+        "table"
+    };
+    let threads: u64 = if bloodgraph.minitoml.has_key(text, "threads") {
+        bloodgraph.minitoml.get_int(text, "threads")?
+    } else {
+        1
+    };
+    let has_top: bool = bloodgraph.minitoml.has_key(text, "top");
+    let top: u64 = if has_top {
+        bloodgraph.minitoml.get_int(text, "top")?
+    } else {
+        20
+    };
+    let algos = bloodgraph.minitoml.get_array(text, "algorithms")?;
+    if graph_path == "" || algos.len() == 0 {
+        fail CliErr.BadInput;
+    }
+    let fmt = bloodgraph.out.parse_format(fmt_name)?;
+    let g = if bloodgraph.import.is_graphml(graph_path) {
+        let text = std.sys.Fs.read_text(graph_path)?;
+        bloodgraph.import.from_graphml(text, false)?
+    } else {
+        load_graph(graph_path)?
+    };
+    let t = std.time.Timer.start();
+    for algo in algos.view_of() {
+        if algo.len() == 0 {
+            continue;
+        }
+        let opts = default_opts();
+        opts.fmt = fmt.clone();
+        opts.top = top;
+        opts.has_top = has_top;
+        opts.threads = if threads > 0 { threads } else { 1 };
+        let p2 = Parsed { cmd: algo.clone(), input: graph_path.clone(), opts: opts };
+        dispatch(p2, g)?;
+    }
+    let ms = t.elapsed_ms();
+    std.sys.Stdio.eprintln("pipeline complete in ${ms} ms (graph loaded once)");
+    0
+}
+
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
-    provide { std.tasks.PoolTasks } {
-        try {
+    try {
         let p = parse_args(std.os.args())?;
-        run(p)?
+        provide { std.tasks.PoolTasks } {
+            run(p)?
+        }
     } catch {
         CliErr.Exited => 0,
         CliErr.BadUsage => {
@@ -872,6 +942,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
             std.sys.Stdio.eprintln("bloodgraph: unknown --format (table|csv|tsv|json|jsonl)");
             2
         },
+        bloodgraph.minitoml.Err.Bad => {
+            std.sys.Stdio.eprintln("bloodgraph: malformed experiment file");
+            1
+        },
         std.Malformed { .. } => {
             std.sys.Stdio.eprintln("bloodgraph: malformed input");
             1
@@ -893,5 +967,4 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
             1
         }
     }
-}
 }
