@@ -3,7 +3,8 @@ namespace bloodgraph.import
 // Text edge-list ingestion: "src,dst" per line (comma, or whitespace separated).
 // '#' comments and blank lines are skipped. Extra columns (e.g. weight) are ignored.
 // Vertices are interned in first-seen order; two passes build CSR without an
-// intermediate edge list, so peak memory is offsets + targets + the ID table.
+// intermediate edge list. File input streams through std.io.FdLineReader
+// (~1 MiB buffer) — the full text is never resident.
 
 pub enum ImportError { BadLine, BadIndex }
 
@@ -12,7 +13,7 @@ pub struct Tokens {
     pub b: str,
 }
 
-fn edge_tokens(line: str) -> Tokens fails { bloodgraph.import.ImportError, std.NotFound } {
+fn edge_tokens(line: str) -> Tokens fails { ImportError, std.NotFound } {
     let parts = if line.contains(",") { line.split(",") } else { line.split(" ") };
     let t = Vec.new<str>();
     for p in parts.view_of() {
@@ -24,71 +25,12 @@ fn edge_tokens(line: str) -> Tokens fails { bloodgraph.import.ImportError, std.N
     if t.len() < 2 {
         fail ImportError.BadLine;
     }
-    Tokens { a: t.get(0)?, b: t.get(1)? }
+    Tokens { a: t.get(0)?.clone(), b: t.get(1)?.clone() }
 }
 
-pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails { bloodgraph.import.ImportError, std.NotFound } {
-    let lines = text.lines();
-    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
-    let names = Vec.new<str>();
-    let deg = Vec.new<u64>();
-    let edges: u64 = 0;
-
-    // Pass 1: intern vertices, count degrees.
-    for line in lines.view_of() {
-        let s = line.trim();
-        if s.len() == 0 || s.starts_with("#") {
-            continue
-        }
-        let t = edge_tokens(s)?;
-        let a = intern(mut ids, mut names, mut deg, t.a)?;
-        let b = intern(mut ids, mut names, mut deg, t.b)?;
-        deg.set(a, deg.get(a)? + 1)?;
-        if !directed && a != b {
-            deg.set(b, deg.get(b)? + 1)?;
-        }
-        edges += 1;
-    }
-
-    let n = names.len();
-    let offsets = Vec.with_capacity<u64>(n + 1);
-    let acc: u64 = 0;
-    offsets.push(0);
-    for d in deg.view_of() {
-        acc += d;
-        offsets.push(acc);
-    }
-
-    // Pass 2: fill arc targets using a moving cursor per vertex.
-    let targets = Vec.filled<u32>(acc, 0);
-    let cursor = Vec.with_capacity<u64>(n);
-    for off in offsets.view_of() {
-        cursor.push(off);
-    }
-    for line in lines.view_of() {
-        let s = line.trim();
-        if s.len() == 0 || s.starts_with("#") {
-            continue
-        }
-        let t = edge_tokens(s)?;
-        let a = ids.get(t.a)?;
-        let b = ids.get(t.b)?;
-        targets.set(cursor.get(a)?, b.to_u32())?;
-        cursor.set(a, cursor.get(a)? + 1)?;
-        if !directed && a != b {
-            targets.set(cursor.get(b)?, a.to_u32())?;
-            cursor.set(b, cursor.get(b)? + 1)?;
-        }
-    }
-
-    bloodgraph.graph.Graph {
-        n: n,
-        m: targets.len(),
-        directed: directed,
-        offsets: offsets,
-        targets: targets,
-        names: names,
-    }
+fn skipped(line: str) -> bool {
+    let s = line.trim();
+    s.len() == 0 || s.starts_with("#")
 }
 
 fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, move key: str) -> u64 fails { std.NotFound } {
@@ -100,4 +42,192 @@ fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, mo
     names.push(move key);
     deg.push(0);
     id
+}
+
+fn pass1(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, line: str, directed: bool) fails { ImportError, std.NotFound } {
+    let t = edge_tokens(line.trim())?;
+    let a = intern(mut ids, mut names, mut deg, t.a)?;
+    let b = intern(mut ids, mut names, mut deg, t.b)?;
+    deg.set(a, deg.get(a)? + 1)?;
+    if !directed && a != b {
+        deg.set(b, deg.get(b)? + 1)?;
+    }
+}
+
+fn pass2(ids: view std.Map<str, u64>, mut cursor: Vec<u64>, mut targets: Vec<u32>, line: str, directed: bool) fails { ImportError, std.NotFound } {
+    let t = edge_tokens(line.trim())?;
+    let a = ids.get(t.a)?;
+    let b = ids.get(t.b)?;
+    targets.set(cursor.get(a)?, b.to_u32())?;
+    cursor.set(a, cursor.get(a)? + 1)?;
+    if !directed && a != b {
+        targets.set(cursor.get(b)?, a.to_u32())?;
+        cursor.set(b, cursor.get(b)? + 1)?;
+    }
+}
+
+fn finish(move names: Vec<str>, deg: Vec<u64>, directed: bool) -> bloodgraph.graph.Graph fails { std.NotFound } {
+    let n = names.len();
+    let offsets = Vec.with_capacity<u64>(n + 1);
+    let acc: u64 = 0;
+    offsets.push(0);
+    for d in deg.view_of() {
+        acc += d;
+        offsets.push(acc);
+    }
+    bloodgraph.graph.Graph {
+        n: n,
+        m: acc,
+        directed: directed,
+        offsets: offsets,
+        targets: Vec.filled<u32>(acc, 0),
+        names: names,
+    }
+}
+
+// In-memory variant (stdin, tests).
+pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails { ImportError, std.NotFound } {
+    let lines = text.lines();
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+    for line in lines.view_of() {
+        if skipped(line) {
+            continue;
+        }
+        pass1(mut ids, mut names, mut deg, line, directed)?;
+    }
+    let g = finish(names, deg, directed)?;
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    for line in lines.view_of() {
+        if skipped(line) {
+            continue;
+        }
+        pass2(ids, mut cursor, mut g.targets, line, directed)?;
+    }
+    g
+}
+
+// Streaming variant: reads the file twice through a buffered reader; the
+// full text is never resident (peak = CSR + ID table + one line).
+pub fn from_edge_list_file(path: str, directed: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+
+    // pass 1: intern + count degrees
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
+    let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
+    defer std.io.FdLineReader.close_quiet(move r)
+    loop {
+        let line = r.next_line()?;
+        let .Some(s) = line else { break };
+        if skipped(s) {
+            continue;
+        }
+        pass1(mut ids, mut names, mut deg, s, directed)?;
+    }
+    let g = finish(names, deg, directed)?;
+
+    // pass 2: fill CSR
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
+    let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
+    defer std.io.FdLineReader.close_quiet(move r)
+    loop {
+        let line = r.next_line()?;
+        let .Some(s) = line else { break };
+        if skipped(s) {
+            continue;
+        }
+        pass2(ids, mut cursor, mut g.targets, s, directed)?;
+    }
+    g
+}
+
+// Dense numeric fast path: integer ids that form a near-contiguous range
+// (max <= 4x line count) index vertices directly — no interning, no ID
+// table, one 4-byte degree slot per vertex. Returns .None when the input
+// does not qualify (caller falls back to the interning path).
+pub fn from_edge_list_file_dense(path: str, directed: bool) -> Option<bloodgraph.graph.Graph> needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong, std.Overflow } {
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
+    let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
+    defer std.io.FdLineReader.close_quiet(move r)
+    let deg = Vec.new<u64>();
+    let nn: u64 = 0;
+    loop {
+        let line = r.next_line()?;
+        let .Some(s) = line else { break };
+        if skipped(s) {
+            continue;
+        }
+        let t = edge_tokens(s.trim())?;
+        let a = try {
+            std.num.parse_u64(t.a)?
+        } catch {
+            _ => return .None,
+        };
+        let b = try {
+            std.num.parse_u64(t.b)?
+        } catch {
+            _ => return .None,
+        };
+        let hi = if a > b { a } else { b };
+        while nn <= hi {
+            deg.push(0);
+            nn += 1;
+        }
+        deg.set(a, deg.get(a)? + 1)?;
+        if !directed && a != b {
+            deg.set(b, deg.get(b)? + 1)?;
+        }
+    }
+    if nn > deg.len() * 4 {
+        return .None;
+    }
+    let offsets = Vec.with_capacity<u64>(nn + 1);
+    let acc: u64 = 0;
+    offsets.push(0);
+    for d in deg.view_of() {
+        acc += d;
+        offsets.push(acc);
+    }
+    let g = bloodgraph.graph.Graph {
+        n: nn,
+        m: acc,
+        directed: directed,
+        offsets: offsets,
+        targets: Vec.filled<u32>(acc, 0),
+        names: Vec.new<str>(),
+    };
+    let cursor = Vec.with_capacity<u64>(nn);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
+    let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
+    defer std.io.FdLineReader.close_quiet(move r)
+    loop {
+        let line = r.next_line()?;
+        let .Some(s) = line else { break };
+        if skipped(s) {
+            continue;
+        }
+        let t = edge_tokens(s.trim())?;
+        let a = std.num.parse_u64(t.a)?;
+        let b = std.num.parse_u64(t.b)?;
+        g.targets.set(cursor.get(a)?, b.to_u32())?;
+        cursor.set(a, cursor.get(a)? + 1)?;
+        if !directed && a != b {
+            g.targets.set(cursor.get(b)?, a.to_u32())?;
+            cursor.set(b, cursor.get(b)? + 1)?;
+        }
+    }
+    .Some(g)
 }

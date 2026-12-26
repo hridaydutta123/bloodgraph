@@ -1,0 +1,43 @@
+namespace bloodgraph.import
+
+fn roundtrip(text: str, directed: bool) -> u64 fails { std.NotFound, ImportError } {
+    let g = from_edge_list(text, directed)?;
+    g.m
+}
+
+test "import triangle undirected" {
+    assert roundtrip("0,1\n1,2\n2,0\n", false)? == 6;
+}
+
+test "import skips comments and blanks" {
+    assert roundtrip("# header\n\na,b\n\nb,c\n", false)? == 4;
+}
+
+test "import space separated" {
+    assert roundtrip("0 1\n1 2\n", false)? == 4;
+}
+
+test "import directed keeps arcs" {
+    assert roundtrip("a,b\nb,a\n", true)? == 2;
+}
+
+test "import self loop" {
+    assert roundtrip("x,x\n", true)? == 1;
+}
+
+test "import streaming matches in-memory" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/edges.csv", "0,1\n1,2\n2,0\n3,2\n")?
+        let a = from_edge_list_file("/edges.csv", false)?;
+        let b = from_edge_list("0,1\n1,2\n2,0\n3,2\n", false)?;
+        assert a.n == b.n;
+        assert a.m == b.m;
+        let same: bool = true;
+        for i in 0..a.targets.len() {
+            if a.targets.get(i)? != b.targets.get(i)? {
+                same = false;
+            }
+        }
+        assert same;
+    }
+}

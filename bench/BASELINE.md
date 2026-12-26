@@ -29,13 +29,27 @@ persisted to `.bgraph` (cold start each run: load included in timings).
   list to (u32,u32) pairs: **103 MiB peak (-35%)** at 1.97 s (slower per
   pick; acceptable trade on objective #1). Re-validated vs NetworkX.
 
+## Import (v0.1.1)
+
+Fixture: 124 MB CSV, 4,000,000 vertices / 16,000,000 arcs (dense integer ids 0..4M).
+
+| import path                      | wall    | peak RSS  |
+|----------------------------------|---------|-----------|
+| pre-streaming (full text in RAM) | —       | >350 MiB est. |
+| streaming, interning path        | 14.3 s  | 468 MiB   |
+| streaming + dense numeric fast path | 8.3 s | 215 MiB  |
+
+Dense path applies when ids are integers with max <= 4x line count: no ID
+table, no stored labels (vertex labels are the integer ids).
+
 ## Known hotspots (next P5 targets)
 
 1. Generation peak is now the (u32,u32) edge list itself (8 B/edge);
    streaming CSR construction would remove it entirely.
 2. Triangles at 2.57 s — restrict neighbor scans to the oriented
    sub-range (deg-sorted adjacency).
-3. Import holds the full text in memory; stream in 1 MiB chunks.
+3. Sparse or non-integer imports still build a Map<str,u64> ID table
+   (~100 B/vertex); a sorted-array remap would shrink it.
 
 ## Correctness
 
