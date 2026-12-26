@@ -10,10 +10,16 @@ persisted to `.bgraph` (cold start each run: load included in timings).
 
 | workload                  | wall    | peak RSS  |
 |---------------------------|---------|-----------|
-| generate (in-memory)      | 1.97 s  | 103 MiB   |
-| load + pagerank           | 0.67 s  | 95 MiB    |
-| load + kcore              | 0.44 s  | 95 MiB    |
-| load + triangles          | 2.57 s  | 95 MiB    |
+| generate (in-memory)      | 3.12 s  | 101 MiB   |
+| load + pagerank           | 1.13 s  | 93 MiB    |
+| load + kcore              | 0.82 s  | 94 MiB    |
+| load + triangles          | 3.61 s  | 94 MiB    |
+| load + components         | 0.32 s  | 94 MiB    |
+
+NOTE (2026-12-26): fixture regenerated with the fixed preferential-attachment
+generator (the earlier fixture was seed-hub skewed, max degree 833k vs the
+correct ~3.5k; timings above supersede all earlier rows). See RESULTS.md for
+head-to-head numbers vs NetworkX and igraph.
 
 ## Storage
 
