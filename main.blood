@@ -326,16 +326,31 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
         fail CliErr.BadUsage;
     }
     let t = std.time.Timer.start();
+    let weighted = if p.opts.model == "weights" {
+        true
+    } else if p.input == "-" {
+        false
+    } else {
+        bloodgraph.import.has_weight_column(p.input)?
+    };
     let g = if p.input == "-" {
         let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?;
-        bloodgraph.import.from_edge_list(text, p.opts.directed)?
+        if weighted {
+            bloodgraph.import.from_edge_list_weighted(text, p.opts.directed)?
+        } else {
+            bloodgraph.import.from_edge_list(text, p.opts.directed)?
+        }
     } else {
-        let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed)?;
-        let g = match dense {
-            .Some(x) => x,
-            .None => bloodgraph.import.from_edge_list_file(p.input, p.opts.directed)?,
-        };
-        g
+        if weighted {
+            bloodgraph.import.from_edge_list_weighted_file(p.input, p.opts.directed)?
+        } else {
+            let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed)?;
+            let g = match dense {
+                .Some(x) => x,
+                .None => bloodgraph.import.from_edge_list_file(p.input, p.opts.directed)?,
+            };
+            g
+        }
     };
     let ms = t.elapsed_ms();
     bloodgraph.graph.save(g, p.opts.out)?;
@@ -623,6 +638,42 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let list = Vec.new<str>();
         list.push("avg_path_length");
         list.push(show_f(ps.avg_path));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "dijkstra" {
+        if !p.opts.has_from {
+            fail CliErr.BadUsage;
+        }
+        let dist = bloodgraph.algos.dijkstra(g, p.opts.from)?;
+        if p.opts.has_to {
+            let d = dist.get(p.opts.to)?;
+            let list = Vec.new<str>();
+            list.push("distance");
+            list.push(if d >= bloodgraph.algos.INF_D { "unreachable" } else { show_f(d) });
+            bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+            return 0;
+        }
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("distance");
+        let rows = Vec.new<Vec<str>>();
+        for v in 0..g.n {
+            let d = dist.get(v)?;
+            if d < bloodgraph.algos.INF_D {
+                rows.push(label_row(g, v, show_f(d)));
+            }
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "mst" {
+        let r = bloodgraph.algos.mst(g)?;
+        let list = Vec.new<str>();
+        list.push("total_weight");
+        list.push(show_f(r.total));
+        list.push("tree_edges");
+        list.push("${r.edges}");
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }

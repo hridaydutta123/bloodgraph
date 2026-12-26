@@ -704,6 +704,7 @@ pub fn induced(g: view bloodgraph.graph.Graph, keep: Vec<bool>) -> bloodgraph.gr
         offsets: offsets,
         targets: targets,
         names: names,
+        weights: Vec.new<f64>(),
     }
 }
 
@@ -987,6 +988,7 @@ pub fn sort_adjacency(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph 
         offsets: g.offsets.clone(),
         targets: targets,
         names: g.names.clone(),
+        weights: Vec.new<f64>(),
     }
 }
 
@@ -1106,6 +1108,7 @@ pub fn transpose(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph fails
         offsets: offsets,
         targets: targets,
         names: Vec.new<str>(),
+        weights: Vec.new<f64>(),
     }
 }
 
@@ -1480,4 +1483,215 @@ pub fn path_stats(g: view bloodgraph.graph.Graph) -> PathStats fails { std.NotFo
     }
     let avg: f64 = if pairs > 0.0 { total / pairs } else { 0.0 };
     PathStats { eccentricity: ecc, avg_path: avg }
+}
+
+// ---- Articulation points and bridges (iterative Tarjan, undirected) ----
+// is_art[v] = 1 when v is an articulation point; is_bridge marks the arc
+// index of the first representative of each bridge (parent-side arc).
+pub struct Cuts {
+    pub articulation: Vec<bool>,
+    pub bridge_arcs: Vec<bool>,
+}
+
+pub fn cuts(g: view bloodgraph.graph.Graph) -> Cuts fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    let index = Vec.filled<u64>(n, std.u64.MAX);
+    let low = Vec.filled<u64>(n, std.u64.MAX);
+    let is_art = Vec.filled<bool>(n, false);
+    let bridge_arcs = Vec.filled<bool>(g.m, false);
+    let parent_arc = Vec.filled<u64>(n, std.u64.MAX);
+    let call_v = Vec.with_capacity<u64>(n + 8);
+    let call_i = Vec.with_capacity<u64>(n + 8);
+    let counter = Vec.filled<u64>(1, 0);
+    let root_children = Vec.filled<u64>(n, 0);
+    for root in 0..n {
+        if index.get(root)? != std.u64.MAX {
+            continue;
+        }
+        index.set(root, counter.get(0)?)?;
+        low.set(root, counter.get(0)?)?;
+        counter.set(0, counter.get(0)? + 1)?;
+        root_children.set(root, 0)?;
+        call_v.clear();
+        call_i.clear();
+        call_v.push(root);
+        call_i.push(g.offsets.get(root)?);
+        while call_v.len() > 0 {
+            let v = call_v.get(call_v.len() - 1)?;
+            let pi = call_i.get(call_v.len() - 1)?;
+            let start = g.offsets.get(v)?;
+            let end = g.offsets.get(v + 1)?;
+            if pi >= end {
+                // retire v
+                call_v.pop()?;
+                call_i.pop()?;
+                if call_v.len() > 0 {
+                    let parent = call_v.get(call_v.len() - 1)?;
+                    if low.get(v)? < low.get(parent)? {
+                        low.set(parent, low.get(v)?)?;
+                    }
+                    // articulation: non-root whose subtree cannot reach
+                    // above the parent
+                    if parent != root && low.get(v)? >= index.get(parent)? {
+                        is_art.set(parent, true)?;
+                    }
+                    // bridge: tree arc into v with low[v] > index[parent]
+                    let pa = parent_arc.get(v)?;
+                    if pa != std.u64.MAX && low.get(v)? > index.get(parent)? {
+                        bridge_arcs.set(pa, true)?;
+                    }
+                }
+                continue;
+            }
+            let w = g.targets.get(pi)?.to_u64();
+            call_i.set(call_v.len() - 1, pi + 1)?;
+            if index.get(w)? == std.u64.MAX {
+                if v == root {
+                    root_children.set(root, root_children.get(root)? + 1)?;
+                }
+                parent_arc.set(w, pi)?;
+                index.set(w, counter.get(0)?)?;
+                low.set(w, counter.get(0)?)?;
+                counter.set(0, counter.get(0)? + 1)?;
+                call_v.push(w);
+                call_i.push(g.offsets.get(w)?);
+            } else {
+                let grandparent: u64 = if call_v.len() >= 2 {
+                    call_v.get(call_v.len() - 2)?
+                } else {
+                    std.u64.MAX
+                };
+                if w != grandparent {
+                    // back edge (skip only the single tree arc to parent;
+                    // parallel edges to the parent are real back edges)
+                    if index.get(w)? < low.get(v)? {
+                        low.set(v, index.get(w)?)?;
+                    }
+                }
+            }
+        }
+    }
+    // root is an articulation point iff it has 2+ DFS children
+    for v in 0..n {
+        if index.get(v)? != std.u64.MAX && root_children.get(v)? >= 2 {
+            is_art.set(v, true)?;
+        }
+    }
+    Cuts { articulation: is_art, bridge_arcs: bridge_arcs }
+}
+
+// ---- Weighted helpers ----
+pub const INF_D: f64 = 1.0e308;
+
+fn arc_weight(g: view bloodgraph.graph.Graph, arc: u64) -> f64 {
+    if arc < g.weights.len() {
+        g.weights.get(arc) ?? 1.0
+    } else {
+        1.0
+    }
+}
+
+// ---- Dijkstra (O(n^2) selection; fine for CLI-scale graphs) ----
+pub fn dijkstra(g: view bloodgraph.graph.Graph, src: u64) -> Vec<f64> fails { std.NotFound } {
+    let dist = Vec.filled<f64>(g.n, INF_D);
+    if g.n == 0 || src >= g.n {
+        return dist;
+    }
+    let done = Vec.filled<bool>(g.n, false);
+    dist.set(src, 0.0)?;
+    let it: u64 = 0;
+    while it < g.n {
+        // pick the closest unfinalized vertex
+        let best: u64 = std.u64.MAX;
+        let best = best;
+        let bv: f64 = INF_D;
+        for v in 0..g.n {
+            if done.get(v)? {
+                continue;
+            }
+            let d = dist.get(v)?;
+            if d < bv {
+                bv = d;
+                best = v;
+            }
+        }
+        if best == std.u64.MAX {
+            break;
+        }
+        done.set(best, true)?;
+        let start = g.offsets.get(best)?;
+        let end = g.offsets.get(best + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            let nd = bv + arc_weight(g, i);
+            if nd < dist.get(w)? {
+                dist.set(w, nd)?;
+            }
+            i += 1;
+        }
+        it += 1;
+    }
+    dist
+}
+
+// ---- Minimum spanning tree (Prim; undirected) ----
+pub struct Mst {
+    pub total: f64,
+    pub edges: u64,
+}
+
+pub fn mst(g: view bloodgraph.graph.Graph) -> Mst fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let out = Mst { total: 0.0, edges: 0 };
+    if g.n == 0 {
+        return out;
+    }
+    let in_tree = Vec.filled<bool>(g.n, false);
+    let key = Vec.filled<f64>(g.n, INF_D);
+    key.set(0, 0.0)?;
+    let it: u64 = 0;
+    while it < g.n {
+        let best: u64 = std.u64.MAX;
+        let best = best;
+        let bv: f64 = INF_D;
+        for v in 0..g.n {
+            if in_tree.get(v)? {
+                continue;
+            }
+            let k = key.get(v)?;
+            if k < bv {
+                bv = k;
+                best = v;
+            }
+        }
+        if best == std.u64.MAX {
+            break;
+        }
+        in_tree.set(best, true)?;
+        if bv < INF_D {
+            out.total += bv;
+            if it > 0 {
+                out.edges += 1;
+            }
+        }
+        let start = g.offsets.get(best)?;
+        let end = g.offsets.get(best + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            let wt = arc_weight(g, i);
+            if !in_tree.get(w)? && wt < key.get(w)? {
+                key.set(w, wt)?;
+            }
+            i += 1;
+        }
+        it += 1;
+    }
+    out
 }

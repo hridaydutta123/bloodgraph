@@ -182,5 +182,6 @@ fn from_edges(n: u64, mut edges: Vec<EdgeU>, directed: bool) -> bloodgraph.graph
         offsets: offsets,
         targets: targets,
         names: Vec.new<str>(),
+        weights: Vec.new<f64>(),
     }
 }

@@ -12,6 +12,7 @@ fn triangle_graph() -> bloodgraph.graph.Graph {
         offsets: [0, 2, 4, 6],
         targets: [1, 2, 0, 2, 0, 1],
         names: [],
+        weights: [],
     }
 }
 
@@ -24,6 +25,7 @@ fn path_graph() -> bloodgraph.graph.Graph {
         offsets: [0, 1, 3, 5, 6],
         targets: [1, 0, 2, 1, 3, 2],
         names: [],
+        weights: [],
     }
 }
 
@@ -46,6 +48,7 @@ test "bfs unreachable is INF" {
         offsets: [0, 1, 2, 2],
         targets: [1, 0],
         names: [],
+        weights: [],
     };
     let d = bfs_dist(g, 0)?;
     assert d.get(0)? == 0;
@@ -71,6 +74,7 @@ test "pagerank on star favors center" {
         offsets: [0, 3, 4, 5, 6],
         targets: [1, 2, 3, 0, 0, 0],
         names: [],
+        weights: [],
     };
     let r = pagerank(g, 0.85, 1e-10, 200)?;
     assert r.get(0)? > r.get(1)?;
@@ -86,6 +90,7 @@ test "components on two islands" {
         offsets: [0, 1, 2, 4, 5, 6],
         targets: [1, 0, 3, 4, 2, 2],
         names: [],
+        weights: [],
     };
     let c = components(g)?;
     assert c.count == 2;
@@ -142,6 +147,7 @@ test "kcore on bowtie" {
         offsets: [0, 4, 6, 8, 10, 12],
         targets: [1, 2, 3, 4, 0, 2, 0, 1, 0, 4, 0, 3],
         names: [],
+        weights: [],
     };
     let core = kcore(g)?;
     assert core.get(0)? == 2;
@@ -209,6 +215,7 @@ test "rank_by_degree orders highest first" {
         offsets: [0, 2, 2, 5, 6],
         targets: [2, 1, 0, 3, 1, 2],
         names: [],
+        weights: [],
     };
     let order = rank_by_degree(g)?;
     assert order.get(0)? == 2;
@@ -227,6 +234,7 @@ test "scc on directed cycle pairs" {
         offsets: [0, 2, 3, 4, 5],
         targets: [1, 2, 0, 3, 2],
         names: [],
+        weights: [],
     };
     let c = scc(g)?;
     dbg(c.count);
@@ -246,6 +254,7 @@ test "scc single strong component" {
         offsets: [0, 2, 4, 6],
         targets: [1, 2, 0, 2, 0, 1],
         names: [],
+        weights: [],
     };
     let c = scc(g)?;
     assert c.count == 1;
@@ -261,6 +270,7 @@ test "reciprocity on mutual pair plus one-way" {
         offsets: [0, 1, 2, 3, 3],
         targets: [1, 0, 3],
         names: [],
+        weights: [],
     };
     let r = reciprocity(g)?;
     // 2 reciprocal arcs out of 3
@@ -286,6 +296,7 @@ test "local clustering on bowtie center" {
         offsets: [0, 4, 6, 8, 10, 12],
         targets: [1, 2, 3, 4, 0, 2, 0, 1, 0, 4, 0, 3],
         names: [],
+        weights: [],
     };
     let c = clustering_local(g)?;
     // v0: neighbors {1,2,3,4}; each of the 2 links is seen from both
@@ -311,4 +322,106 @@ test "path stats on path" {
     // ordered pairs: (0,1)=1 (0,2)=2 (0,3)=3 (1,2)=1 (1,3)=2 (2,3)=1 and reverses = 20/12
     let expect: f64 = 20.0 / 12.0;
     assert feq(p.avg_path, expect);
+}
+
+test "cuts on path: all edges bridges, internal vertices articulation" {
+    let g = path_graph();
+    let c = cuts(g)?;
+    for v in 0..4 {
+        let want = v > 0 && v < 3;
+        assert c.articulation.get(v)? == want;
+    }
+    for i in 0..3 {
+        // each undirected edge = 2 arcs; both directions marked
+        assert c.bridge_arcs.get(i * 2)? == true;
+    }
+}
+
+test "cuts on triangle: none" {
+    let g = triangle_graph();
+    let c = cuts(g)?;
+    for v in 0..3 {
+        assert c.articulation.get(v)? == false;
+    }
+    for i in 0..6 {
+        assert c.bridge_arcs.get(i)? == false;
+    }
+}
+
+test "cuts on bowtie: center is articulation, no bridges" {
+    let g = bloodgraph.graph.Graph {
+        n: 5,
+        m: 12,
+        directed: false,
+        offsets: [0, 4, 6, 8, 10, 12],
+        targets: [1, 2, 3, 4, 0, 2, 0, 1, 0, 4, 0, 3],
+        names: [],
+        weights: [],
+    };
+    let c = cuts(g)?;
+    assert c.articulation.get(0)? == true;
+    for v in 1..5 {
+        assert c.articulation.get(v)? == false;
+    }
+    for i in 0..12 {
+        assert c.bridge_arcs.get(i)? == false;
+    }
+}
+
+test "dijkstra on weighted path" {
+    // 0 -2- 1 -3- 2, and 0 -4- 2 (shortcut worse: 2+3=5 < 4? no, 4 < 5)
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 4,
+        directed: false,
+        offsets: [0, 2, 4, 4],
+        targets: [1, 2, 0, 2],
+        names: [],
+        weights: [2.0, 4.0, 2.0, 3.0],
+    };
+    let d = dijkstra(g, 0)?;
+    assert feq(d.get(0)?, 0.0);
+    assert feq(d.get(1)?, 2.0);
+    // via 1: 2+3=5 beats direct 4
+    assert feq(d.get(2)?, 4.0);
+}
+
+test "dijkstra beats greedy bfs distance" {
+    // 0 -10- 1 -1- 2; 0 -1- 2: bfs dist 0-1 = 1 hop, weighted cheapest = 2 via direct
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+        weights: [10.0, 1.0, 10.0, 1.0, 1.0, 1.0],
+    };
+    let d = dijkstra(g, 0)?;
+    // 0->2 direct (1) then 2->1 (1) beats the 10-hop arc
+    assert feq(d.get(1)?, 2.0);
+    assert feq(d.get(2)?, 1.0);
+}
+
+test "mst on weighted triangle" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+        weights: [1.0, 5.0, 1.0, 5.0, 5.0, 5.0],
+    };
+    let r = mst(g)?;
+    // tree picks the weight-1 edge plus the cheaper of the two 5s
+    assert feq(r.total, 6.0);
+    assert r.edges == 2;
+}
+
+test "mst unweighted counts n-1 edges" {
+    let g = path_graph();
+    let r = mst(g)?;
+    assert feq(r.total, 3.0);
+    assert r.edges == 3;
 }
