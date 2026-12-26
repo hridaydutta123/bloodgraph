@@ -1753,3 +1753,100 @@ pub fn link_score(g: view bloodgraph.graph.Graph, a: u64, b: u64) -> LinkScore f
         pref_attachment: da * db,
     }
 }
+
+// ---- Max-flow / min-cut (Edmonds-Karp on undirected-as-bidirectional) ----
+// Weighted graphs use arc weights as capacities; unweighted default 1.0.
+pub struct Flow {
+    pub max_flow: f64,
+    pub source_side: u64,
+}
+
+pub fn max_flow(g: view bloodgraph.graph.Graph, src: u64, dst: u64) -> Flow fails { std.NotFound } {
+    let n = g.n;
+    let out = Flow { max_flow: 0.0, source_side: 0 };
+    if n == 0 || src >= n || dst >= n || src == dst {
+        return out;
+    }
+    // dense residual matrix (CLI-scale graphs)
+    let cap = Vec.filled<f64>(n * n, 0.0);
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            cap.set(u * n + v, cap.get(u * n + v)? + arc_weight(g, i))?;
+            i += 1;
+        }
+    }
+    let total = Vec.filled<f64>(1, 0.0);
+    // BFS augmenting paths
+    loop {
+        let parent = Vec.filled<u64>(n, std.u64.MAX);
+        parent.set(src, src)?;
+        let queue = Vec.with_capacity<u64>(n);
+        queue.push(src);
+        let head: u64 = 0;
+        let head = head;
+        while head < queue.len() {
+            let u = queue.get(head)?;
+            head += 1;
+            if u == dst {
+                break;
+            }
+            for v in 0..n {
+                if parent.get(v)? == std.u64.MAX && cap.get(u * n + v)? > 1e-12 {
+                    parent.set(v, u)?;
+                    queue.push(v);
+                }
+            }
+        }
+        if parent.get(dst)? == std.u64.MAX {
+            break;
+        }
+        // bottleneck
+        let bottleneck = Vec.filled<f64>(1, INF_D);
+        let v = dst;
+        while v != src {
+            let p = parent.get(v)?;
+            let c = cap.get(p * n + v)?;
+            if c < bottleneck.get(0)? {
+                bottleneck.set(0, c)?;
+            }
+            v = p;
+        }
+        // augment
+        v = dst;
+        while v != src {
+            let p = parent.get(v)?;
+            cap.set(p * n + v, cap.get(p * n + v)? - bottleneck.get(0)?)?;
+            cap.set(v * n + p, cap.get(v * n + p)? + bottleneck.get(0)?)?;
+            v = p;
+        }
+        total.set(0, total.get(0)? + bottleneck.get(0)?)?;
+    }
+    // source-side count on final residual
+    let reach = Vec.filled<bool>(n, false);
+    reach.set(src, true)?;
+    let queue = Vec.with_capacity<u64>(n);
+    queue.push(src);
+    let head: u64 = 0;
+    let head = head;
+    let side: u64 = 1;
+    while head < queue.len() {
+        let u = queue.get(head)?;
+        head += 1;
+        for v in 0..n {
+            if !reach.get(v)? && cap.get(u * n + v)? > 1e-12 {
+                reach.set(v, true)?;
+                side += 1;
+                queue.push(v);
+            }
+        }
+    }
+    Flow { max_flow: total.get(0)?, source_side: side }
+}
+
+fn n_of(g: view bloodgraph.graph.Graph) -> u64 {
+    g.n
+}
