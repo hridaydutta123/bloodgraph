@@ -5,12 +5,14 @@ namespace bloodgraph.import
 // Vertices are interned in first-seen order; two passes build CSR without an
 // intermediate edge list, so peak memory is offsets + targets + the ID table.
 
+pub enum ImportError { BadLine }
+
 pub struct Tokens {
     pub a: str,
     pub b: str,
 }
 
-fn edge_tokens(line: str) -> Tokens fails { std.Malformed } {
+fn edge_tokens(line: str) -> Tokens fails { bloodgraph.import.ImportError, std.NotFound } {
     let parts = if line.contains(",") { line.split(",") } else { line.split(" ") };
     let t = Vec.new<str>();
     for p in parts.view_of() {
@@ -20,12 +22,12 @@ fn edge_tokens(line: str) -> Tokens fails { std.Malformed } {
         }
     }
     if t.len() < 2 {
-        fail .BadLine;
+        fail ImportError.BadLine;
     }
     Tokens { a: t.get(0)?, b: t.get(1)? }
 }
 
-pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails { std.Malformed } {
+pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails { bloodgraph.import.ImportError, std.NotFound } {
     let lines = text.lines();
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
@@ -39,11 +41,11 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
             continue
         }
         let t = edge_tokens(s)?;
-        let a = intern(mut ids, mut names, mut deg, t.a);
-        let b = intern(mut ids, mut names, mut deg, t.b);
-        deg.set(a, deg.get(a)? + 1);
+        let a = intern(mut ids, mut names, mut deg, t.a)?;
+        let b = intern(mut ids, mut names, mut deg, t.b)?;
+        deg.set(a, deg.get(a)? + 1)?;
         if !directed && a != b {
-            deg.set(b, deg.get(b)? + 1);
+            deg.set(b, deg.get(b)? + 1)?;
         }
         edges += 1;
     }
@@ -58,7 +60,7 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
     }
 
     // Pass 2: fill arc targets using a moving cursor per vertex.
-    let targets = Vec.with_capacity<u32>(acc);
+    let targets = Vec.filled<u32>(acc, 0);
     let cursor = Vec.with_capacity<u64>(n);
     for off in offsets.view_of() {
         cursor.push(off);
@@ -71,10 +73,10 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
         let t = edge_tokens(s)?;
         let a = ids.get(t.a)?;
         let b = ids.get(t.b)?;
-        targets.push_at(cursor.get(a)?, b.to_u32());
+        targets.set(cursor.get(a)?, b.to_u32())?;
         cursor.set(a, cursor.get(a)? + 1);
         if !directed && a != b {
-            targets.push_at(cursor.get(b)?, a.to_u32());
+            targets.set(cursor.get(b)?, a.to_u32())?;
             cursor.set(b, cursor.get(b)? + 1);
         }
     }
@@ -89,13 +91,13 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
     }
 }
 
-fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, key: str) -> u64 {
+fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, move key: str) -> u64 fails { std.NotFound } {
     if ids.contains(key) {
         return ids.get(key)?;
     }
     let id = names.len();
-    ids.insert(key, id);
-    names.push(key);
+    ids.insert(move key, id);
+    names.push(move key);
     deg.push(0);
     id
 }

@@ -1,0 +1,152 @@
+namespace bloodgraph.algos
+
+// Correctness references for the algorithm core: small graphs with
+// hand-verified answers.  Run via `blood test`.
+
+// Undirected triangle: 0-1, 0-2, 1-2.
+fn triangle_graph() -> bloodgraph.graph.Graph {
+    bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+    }
+}
+
+// Path 0-1-2-3.
+fn path_graph() -> bloodgraph.graph.Graph {
+    bloodgraph.graph.Graph {
+        n: 4,
+        m: 6,
+        directed: false,
+        offsets: [0, 1, 3, 5, 6],
+        targets: [1, 0, 2, 1, 3, 2],
+        names: [],
+    }
+}
+
+test "bfs distances on path" {
+    let g = path_graph();
+    let d = bfs_dist(g, 0)?;
+    assert d.get(0)? == 0;
+    assert d.get(1)? == 1;
+    assert d.get(2)? == 2;
+    assert d.get(3)? == 3;
+    let d3 = bfs_dist(g, 3)?;
+    assert d3.get(0)? == 3;
+}
+
+test "bfs unreachable is INF" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 2,
+        directed: false,
+        offsets: [0, 1, 2, 2],
+        targets: [1, 0],
+        names: [],
+    };
+    let d = bfs_dist(g, 0)?;
+    assert d.get(0)? == 0;
+    assert d.get(1)? == 1;
+    assert d.get(2)? == INF;
+}
+
+test "pagerank sums to one" {
+    let g = path_graph();
+    let r = pagerank(g, 0.85, 1e-10, 200)?;
+    let total: f64 = 0.0;
+    for x in r.view_of() {
+        total += x;
+    }
+    assert feq(total, 1.0);
+}
+
+test "pagerank on star favors center" {
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 6,
+        directed: false,
+        offsets: [0, 3, 4, 5, 6],
+        targets: [1, 2, 3, 0, 0, 0],
+        names: [],
+    };
+    let r = pagerank(g, 0.85, 1e-10, 200)?;
+    assert r.get(0)? > r.get(1)?;
+    assert r.get(0)? > r.get(2)?;
+    assert feq(r.get(1)?, r.get(3)?);
+}
+
+test "components on two islands" {
+    let g = bloodgraph.graph.Graph {
+        n: 5,
+        m: 4,
+        directed: false,
+        offsets: [0, 1, 2, 4, 5, 6],
+        targets: [1, 0, 3, 4, 2, 2],
+        names: [],
+    };
+    let c = components(g)?;
+    assert c.count == 2;
+    assert c.largest == 3;
+    assert c.labels.get(0)? == c.labels.get(1)?;
+    assert c.labels.get(2)? == c.labels.get(3)?;
+    assert c.labels.get(2)? == c.labels.get(4)?;
+    assert c.labels.get(0)? != c.labels.get(2)?;
+}
+
+test "triangles on triangle" {
+    let g = triangle_graph();
+    assert triangles(g)? == 1;
+}
+
+test "triangles on path is zero" {
+    let g = path_graph();
+    assert triangles(g)? == 0;
+}
+
+test "clustering global on triangle" {
+    let g = triangle_graph();
+    assert feq(clustering_global(g)?, 1.0);
+}
+
+test "clustering global on path is zero" {
+    let g = path_graph();
+    assert feq(clustering_global(g)?, 0.0);
+}
+
+test "kcore on triangle is 2" {
+    let g = triangle_graph();
+    let core = kcore(g)?;
+    assert core.get(0)? == 2;
+    assert core.get(1)? == 2;
+    assert core.get(2)? == 2;
+}
+
+test "kcore on path is 1" {
+    let g = path_graph();
+    let core = kcore(g)?;
+    assert core.get(0)? == 1;
+    assert core.get(1)? == 1;
+    assert core.get(2)? == 1;
+    assert core.get(3)? == 1;
+}
+
+test "kcore on bowtie" {
+    // Two triangles sharing vertex 0: 0-1,1-2,2-0, 0-3,3-4,4-0.
+    let g = bloodgraph.graph.Graph {
+        n: 5,
+        m: 12,
+        directed: false,
+        offsets: [0, 4, 6, 8, 10, 12],
+        targets: [1, 2, 3, 4, 0, 2, 0, 1, 0, 4, 0, 3],
+        names: [],
+    };
+    let core = kcore(g)?;
+    assert core.get(0)? == 2;
+    assert core.get(1)? == 2;
+    assert core.get(2)? == 2;
+    assert core.get(3)? == 2;
+    assert core.get(4)? == 2;
+}

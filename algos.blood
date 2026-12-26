@@ -3,6 +3,8 @@ namespace bloodgraph.algos
 // Correctness references live in algos_tests.blood (small graphs with
 // hand-verified answers) and cross-checks against Python in bench/.
 
+pub enum AlgoError { NeedsUndirected }
+
 fn feq(a: f64, b: f64) -> bool {
     let d = a - b;
     d < 1e-9 && d > -1e-9
@@ -12,26 +14,26 @@ pub const INF: u64 = std.u64.MAX;
 
 // ---- BFS ----
 // dist[v] = arc-count distance from src, INF if unreachable.
-pub fn bfs_dist(g: view bloodgraph.graph.Graph, src: u64) -> Vec<u64> {
+pub fn bfs_dist(g: view bloodgraph.graph.Graph, src: u64) -> Vec<u64> fails { std.NotFound } {
     let dist = Vec.filled<u64>(g.n, INF);
     if g.n == 0 {
         return dist;
     }
-    dist.set(src, 0);
+    dist.set(src, 0)?;
     let queue = Vec.with_capacity<u64>(g.n);
     queue.push(src);
-    let mut head: u64 = 0;
+    let head: u64 = 0;
     while head < queue.len() {
         let u = queue.get(head)?;
         head += 1;
         let du = dist.get(u)?;
         let end = g.offsets.get(u + 1)?;
         let start = g.offsets.get(u)?;
-        let mut i = start;
+        let i = start;
         while i < end {
             let v = g.targets.get(i)?.to_u64();
             if dist.get(v)? == INF {
-                dist.set(v, du + 1);
+                dist.set(v, du + 1)?;
                 queue.push(v);
             }
             i += 1;
@@ -42,7 +44,7 @@ pub fn bfs_dist(g: view bloodgraph.graph.Graph, src: u64) -> Vec<u64> {
 
 // ---- PageRank ----
 // Power iteration with uniform dangling-mass redistribution.
-pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64) -> Vec<f64> {
+pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64) -> Vec<f64> fails { std.NotFound } {
     let n = g.n;
     let r = Vec.filled<f64>(n, 1.0);
     if n == 0 {
@@ -50,12 +52,12 @@ pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter
     }
     let one_over_n: f64 = 1.0 / n.to_f64();
     for v in 0..n {
-        r.set(v, one_over_n);
+        r.set(v, one_over_n)?;
     }
-    let mut next = Vec.filled<f64>(n, 0.0);
-    let mut it: u64 = 0;
+    let next = Vec.filled<f64>(n, 0.0);
+    let it: u64 = 0;
     while it < max_iter {
-        let mut dangling: f64 = 0.0;
+        let dangling: f64 = 0.0;
         for v in 0..n {
             if bloodgraph.graph.degree(g, v) == 0 {
                 dangling += r.get(v)?;
@@ -63,7 +65,7 @@ pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter
         }
         let base: f64 = (1.0 - damping) * one_over_n + damping * dangling * one_over_n;
         for v in 0..n {
-            next.set(v, base);
+            next.set(v, base)?;
         }
         for u in 0..n {
             let du = bloodgraph.graph.degree(g, u);
@@ -73,20 +75,20 @@ pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter
             let share: f64 = damping * r.get(u)? / du.to_f64();
             let start = g.offsets.get(u)?;
             let end = g.offsets.get(u + 1)?;
-            let mut i = start;
+            let i = start;
             while i < end {
                 let v = g.targets.get(i)?.to_u64();
-                next.set(v, next.get(v)? + share);
+                next.set(v, next.get(v)? + share)?;
                 i += 1;
             }
         }
-        let mut diff: f64 = 0.0;
+        let diff: f64 = 0.0;
         for v in 0..n {
             let d = next.get(v)? - r.get(v)?;
             diff += if d < 0.0 { 0.0 - d } else { d };
         }
         for v in 0..n {
-            r.set(v, next.get(v)?);
+            r.set(v, next.get(v)?)?;
         }
         if diff < tol {
             break;
@@ -97,64 +99,64 @@ pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter
 }
 
 // ---- Connected components (union-find; weak components when directed) ----
+fn uf_find(mut parent: Vec<u64>, x: u64) -> u64 fails { std.NotFound } {
+    let root = x;
+    while parent.get(root)? != root {
+        root = parent.get(root)?;
+    }
+    let cur = x;
+    while parent.get(cur)? != root {
+        let nxt = parent.get(cur)?;
+        parent.set(cur, root)?;
+        cur = nxt;
+    }
+    root
+}
 pub struct Components {
     pub labels: Vec<u64>,
     pub count: u64,
     pub largest: u64,
 }
 
-pub fn components(g: view bloodgraph.graph.Graph) -> Components {
+pub fn components(g: view bloodgraph.graph.Graph) -> Components fails { std.NotFound } {
     let parent = Vec.filled<u64>(g.n, 0);
     let size = Vec.filled<u64>(g.n, 1);
     for v in 0..g.n {
-        parent.set(v, v);
+        parent.set(v, v)?;
     }
-    let find = fn find(mut parent: Vec<u64>, x: u64) -> u64 {
-        let mut root = x;
-        while parent.get(root)? != root {
-            root = parent.get(root)?;
-        }
-        let mut cur = x;
-        while parent.get(cur)? != root {
-            let nxt = parent.get(cur)?;
-            parent.set(cur, root);
-            cur = nxt;
-        }
-        root
-    };
     for u in 0..g.n {
         let start = g.offsets.get(u)?;
         let end = g.offsets.get(u + 1)?;
-        let mut i = start;
+        let i = start;
         while i < end {
             let v = g.targets.get(i)?.to_u64();
-            let ru = find(mut parent, u);
-            let rv = find(mut parent, v);
+            let ru = uf_find(mut parent, u)?;
+            let rv = uf_find(mut parent, v)?;
             if ru != rv {
                 if size.get(ru)? < size.get(rv)? {
-                    parent.set(ru, rv);
-                    size.set(rv, size.get(rv)? + size.get(ru)?);
+                    parent.set(ru, rv)?;
+                    size.set(rv, size.get(rv)? + size.get(ru)?)?;
                 } else {
-                    parent.set(rv, ru);
-                    size.set(ru, size.get(ru)? + size.get(rv)?);
+                    parent.set(rv, ru)?;
+                    size.set(ru, size.get(ru)? + size.get(rv)?)?;
                 }
             }
             i += 1;
         }
     }
     let labels = Vec.filled<u64>(g.n, 0);
-    let mut count: u64 = 0;
-    let mut largest: u64 = 0;
-    let mut seen: std.Map<u64, u64> = std.Map.new<u64, u64>();
+    let count: u64 = 0;
+    let largest: u64 = 0;
+    let seen: std.Map<u64, u64> = std.Map.new<u64, u64>();
     for v in 0..g.n {
-        let r = find(mut parent, v);
+        let r = uf_find(mut parent, v)?;
         let cid = if seen.contains(r) { seen.get(r)? } else {
             seen.insert(r, count);
             let c = count;
             count += 1;
             c
         };
-        labels.set(v, cid);
+        labels.set(v, cid)?;
         let sz = size.get(r)?;
         if sz > largest {
             largest = sz;
@@ -164,32 +166,31 @@ pub fn components(g: view bloodgraph.graph.Graph) -> Components {
 }
 
 // ---- Triangles (undirected) ----
-// Orient each edge low-degree -> high-degree and count closed wedges.
-pub fn triangles(g: view bloodgraph.graph.Graph) -> u64 fails { std.Malformed } {
+// Orient each edge low-degree -> high-degree. Every triangle is counted once
+// per oriented edge (3x total), so the raw count divides by 3.
+pub fn triangles(g: view bloodgraph.graph.Graph) -> u64 fails { std.NotFound, AlgoError } {
     if g.directed {
-        fail .NeedsUndirected;
+        fail AlgoError.NeedsUndirected;
     }
     let mark = Vec.filled<u64>(g.n, std.u64.MAX);
-    let mut total: u64 = 0;
+    let total: u64 = 0;
     for u in 0..g.n {
         let du = bloodgraph.graph.degree(g, u);
         let us = g.offsets.get(u)?;
         let ue = g.offsets.get(u + 1)?;
-        let mut i = us;
+        let i = us;
         while i < ue {
             let v = g.targets.get(i)?.to_u64();
-            if oriented(g, u, v) {
-                mark.set(v, u);
-            }
+            mark.set(v, u)?;
             i += 1;
         }
-        let mut i = us;
+        let i = us;
         while i < ue {
             let v = g.targets.get(i)?.to_u64();
             if oriented(g, u, v) {
                 let vs = g.offsets.get(v)?;
                 let ve = g.offsets.get(v + 1)?;
-                let mut j = vs;
+                let j = vs;
                 while j < ve {
                     let w = g.targets.get(j)?.to_u64();
                     if w != u && mark.get(w)? == u {
@@ -201,7 +202,7 @@ pub fn triangles(g: view bloodgraph.graph.Graph) -> u64 fails { std.Malformed } 
             i += 1;
         }
     }
-    total
+    total / 3
 }
 
 fn oriented(g: view bloodgraph.graph.Graph, u: u64, v: u64) -> bool {
@@ -211,12 +212,12 @@ fn oriented(g: view bloodgraph.graph.Graph, u: u64, v: u64) -> bool {
 }
 
 // ---- Global clustering coefficient (transitivity) ----
-pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.Malformed } {
+pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound, AlgoError } {
     if g.directed {
-        fail .NeedsUndirected;
+        fail AlgoError.NeedsUndirected;
     }
     let t = triangles(g)?;
-    let mut wedges: f64 = 0.0;
+    let wedges: f64 = 0.0;
     for v in 0..g.n {
         let d = bloodgraph.graph.degree(g, v);
         wedges += d.to_f64() * (d.to_f64() - 1.0) / 2.0;
@@ -230,43 +231,43 @@ pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.Malf
 
 // ---- k-core decomposition (Batagelj-Zaversnik) ----
 // Returns per-vertex coreness.
-pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> {
+pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
     let n = g.n;
     let core = Vec.filled<u64>(n, 0);
     if n == 0 {
         return core;
     }
     for v in 0..n {
-        core.set(v, bloodgraph.graph.degree(g, v));
+        core.set(v, bloodgraph.graph.degree(g, v))?;
     }
-    let mut max_deg: u64 = 0;
+    let max_deg: u64 = 0;
     for v in 0..n {
         if core.get(v)? > max_deg {
             max_deg = core.get(v)?;
         }
     }
-    let mut bin = Vec.filled<u64>(max_deg + 2, 0);
+    let bin = Vec.filled<u64>(max_deg + 2, 0);
     for v in 0..n {
-        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1);
+        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1)?;
     }
-    let mut start: u64 = 0;
+    let start: u64 = 0;
     for d in 0..(max_deg + 2) {
         let c = bin.get(d)?;
-        bin.set(d, start);
+        bin.set(d, start)?;
         start += c;
     }
     let pos = Vec.filled<u64>(n, 0);
     let vert = Vec.filled<u64>(n, 0);
     for v in 0..n {
-        pos.set(v, bin.get(core.get(v)? + 1)?);
-        vert.set(pos.get(v)?, v);
-        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1);
+        pos.set(v, bin.get(core.get(v)? + 1)?)?;
+        vert.set(pos.get(v)?, v)?;
+        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1)?;
     }
     for i in 0..n {
         let v = vert.get(i)?;
         let start = g.offsets.get(v)?;
         let end = g.offsets.get(v + 1)?;
-        let mut k = start;
+        let k = start;
         while k < end {
             let u = g.targets.get(k)?.to_u64();
             if core.get(u)? > core.get(v)? {
@@ -275,13 +276,13 @@ pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> {
                 let pw = bin.get(du)?;
                 let w = vert.get(pw)?;
                 if u != w {
-                    pos.set(u, pw);
-                    vert.set(pu, w);
-                    pos.set(w, pu);
-                    vert.set(pw, u);
+                    pos.set(u, pw)?;
+                    vert.set(pu, w)?;
+                    pos.set(w, pu)?;
+                    vert.set(pw, u)?;
                 }
-                bin.set(du, pw + 1);
-                core.set(u, du - 1);
+                bin.set(du, pw + 1)?;
+                core.set(u, du - 1)?;
             }
             k += 1;
         }
