@@ -32,6 +32,19 @@ First public release. CLI-only scope (no GUI by design).
 - 5 output formats: table, CSV, TSV, JSON, JSON Lines; stdout/stderr split;
   distinct exit codes for usage / data / unimplemented errors
 
+### Expansion rounds (same release)
+- directed: strongly connected components (Tarjan), HITS, reciprocity
+- per-vertex: local clustering, eccentricity, average path length,
+  harmonic centrality, degree centrality
+- graph theory: articulation points, bridges, max-flow/min-cut
+  (Edmonds-Karp, weighted capacities), minimum spanning tree (Prim),
+  weighted shortest paths (Dijkstra)
+- link prediction: common neighbors, Jaccard, Adamic-Adar, resource
+  allocation, preferential attachment
+- generators: Watts–Strogatz, complete, star, 2D grid
+- canonical acceptance test: Zachary Karate Club validated against
+  NetworkX AND igraph including literature values (bench/karate_check.py)
+
 ### Known limitations
 - Blood 0.0.23 (pre-alpha) intermittently traps during test compilation;
   `scripts/bt.sh` retries. Not a BloodGraph code defect.

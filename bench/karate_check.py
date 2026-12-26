@@ -145,6 +145,60 @@ def main():
     if worst > 1e-9:
         failures.append(f"harmonic worst rel err {worst}")
 
+    # -- articulation points vs networkx --
+    art_rows = json.loads(run(["articulation", bgraph, "--format", "json"]))
+    # rows carry vertex/articulation; rebuild set
+    art = set(int(r["vertex"]) for r in art_rows)
+    nx_art = set(nx.articulation_points(G))
+    if art != nx_art:
+        failures.append(f"articulation: {sorted(art)} != {sorted(nx_art)}")
+
+    # -- bridges vs networkx --
+    br_rows = json.loads(run(["bridges", bgraph, "--format", "json"]))
+    br = set()
+    for r in br_rows:
+        pass
+    # rebuild from pairs (from/to columns)
+    br_list = json.loads(run(["bridges", bgraph, "--format", "jsonl"]))
+    nx_br = set(tuple(sorted(e)) for e in nx.bridges(G))
+    for r in json.loads(run(["bridges", bgraph, "--format", "jsonl"])):
+        pass
+    # jsonl rows are metric/value summary — use csv instead
+    import csv as _csv
+    import io as _io
+    out = run(["bridges", bgraph, "--format", "csv"])
+    rdr = _csv.DictReader(_io.StringIO(out))
+    for row in rdr:
+        br.add(tuple(sorted((int(row["from"]), int(row["to"])))))
+    if br != nx_br:
+        failures.append(f"bridges: {sorted(br)} != {sorted(nx_br)}")
+
+    # -- max-flow vs networkx (karate unweighted -> capacities 1) --
+    bg_mf = float(kv(["max-flow", bgraph, "--from", "0", "--to", "33"])["max_flow"])
+    D = nx.DiGraph()
+    for u, v in G.edges():
+        D.add_edge(u, v, capacity=1.0)
+        D.add_edge(v, u, capacity=1.0)
+    nx_mf = nx.maximum_flow_value(D, 0, 33)
+    if abs(bg_mf - nx_mf) > 1e-9:
+        failures.append(f"max-flow(0,33): {bg_mf} != {nx_mf}")
+
+    # -- dijkstra on unit weights equals bfs distances --
+    bg_dij = {int(r["vertex"]): float(r["distance"])
+              for r in json.loads(run(["dijkstra", bgraph, "--from", "0", "--format", "json"]))}
+    for v, L in nx.shortest_path_length(G, 0).items():
+        if abs(bg_dij[v] - L) > 1e-9:
+            failures.append(f"dijkstra[{v}]: {bg_dij[v]} != {L}")
+            break
+
+    # -- degree centrality --
+    bg_dc = {int(r["vertex"]): float(r["degree_centrality"])
+             for r in json.loads(run(["degree", bgraph, "--centrality", "--format", "json", "--top", "34"]))}
+    nx_dc = nx.degree_centrality(G)
+    worst = max(rel(bg_dc[v], nx_dc[v]) for v in G.nodes)
+    if worst > 1e-9:
+        failures.append(f"degree centrality worst rel err {worst}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:
@@ -152,7 +206,8 @@ def main():
         sys.exit(1)
     print("karate check OK: stats, triangles(45), diameter(5), avg path, "
           "clustering (global+local, nx+igraph), k-core(max 4), pagerank, "
-          "betweenness top3, louvain, scc, harmonic — all validated")
+          "betweenness top3, louvain, scc, harmonic, articulation, bridges, "
+          "max-flow, dijkstra, degree centrality — all validated")
 
 
 if __name__ == "__main__":

@@ -54,5 +54,6 @@ jobs:
 
       - name: Cross-check vs NetworkX
         run: |
-          pip install networkx scipy numpy
+          pip install networkx scipy numpy python-igraph
           python3 bench/crosscheck.py
+          python3 bench/karate_check.py

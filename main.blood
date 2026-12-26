@@ -146,6 +146,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.directed = true;
         } else if a == "--local" {
             opts.model = "local";
+        } else if a == "--centrality" {
+            opts.model = "centrality";
         } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
                   a == "--exact" || a == "--approximate" || a == "--deterministic" ||
                   a == "--profile" {
@@ -467,6 +469,19 @@ fn cmd_degree(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.S
     }
     let k = if p.opts.has_top { p.opts.top } else { g.n };
     let pick = top_u64(degs, k)?;
+    if p.opts.model == "centrality" {
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("degree_centrality");
+        let rows = Vec.new<Vec<str>>();
+        let denom: f64 = if g.n > 1 { (g.n - 1).to_f64() } else { 1.0 };
+        for v in pick.view_of() {
+            let c: f64 = degs.get(v)?.to_f64() / denom;
+            rows.push(label_row(g, v, show_f(c)));
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
     let cols = Vec.new<str>();
     cols.push("vertex");
     cols.push("degree");
