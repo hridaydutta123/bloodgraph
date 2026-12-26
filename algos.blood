@@ -1187,3 +1187,297 @@ pub fn pagerank_par(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_
     }
     r
 }
+
+// ---- Strongly connected components (Tarjan, iterative) ----
+pub fn scc(g: view bloodgraph.graph.Graph) -> Components fails { std.NotFound } {
+    // iterative Tarjan. A vertex descends at most once per visit: pushing a
+    // child sets the scan cursor to end and the retire step is skipped when
+    // the call-stack top is no longer v. (0.0.23 note: flag reads inside a
+    // loop condition are loop-hoisted, so no boolean guards here.)
+    let n = g.n;
+    let index = Vec.filled<u64>(n, std.u64.MAX);
+    let low = Vec.filled<u64>(n, std.u64.MAX);
+    let on_stack = Vec.filled<bool>(n, false);
+    let labels = Vec.filled<u64>(n, std.u64.MAX);
+    let call_v = Vec.with_capacity<u64>(n + 8);
+    let call_i = Vec.with_capacity<u64>(n + 8);
+    let stack = Vec.with_capacity<u64>(n);
+    let counter = Vec.filled<u64>(1, 0);
+    let ncomp = Vec.filled<u64>(1, 0);
+    let largest = Vec.filled<u64>(1, 0);
+    for root in 0..n {
+        if index.get(root)? != std.u64.MAX {
+            continue;
+        }
+        index.set(root, counter.get(0)?)?;
+        low.set(root, counter.get(0)?)?;
+        counter.set(0, counter.get(0)? + 1)?;
+        stack.push(root);
+        on_stack.set(root, true)?;
+        call_v.clear();
+        call_i.clear();
+        call_v.push(root);
+        call_i.push(0);
+        while call_v.len() > 0 {
+            let v = call_v.get(call_v.len() - 1)?;
+            let pi = call_i.get(call_v.len() - 1)?;
+            let start = g.offsets.get(v)?;
+            let end = g.offsets.get(v + 1)?;
+            let i = pi;
+            while i < end {
+                let w = g.targets.get(i)?.to_u64();
+                if index.get(w)? == std.u64.MAX {
+                    index.set(w, counter.get(0)?)?;
+                    low.set(w, counter.get(0)?)?;
+                    counter.set(0, counter.get(0)? + 1)?;
+                    stack.push(w);
+                    on_stack.set(w, true)?;
+                    call_i.set(call_v.len() - 1, i + 1)?;
+                    call_v.push(w);
+                    call_i.push(g.offsets.get(w)?);
+                    i = end;
+                } else {
+                    if on_stack.get(w)? && index.get(w)? < low.get(v)? {
+                        low.set(v, index.get(w)?)?;
+                    }
+                    i += 1;
+                }
+            }
+            if call_v.get(call_v.len() - 1)? != v {
+                // descended: the child is on top; resume v later
+                continue;
+            }
+            // retire v: all arcs processed
+            call_v.pop()?;
+            call_i.pop()?;
+            if call_v.len() > 0 {
+                let parent = call_v.get(call_v.len() - 1)?;
+                if low.get(v)? < low.get(parent)? {
+                    low.set(parent, low.get(v)?)?;
+                }
+            }
+            if low.get(v)? == index.get(v)? {
+                let size: u64 = 0;
+                loop {
+                    let w = stack.get(stack.len() - 1)?;
+                    stack.pop()?;
+                    on_stack.set(w, false)?;
+                    labels.set(w, ncomp.get(0)?)?;
+                    size += 1;
+                    if w == v {
+                        break;
+                    }
+                }
+                if size > largest.get(0)? {
+                    largest.set(0, size)?;
+                }
+                ncomp.set(0, ncomp.get(0)? + 1)?;
+            }
+        }
+    }
+    Components { labels: labels, count: ncomp.get(0)?, largest: largest.get(0)? }
+}
+
+// ---- HITS hubs & authorities (power iteration) ----
+pub struct Hits {
+    pub hubs: Vec<f64>,
+    pub authorities: Vec<f64>,
+}
+
+pub fn hits(g: view bloodgraph.graph.Graph, max_iter: u64) -> Hits fails { std.NotFound } {
+    let n = g.n;
+    let a = Vec.filled<f64>(n, 1.0);
+    let h = Vec.filled<f64>(n, 1.0);
+    let gi = transpose(g)?;
+    let norm: f64 = 1.0;
+    if n > 0 {
+        norm = n.to_f64().sqrt();
+    }
+    for v in 0..n {
+        h.set(v, 1.0 / norm)?;
+        a.set(v, 1.0 / norm)?;
+    }
+    let it: u64 = 0;
+    while it < max_iter {
+        // authorities: sum of hubs of in-neighbors
+        for v in 0..n {
+            let sum: f64 = 0.0;
+            let start = gi.offsets.get(v)?;
+            let end = gi.offsets.get(v + 1)?;
+            let i = start;
+            while i < end {
+                let u = gi.targets.get(i)?.to_u64();
+                sum += h.get(u)?;
+                i += 1;
+            }
+            a.set(v, sum)?;
+        }
+        let na: f64 = 0.0;
+        for v in 0..n {
+            let x = a.get(v)?;
+            na += x * x;
+        }
+        na = na.sqrt();
+        if na > 0.0 {
+            for v in 0..n {
+                a.set(v, a.get(v)? / na)?;
+            }
+        }
+        // hubs: sum of authorities of out-neighbors
+        for u in 0..n {
+            let sum: f64 = 0.0;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                sum += a.get(v)?;
+                i += 1;
+            }
+            h.set(u, sum)?;
+        }
+        let nh: f64 = 0.0;
+        for u in 0..n {
+            let x = h.get(u)?;
+            nh += x * x;
+        }
+        nh = nh.sqrt();
+        if nh > 0.0 {
+            for u in 0..n {
+                h.set(u, h.get(u)? / nh)?;
+            }
+        }
+        break;
+    }
+    Hits { hubs: h, authorities: a }
+}
+
+// ---- Reciprocity (directed): fraction of arcs with a reverse arc ----
+pub fn reciprocity(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    // mark pairs via set of encoded edges (u * n + v)
+    let n = g.n;
+    if n == 0 {
+        return 0.0;
+    }
+    let pairs: std.Set<u64> = std.Set.new<u64>();
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            pairs.insert(u * n + v);
+            i += 1;
+        }
+    }
+    let rec: u64 = 0;
+    let total: u64 = 0;
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if u != v && pairs.contains(v * n + u) {
+                rec += 1;
+            }
+            total += 1;
+            i += 1;
+        }
+    }
+    if total == 0 {
+        0.0
+    } else {
+        rec.to_f64() / total.to_f64()
+    }
+}
+
+// ---- Harmonic centrality: sum of 1/d(v, u) over reachable u ----
+pub fn harmonic(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let out = Vec.filled<f64>(g.n, 0.0);
+    for v in 0..g.n {
+        let d = bfs_dist(g, v)?;
+        let sum: f64 = 0.0;
+        for x in d.view_of() {
+            if x != INF && x > 0 {
+                sum += 1.0 / x.to_f64();
+            }
+        }
+        out.set(v, sum)?;
+    }
+    out
+}
+
+// ---- Local clustering coefficient per vertex ----
+pub fn clustering_local(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let out = Vec.filled<f64>(g.n, 0.0);
+    let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    for v in 0..g.n {
+        let dv = bloodgraph.graph.degree(g, v);
+        if dv < 2 {
+            continue;
+        }
+        let vs = g.offsets.get(v)?;
+        let ve = g.offsets.get(v + 1)?;
+        let i = vs;
+        while i < ve {
+            mark.set(g.targets.get(i)?.to_u64(), v)?;
+            i += 1;
+        }
+        let links: u64 = 0;
+        let i = vs;
+        while i < ve {
+            let u = g.targets.get(i)?.to_u64();
+            if u == v {
+                i += 1;
+                continue;
+            }
+            let us = g.offsets.get(u)?;
+            let ue = g.offsets.get(u + 1)?;
+            let j = us;
+            while j < ue {
+                let w = g.targets.get(j)?.to_u64();
+                if w != v && mark.get(w)? == v {
+                    links += 1;
+                }
+                j += 1;
+            }
+            i += 1;
+        }
+        out.set(v, links.to_f64() / (dv.to_f64() * (dv.to_f64() - 1.0)))?;
+    }
+    out
+}
+
+// ---- Eccentricity + average shortest path length ----
+pub struct PathStats {
+    pub eccentricity: Vec<u64>,
+    pub avg_path: f64,
+}
+
+pub fn path_stats(g: view bloodgraph.graph.Graph) -> PathStats fails { std.NotFound } {
+    let ecc = Vec.filled<u64>(g.n, 0);
+    let total: f64 = 0.0;
+    let pairs: f64 = 0.0;
+    for v in 0..g.n {
+        let d = bfs_dist(g, v)?;
+        let mx: u64 = 0;
+        for x in d.view_of() {
+            if x != INF {
+                if x > mx {
+                    mx = x;
+                }
+                if x > 0 {
+                    total += x.to_f64();
+                    pairs += 1.0;
+                }
+            }
+        }
+        ecc.set(v, mx)?;
+    }
+    let avg: f64 = if pairs > 0.0 { total / pairs } else { 0.0 };
+    PathStats { eccentricity: ecc, avg_path: avg }
+}

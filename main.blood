@@ -144,6 +144,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             fail CliErr.Exited;
         } else if a == "--directed" {
             opts.directed = true;
+        } else if a == "--local" {
+            opts.model = "local";
         } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
                   a == "--exact" || a == "--approximate" || a == "--deterministic" ||
                   a == "--profile" {
@@ -561,6 +563,69 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
     }
+    if p.cmd == "scc" || p.cmd == "strongly-connected" {
+        let c = bloodgraph.algos.scc(g)?;
+        let list = Vec.new<str>();
+        list.push("strong_components");
+        list.push("${c.count}");
+        list.push("largest");
+        list.push("${c.largest}");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "hits" {
+        let r = bloodgraph.algos.hits(g, 100)?;
+        let k = if p.opts.has_top { p.opts.top } else { g.n };
+        let pick = top_f64(r.hubs, k)?;
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("hub");
+        cols.push("authority");
+        let rows = Vec.new<Vec<str>>();
+        for v in pick.view_of() {
+            let row = Vec.new<str>();
+            row.push(bloodgraph.graph.label(g, v));
+            row.push(show_f(r.hubs.get(v)?));
+            row.push(show_f(r.authorities.get(v)?));
+            rows.push(row);
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "reciprocity" {
+        let r = bloodgraph.algos.reciprocity(g)?;
+        let list = Vec.new<str>();
+        list.push("reciprocity");
+        list.push(show_f(r));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "harmonic" {
+        let scores = bloodgraph.algos.harmonic(g)?;
+        return cmd_scored(p, g, scores, "harmonic")?;
+    }
+    if p.cmd == "eccentricity" {
+        let ps = bloodgraph.algos.path_stats(g)?;
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("eccentricity");
+        let rows = Vec.new<Vec<str>>();
+        let k = if p.opts.has_top { p.opts.top } else { g.n };
+        let pick = top_u64(ps.eccentricity, k)?;
+        for v in pick.view_of() {
+            rows.push(label_row(g, v, "${ps.eccentricity.get(v)?}"));
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "avg-path" || p.cmd == "average-path-length" {
+        let ps = bloodgraph.algos.path_stats(g)?;
+        let list = Vec.new<str>();
+        list.push("avg_path_length");
+        list.push(show_f(ps.avg_path));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
     if p.cmd == "components" {
         let c = bloodgraph.algos.components(g)?;
         let list = Vec.new<str>();
@@ -584,6 +649,10 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "clustering" {
+        if p.opts.model == "local" {
+            let scores = bloodgraph.algos.clustering_local(g)?;
+            return cmd_scored(p, g, scores, "clustering")?;
+        }
         let c = bloodgraph.algos.clustering_global(g)?;
         let list = Vec.new<str>();
         list.push("clustering");

@@ -217,3 +217,98 @@ test "rank_by_degree orders highest first" {
     assert order.get(3)? == 1;
 }
 
+
+test "scc on directed cycle pairs" {
+    // two cycles 0->1->0 and 2->3->2 plus bridge 0->2
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 5,
+        directed: true,
+        offsets: [0, 2, 3, 4, 5],
+        targets: [1, 2, 0, 3, 2],
+        names: [],
+    };
+    let c = scc(g)?;
+    dbg(c.count);
+    dbg(c.largest);
+    assert c.count == 2;
+    assert c.largest == 2;
+    assert c.labels.get(0)? == c.labels.get(1)?;
+    assert c.labels.get(2)? == c.labels.get(3)?;
+    assert c.labels.get(0)? != c.labels.get(2)?;
+}
+
+test "scc single strong component" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: true,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+    };
+    let c = scc(g)?;
+    assert c.count == 1;
+    assert c.largest == 3;
+}
+
+test "reciprocity on mutual pair plus one-way" {
+    // arcs: 0->1, 1->0, 2->3 (no return)
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 3,
+        directed: true,
+        offsets: [0, 1, 2, 3, 3],
+        targets: [1, 0, 3],
+        names: [],
+    };
+    let r = reciprocity(g)?;
+    // 2 reciprocal arcs out of 3
+    assert r > 0.66 && r < 0.671;
+}
+
+test "local clustering on triangle vs path" {
+    let g = triangle_graph();
+    let c = clustering_local(g)?;
+    assert feq(c.get(0)?, 1.0);
+    let p = path_graph();
+    let cp = clustering_local(p)?;
+    assert feq(cp.get(0)?, 0.0);
+    assert feq(cp.get(1)?, 0.0);
+}
+
+test "local clustering on bowtie center" {
+    // center 0 connected to 1,2,3,4; edges 1-2 and 3-4
+    let g = bloodgraph.graph.Graph {
+        n: 5,
+        m: 12,
+        directed: false,
+        offsets: [0, 4, 6, 8, 10, 12],
+        targets: [1, 2, 3, 4, 0, 2, 0, 1, 0, 4, 0, 3],
+        names: [],
+    };
+    let c = clustering_local(g)?;
+    // v0: neighbors {1,2,3,4}; each of the 2 links is seen from both
+    // endpoints, so links=4 -> 4/(4*3) = 1/3
+    assert feq(c.get(0)?, 1.0 / 3.0);
+    // v1: neighbors {0,2}; link 0-2 exists -> 1.0
+    assert feq(c.get(1)?, 1.0);
+}
+
+test "harmonic on path" {
+    let g = path_graph();
+    let h = harmonic(g)?;
+    // v0: 1/1 + 1/2 + 1/3 = 1.8333
+    let expect: f64 = 1.0 + 1.0 / 2.0 + 1.0 / 3.0;
+    assert feq(h.get(0)?, expect);
+}
+
+test "path stats on path" {
+    let g = path_graph();
+    let p = path_stats(g)?;
+    assert p.eccentricity.get(0)? == 3;
+    assert p.eccentricity.get(2)? == 2;
+    // ordered pairs: (0,1)=1 (0,2)=2 (0,3)=3 (1,2)=1 (1,3)=2 (2,3)=1 and reverses = 20/12
+    let expect: f64 = 20.0 / 12.0;
+    assert feq(p.avg_path, expect);
+}
