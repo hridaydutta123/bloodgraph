@@ -1,9 +1,7 @@
-.blood/
-*.exe
-*.dll
-*.pdb
-*.lib
-*.exp
-*.o
-*.obj
 /bloodgraph
+/target/
+/result/
+*.bgraph
+.blood/pkgs/
+__pycache__/
+*.pyc
