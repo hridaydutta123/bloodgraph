@@ -1,4 +1,4 @@
-# BloodGraph 0.1.0
+# BloodGraph 0.1.0 → see CHANGELOG; current release 0.2.0
 
 A lightweight, standalone CLI network-science engine written in Blood
 (memory-safe, no GC, native executables). CLI-only by design.
