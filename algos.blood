@@ -879,47 +879,22 @@ fn merge_sorted(move a: Vec<RankEntry>, move b: Vec<RankEntry>) -> Vec<RankEntry
 }
 
 fn merge_sort_entries(move v: Vec<RankEntry>) -> Vec<RankEntry> fails { std.NotFound } {
-    // in-place bottom-up merge sort; recursive self-calls and nested
-    // Vec<Vec<T>> crash the 0.0.23 compiler
-    let n = v.len();
-    let buf = Vec.filled<RankEntry>(n, RankEntry { key: 0, v: 0 });
-    let width: u64 = 1;
-    while width < n {
-        let start: u64 = 0;
-        while start < n {
-            let mid = if start + width < n { start + width } else { n };
-            let hi = if start + 2 * width < n { start + 2 * width } else { n };
-            let i = start;
-            let j = mid;
-            let k = start;
-            while i < mid && j < hi {
-                if entry_before(v.get(i)?, v.get(j)?) {
-                    buf.set(k, v.get(i)?)?;
-                    i += 1;
-                } else {
-                    buf.set(k, v.get(j)?)?;
-                    j += 1;
-                }
-                k += 1;
+    // selection sort, O(n^2): ranking feeds robustness/betweenness where n
+    // is modest; stable and simple beats clever here.
+    let i: u64 = 0;
+    while i < v.len() {
+        let best: u64 = i;
+        let j = i + 1;
+        while j < v.len() {
+            if entry_before(v.get(j)?, v.get(best)?) {
+                best = j;
             }
-            while i < mid {
-                buf.set(k, v.get(i)?)?;
-                i += 1;
-                k += 1;
-            }
-            while j < hi {
-                buf.set(k, v.get(j)?)?;
-                j += 1;
-                k += 1;
-            }
-            let t = start;
-            while t < hi {
-                v.set(t, buf.get(t)?)?;
-                t += 1;
-            }
-            start = hi;
+            j += 1;
         }
-        width *= 2;
+        let tmp = v.get(i)?;
+        v.set(i, v.get(best)?)?;
+        v.set(best, tmp)?;
+        i += 1;
     }
     v
 }

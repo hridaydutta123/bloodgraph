@@ -96,8 +96,6 @@ pub fn barabasi_albert(n: u64, m: u64, seed: u64) -> bloodgraph.graph.Graph fail
         let chosen: u64 = 0;
         let tries: u64 = 0;
         let total = fen_prefix(fen, v - 1)?;
-        dbg(total);
-        dbg(v);
         while chosen < m {
             tries += 1;
             if tries > 200 * m + 100 {
