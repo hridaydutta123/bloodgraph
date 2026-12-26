@@ -10,7 +10,7 @@ persisted to `.bgraph` (cold start each run: load included in timings).
 
 | workload                  | wall    | peak RSS  |
 |---------------------------|---------|-----------|
-| generate (in-memory)      | 1.29 s  | 158 MiB   |
+| generate (in-memory)      | 1.97 s  | 103 MiB   |
 | load + pagerank           | 0.67 s  | 95 MiB    |
 | load + kcore              | 0.44 s  | 95 MiB    |
 | load + triangles          | 2.57 s  | 95 MiB    |
@@ -21,12 +21,20 @@ persisted to `.bgraph` (cold start each run: load included in timings).
   = 24 B header + (n+1)×8 offsets + m×4 targets — no overhead beyond raw CSR.
 - Executable: **404 KB** stripped.
 
-## Known hotspots (P5 targets)
+## Optimization history (P5)
 
-1. BA generator's edge bank (2×arcs×8 B) dominates generation RSS (158 MiB);
-   a degree-weighted alias table would drop it to ~arcs×4 B.
-2. Triangles at 2.57 s — mark array is u64; neighbor iteration could use
-   the oriented-edge sub-range instead of full re-scan.
+- v0.1.0 initial: generate 1.29 s / 158 MiB — edge bank was 2×arcs×8 B.
+- v0.1.0 opt 1: replaced edge bank with a Fenwick degree sampler (exact
+  linear preferential attachment, O(log² n) per pick) and shrank the edge
+  list to (u32,u32) pairs: **103 MiB peak (-35%)** at 1.97 s (slower per
+  pick; acceptable trade on objective #1). Re-validated vs NetworkX.
+
+## Known hotspots (next P5 targets)
+
+1. Generation peak is now the (u32,u32) edge list itself (8 B/edge);
+   streaming CSR construction would remove it entirely.
+2. Triangles at 2.57 s — restrict neighbor scans to the oriented
+   sub-range (deg-sorted adjacency).
 3. Import holds the full text in memory; stream in 1 MiB chunks.
 
 ## Correctness

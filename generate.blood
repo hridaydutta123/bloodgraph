@@ -25,47 +25,94 @@ fn below(mut r: Rng, bound: u64) -> u64 {
 }
 
 struct EdgeU {
-    a: u64,
-    b: u64,
+    a: u32,
+    b: u32,
+}
+
+// Fenwick tree over vertex degrees: O(log n) sampling, O(n) memory.
+struct Fenwick {
+    n: u64,
+    tree: Vec<u64>,
+}
+
+fn fen_new(n: u64) -> Fenwick fails { std.NotFound } {
+    Fenwick { n: n, tree: Vec.filled<u64>(n + 1, 0) }
+}
+
+fn fen_add(mut f: Fenwick, i: u64, delta: u64) fails { std.NotFound } {
+    let k = i + 1;
+    while k <= f.n {
+        f.tree.set(k, f.tree.get(k)? + delta)?;
+        k += k & (std.u64.MAX - k + 1);
+    }
+}
+
+fn fen_prefix(f: view Fenwick, i: u64) -> u64 fails { std.NotFound } {
+    let s: u64 = 0;
+    let k = i + 1;
+    while k > 0 {
+        s += f.tree.get(k)?;
+        k &= k - 1;
+    }
+    s
+}
+
+// Sample a vertex with probability proportional to its current degree.
+fn fen_pick(mut f: Fenwick, total: u64, mut r: Rng) -> u64 fails { std.NotFound, bloodgraph.import.ImportError } {
+    if total == 0 {
+        fail bloodgraph.import.ImportError.BadIndex;
+    }
+    let x = below(mut r, total) + 1;
+    // smallest index with prefix >= x
+    let lo: u64 = 0;
+    let hi = f.n - 1;
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if fen_prefix(f, mid)? >= x {
+            hi = mid;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    lo
 }
 
 // Barabasi-Albert preferential attachment: seed clique of m vertices, then
-// each new vertex attaches to m distinct targets chosen by endpoint sampling
-// of the growing edge list (linear preferential attachment).
+// each new vertex attaches to m distinct targets drawn proportionally to
+// current degree (exact linear preferential attachment via Fenwick tree).
 pub fn barabasi_albert(n: u64, m: u64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
     let edges = Vec.with_capacity<EdgeU>(n * m);
-    let bank = Vec.with_capacity<u64>(n * m * 2);
     let m0 = if m < 1 { 1 } else if m + 1 > n { n } else { m + 1 };
+    let deg = Vec.filled<u64>(n, 0);
     // seed clique
     for u in 0..m0 {
         for v in (u + 1)..m0 {
-            edges.push(EdgeU { a: u, b: v });
-            bank.push(u);
-            bank.push(v);
+            edges.push(EdgeU { a: u.to_u32(), b: v.to_u32() });
+            deg.set(u, deg.get(u)? + 1)?;
+            deg.set(v, deg.get(v)? + 1)?;
         }
+    }
+    let fen = fen_new(n)?;
+    for v in 0..m0 {
+        fen_add(mut fen, v, deg.get(v)?)?;
     }
     let r = rng_new(seed);
     for v in m0..n {
+        let picked = Vec.with_capacity<u64>(m);
         let chosen: u64 = 0;
         let tries: u64 = 0;
-        let picked = Vec.with_capacity<u64>(m);
+        let total = fen_prefix(fen, v - 1)?;
         while chosen < m {
             tries += 1;
             if tries > 200 * m + 100 {
                 break;
             }
-            let idx = below(mut r, bank.len());
-            let t = bank.get(idx)?;
-            if t == v {
+            let t = fen_pick(mut fen, total, mut r)?;
+            if t == v || picked.contains(t) {
                 continue;
             }
-            let dup = picked.contains(t);
-            if dup {
-                continue;
-            }
-            edges.push(EdgeU { a: t, b: v });
-            bank.push(t);
-            bank.push(v);
+            edges.push(EdgeU { a: t.to_u32(), b: v.to_u32() });
+            fen_add(mut fen, t, 1)?;
             picked.push(t);
             chosen += 1;
         }
@@ -82,7 +129,7 @@ pub fn erdos_renyi(n: u64, p: f64, seed: u64) -> bloodgraph.graph.Graph fails { 
             let x = next_u64(mut r) % 1000000;
             let pv: u64 = (p.clamp(0.0, 1.0) * 1000000.0).to_u64();
             if x < pv {
-                edges.push(EdgeU { a: u, b: v });
+                edges.push(EdgeU { a: u.to_u32(), b: v.to_u32() });
             }
         }
     }
@@ -94,13 +141,15 @@ fn from_edges(n: u64, mut edges: Vec<EdgeU>, directed: bool) -> bloodgraph.graph
     let deg = Vec.filled<u64>(n + 1, 0);
     let arcs: u64 = 0;
     for e in edges.view_of() {
-        if e.a >= n || e.b >= n {
+        let a = e.a.to_u64();
+        let b = e.b.to_u64();
+        if a >= n || b >= n {
             fail bloodgraph.import.ImportError.BadIndex;
         }
-        deg.set(e.a + 1, deg.get(e.a + 1)? + 1)?;
+        deg.set(a + 1, deg.get(a + 1)? + 1)?;
         arcs += 1;
         if !directed {
-            deg.set(e.b + 1, deg.get(e.b + 1)? + 1)?;
+            deg.set(b + 1, deg.get(b + 1)? + 1)?;
         }
     }
     let offsets = Vec.with_capacity<u64>(n + 1);
@@ -117,11 +166,13 @@ fn from_edges(n: u64, mut edges: Vec<EdgeU>, directed: bool) -> bloodgraph.graph
         cursor.set(k, offsets.get(k)?)?;
     }
     for e in edges.view_of() {
-        targets.set(cursor.get(e.a)?, e.b.to_u32())?;
-        cursor.set(e.a, cursor.get(e.a)? + 1)?;
+        let a = e.a.to_u64();
+        let b = e.b.to_u64();
+        targets.set(cursor.get(a)?, b.to_u32())?;
+        cursor.set(a, cursor.get(a)? + 1)?;
         if !directed {
-            targets.set(cursor.get(e.b)?, e.a.to_u32())?;
-            cursor.set(e.b, cursor.get(e.b)? + 1)?;
+            targets.set(cursor.get(b)?, a.to_u32())?;
+            cursor.set(b, cursor.get(b)? + 1)?;
         }
     }
     bloodgraph.graph.Graph {
