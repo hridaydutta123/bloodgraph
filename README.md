@@ -44,11 +44,11 @@ bloodgraph convert network.graphml -o network.bgraph
 
 ## Commands
 
-`doctor` · `import` · `info` · `stats` · `degree` · `pagerank` ·
+`doctor` · `import` · `convert` · `info` · `stats` · `degree` · `pagerank` ·
 `betweenness` · `closeness` · `eigenvector` · `communities` · `components` ·
 `triangles` · `clustering` · `kcore` · `shortest-path` · `diameter` ·
-`assortativity` · `filter` · `sample` · `generate` · `analyze` ·
-`benchmark` · `plan` · `convert`/`run` (planned)
+`assortativity` · `robustness` · `filter` · `sample` · `generate` ·
+`analyze` · `run` · `benchmark` · `plan`
 
 See `bloodgraph --help` for every flag.
 
