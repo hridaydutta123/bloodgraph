@@ -361,7 +361,27 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
 fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound } {
     let out = if p.opts.out == "" { "graph.bgraph" } else { p.opts.out };
     let t = std.time.Timer.start();
-    let g = if p.opts.model == "erdos-renyi" {
+    let g = if p.opts.model == "watts-strogatz" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.watts_strogatz(p.opts.nodes, p.opts.m, p.opts.prob, p.opts.seed)?
+    } else if p.opts.model == "complete" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.complete(p.opts.nodes)?
+    } else if p.opts.model == "star" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.star(p.opts.nodes)?
+    } else if p.opts.model == "grid" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.grid(p.opts.nodes, p.opts.m)?
+    } else if p.opts.model == "erdos-renyi" {
         if p.opts.nodes == 0 {
             fail CliErr.BadInput;
         }
@@ -674,6 +694,25 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         list.push(show_f(r.total));
         list.push("tree_edges");
         list.push("${r.edges}");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "link-score" || p.cmd == "link-prediction" {
+        if !p.opts.has_from || !p.opts.has_to {
+            fail CliErr.BadUsage;
+        }
+        let r = bloodgraph.algos.link_score(g, p.opts.from, p.opts.to)?;
+        let list = Vec.new<str>();
+        list.push("common_neighbors");
+        list.push("${r.common}");
+        list.push("jaccard");
+        list.push(show_f(r.jaccard));
+        list.push("adamic_adar");
+        list.push(show_f(r.adamic_adar));
+        list.push("resource_allocation");
+        list.push(show_f(r.resource));
+        list.push("preferential_attachment");
+        list.push(show_f(r.pref_attachment));
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }

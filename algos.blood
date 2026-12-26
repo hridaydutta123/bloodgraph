@@ -1695,3 +1695,61 @@ pub fn mst(g: view bloodgraph.graph.Graph) -> Mst fails { std.NotFound, AlgoErro
     }
     out
 }
+
+// ---- Link prediction scores for a candidate pair ----
+// all: common neighbors, jaccard, adamic-adar, resource allocation,
+// preferential attachment. Undirected.
+pub struct LinkScore {
+    pub common: u64,
+    pub jaccard: f64,
+    pub adamic_adar: f64,
+    pub resource: f64,
+    pub pref_attachment: f64,
+}
+
+pub fn link_score(g: view bloodgraph.graph.Graph, a: u64, b: u64) -> LinkScore fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    let as_ = g.offsets.get(a)?;
+    let ae = g.offsets.get(a + 1)?;
+    let i = as_;
+    while i < ae {
+        mark.set(g.targets.get(i)?.to_u64(), a)?;
+        i += 1;
+    }
+    let bs = g.offsets.get(b)?;
+    let be = g.offsets.get(b + 1)?;
+    let common: u64 = 0;
+    let union: u64 = 0;
+    let aa: f64 = 0.0;
+    let ra: f64 = 0.0;
+    let i = bs;
+    while i < be {
+        let w = g.targets.get(i)?.to_u64();
+        if mark.get(w)? == a {
+            common += 1;
+            // adamic-adar & resource allocation weight by neighbor degree
+            let dw = bloodgraph.graph.degree(g, w).to_f64();
+            if dw > 1.0 {
+                aa += 1.0 / dw.log10();
+                ra += 1.0 / dw;
+            }
+        }
+        union += bloodgraph.graph.degree(g, w);
+        i += 1;
+    }
+    // |N(a) union N(b)| = deg(a) + deg(b) - common
+    let da = bloodgraph.graph.degree(g, a).to_f64();
+    let db = bloodgraph.graph.degree(g, b).to_f64();
+    let u = da + db - common.to_f64();
+    let jaccard: f64 = if u > 0.0 { common.to_f64() / u } else { 0.0 };
+    LinkScore {
+        common: common,
+        jaccard: jaccard,
+        adamic_adar: aa,
+        resource: ra,
+        pref_attachment: da * db,
+    }
+}

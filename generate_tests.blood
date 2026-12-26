@@ -43,3 +43,38 @@ test "fenwick prefix sums" {
     assert fen_prefix(f, 6)? == 8;
     assert fen_prefix(f, 7)? == 9;
 }
+
+test "complete graph" {
+    let g = complete(10)?;
+    assert g.n == 10;
+    assert g.m == 90;
+    let c = bloodgraph.algos.clustering_global(g)?;
+    let one: f64 = 1.0;
+    let d = c - one;
+    assert d < 1e-9 && d > -1e-9;
+}
+
+test "star graph" {
+    let g = star(20)?;
+    assert g.n == 20;
+    assert g.m == 38;
+    assert bloodgraph.graph.degree(g, 0) == 19;
+    assert bloodgraph.graph.degree(g, 7) == 1;
+}
+
+test "grid 4x5" {
+    let g = grid(4, 5)?;
+    assert g.n == 20;
+    // edges = horizontal (4*(5-1)) + vertical ((4-1)*5) = 16 + 15 = 31
+    assert g.m == 62;
+}
+
+test "watts-strogatz shape" {
+    let g = watts_strogatz(100, 4, 0.1, 42)?;
+    assert g.n == 100;
+    // ring lattice: n * k/2 edges
+    assert g.m == 100 * 2 * 2;
+    // small world at low beta: mean degree 4, high clustering
+    let c = bloodgraph.algos.clustering_global(g)?;
+    assert c > 0.3;
+}
