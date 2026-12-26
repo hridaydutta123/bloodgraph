@@ -74,10 +74,10 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
         let a = ids.get(t.a)?;
         let b = ids.get(t.b)?;
         targets.set(cursor.get(a)?, b.to_u32())?;
-        cursor.set(a, cursor.get(a)? + 1);
+        cursor.set(a, cursor.get(a)? + 1)?;
         if !directed && a != b {
             targets.set(cursor.get(b)?, a.to_u32())?;
-            cursor.set(b, cursor.get(b)? + 1);
+            cursor.set(b, cursor.get(b)? + 1)?;
         }
     }
 
@@ -96,7 +96,7 @@ fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, mo
         return ids.get(key)?;
     }
     let id = names.len();
-    ids.insert(move key, id);
+    ids.insert(key.clone(), id);
     names.push(move key);
     deg.push(0);
     id

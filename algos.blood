@@ -289,3 +289,420 @@ pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } 
     }
     core
 }
+
+// ---- Closeness centrality ----
+// C(v) = (r - 1) / sum(dist) over the r vertices reachable from v.
+pub fn closeness(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let out = Vec.filled<f64>(g.n, 0.0);
+    for v in 0..g.n {
+        let d = bfs_dist(g, v)?;
+        let sum: f64 = 0.0;
+        let r: u64 = 0;
+        for x in d.view_of() {
+            if x != INF {
+                sum += x.to_f64();
+                r += 1;
+            }
+        }
+        if sum > 0.0 {
+            out.set(v, (r.to_f64() - 1.0) / sum)?;
+        }
+    }
+    out
+}
+
+// ---- Eigenvector centrality ----
+// Power iteration on the arc matrix; inf-norm normalized.
+pub fn eigenvector(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let x = Vec.filled<f64>(n, 1.0);
+    let next = Vec.filled<f64>(n, 0.0);
+    let norm: f64 = n.to_f64().sqrt();
+    if norm == 0.0 {
+        return x;
+    }
+    for v in 0..n {
+        x.set(v, 1.0 / norm)?;
+    }
+    let it: u64 = 0;
+    while it < 200 {
+        for v in 0..n {
+            next.set(v, 0.0)?;
+        }
+        for u in 0..n {
+            let xu = x.get(u)?;
+            if xu == 0.0 {
+                continue;
+            }
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                next.set(v, next.get(v)? + xu)?;
+                i += 1;
+            }
+        }
+        let nrm: f64 = 0.0;
+        for v in 0..n {
+            let a = next.get(v)?;
+            nrm = if a > nrm { a } else { nrm };
+        }
+        if nrm == 0.0 {
+            break;
+        }
+        let diff: f64 = 0.0;
+        for v in 0..n {
+            let nv = next.get(v)? / nrm;
+            let d = nv - x.get(v)?;
+            diff += if d < 0.0 { 0.0 - d } else { d };
+            x.set(v, nv)?;
+        }
+        norm = nrm;
+        if diff < 1e-10 {
+            break;
+        }
+        it += 1;
+    }
+    x
+}
+
+// ---- Approximate betweenness (Brandes over strided BFS samples) ----
+// Sources are strided deterministically (i * n/samples), scaled by n/samples.
+pub fn betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f64> fails { std.NotFound } {
+    let bc = Vec.filled<f64>(g.n, 0.0);
+    let n = g.n;
+    if n == 0 {
+        return bc;
+    }
+    let s = if samples == 0 || samples > n { n } else { samples };
+    let stride = n / s;
+    let dist = Vec.filled<u64>(n, 0);
+    let sigma = Vec.filled<f64>(n, 0.0);
+    let delta = Vec.filled<f64>(n, 0.0);
+    let order = Vec.with_capacity<u64>(n);
+    let queue = Vec.with_capacity<u64>(n);
+    let si: u64 = 0;
+    while si < s {
+        let src = si * stride;
+        for v in 0..n {
+            dist.set(v, INF)?;
+            sigma.set(v, 0.0)?;
+            delta.set(v, 0.0)?;
+        }
+        order.clear();
+        queue.clear();
+        dist.set(src, 0)?;
+        sigma.set(src, 1.0)?;
+        queue.push(src);
+        order.push(src);
+        let head: u64 = 0;
+        while head < queue.len() {
+            let u = queue.get(head)?;
+            head += 1;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if dist.get(v)? == INF {
+                    dist.set(v, dist.get(u)? + 1)?;
+                    queue.push(v);
+                    order.push(v);
+                }
+                if dist.get(v)? == dist.get(u)? + 1 {
+                    sigma.set(v, sigma.get(v)? + sigma.get(u)?);
+                }
+                i += 1;
+            }
+        }
+        let k = order.len();
+        let k = k;
+        while k > 0 {
+            k -= 1;
+            let u = order.get(k)?;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if dist.get(v)? == dist.get(u)? + 1 {
+                    let coef: f64 = sigma.get(v)? / sigma.get(u)? * (1.0 + delta.get(v)?);
+                    delta.set(u, delta.get(u)? + coef)?;
+                }
+                i += 1;
+            }
+            if u != src {
+                bc.set(u, bc.get(u)? + delta.get(u)?)?;
+            }
+        }
+        si += 1;
+    }
+    let scale: f64 = n.to_f64() / s.to_f64();
+    for v in 0..n {
+        bc.set(v, bc.get(v)? * scale)?;
+    }
+    bc
+}
+
+// ---- Degree assortativity (Pearson over arc endpoint degrees) ----
+pub fn assortativity(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    let cnt: u64 = 0;
+    let sx: f64 = 0.0;
+    let sy: f64 = 0.0;
+    let sxx: f64 = 0.0;
+    let syy: f64 = 0.0;
+    let sxy: f64 = 0.0;
+    for u in 0..g.n {
+        let du = bloodgraph.graph.degree(g, u).to_f64();
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if v != u {
+                let dv = bloodgraph.graph.degree(g, v).to_f64();
+                cnt += 1;
+                sx += du;
+                sy += dv;
+                sxx += du * du;
+                syy += dv * dv;
+                sxy += du * dv;
+            }
+            i += 1;
+        }
+    }
+    if cnt == 0 {
+        return 0.0;
+    }
+    let c = cnt.to_f64();
+    let num: f64 = c * sxy - sx * sy;
+    let den: f64 = (c * sxx - sx * sx).sqrt() * (c * syy - sy * sy).sqrt();
+    if den == 0.0 {
+        0.0
+    } else {
+        num / den
+    }
+}
+
+// ---- Communities (label propagation) ----
+// Synchronous updates, max 20 rounds; tie keeps the current label.
+pub fn label_prop(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let labels = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        labels.set(v, v)?;
+    }
+    let counts = Vec.filled<u64>(g.n, 0);
+    let touched = Vec.with_capacity<u64>(64);
+    let next = Vec.filled<u64>(g.n, 0);
+    let round: u64 = 0;
+    while round < 20 {
+        let changed: bool = false;
+        for v in 0..g.n {
+            touched.clear();
+            let start = g.offsets.get(v)?;
+            let end = g.offsets.get(v + 1)?;
+            let i = start;
+            while i < end {
+                let u = g.targets.get(i)?.to_u64();
+                let lu = labels.get(u)?;
+                if counts.get(lu)? == 0 {
+                    touched.push(lu);
+                }
+                counts.set(lu, counts.get(lu)? + 1)?;
+                i += 1;
+            }
+            let best_label = labels.get(v)?;
+            let best_count: u64 = 0;
+            for l in touched.view_of() {
+                let c = counts.get(l)?;
+                if c > best_count {
+                    best_count = c;
+                    best_label = l;
+                }
+                counts.set(l, 0)?;
+            }
+            next.set(v, best_label)?;
+        }
+        for v in 0..g.n {
+            if next.get(v)? != labels.get(v)? {
+                labels.set(v, next.get(v)?)?;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+        round += 1;
+    }
+    labels
+}
+
+// ---- Shortest path with reconstruction ----
+// Returns the vertex sequence from `from` to `to`; empty when unreachable.
+pub fn shortest_path(g: view bloodgraph.graph.Graph, from: u64, to: u64) -> Vec<u64> fails { std.NotFound } {
+    let path = Vec.new<u64>();
+    if from >= g.n || to >= g.n {
+        return path;
+    }
+    let dist = Vec.filled<u64>(g.n, INF);
+    let parent = Vec.filled<u64>(g.n, std.u64.MAX);
+    dist.set(from, 0)?;
+    let queue = Vec.with_capacity<u64>(g.n);
+    queue.push(from);
+    let head: u64 = 0;
+    while head < queue.len() {
+        let u = queue.get(head)?;
+        head += 1;
+        if u == to {
+            break;
+        }
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if dist.get(v)? == INF {
+                dist.set(v, dist.get(u)? + 1)?;
+                parent.set(v, u)?;
+                queue.push(v);
+            }
+            i += 1;
+        }
+    }
+    if dist.get(to)? == INF {
+        return path;
+    }
+    let rev = Vec.new<u64>();
+    let cur = to;
+    while cur != std.u64.MAX {
+        rev.push(cur);
+        cur = parent.get(cur)?;
+    }
+    let k = rev.len();
+    while k > 0 {
+        k -= 1;
+        path.push(rev.get(k)?);
+    }
+    path
+}
+
+// ---- Approximate diameter (double sweep) ----
+// Lower bound: eccentricity of the vertex farthest from vertex 0.
+// Returns INF when the graph (from vertex 0) is disconnected.
+pub fn diameter_approx(g: view bloodgraph.graph.Graph) -> u64 fails { std.NotFound } {
+    if g.n == 0 {
+        return 0;
+    }
+    let d0 = bfs_dist(g, 0)?;
+    let far: u64 = 0;
+    let fd: u64 = 0;
+    for v in 0..g.n {
+        let dv = d0.get(v)?;
+        if dv != INF && dv > fd {
+            fd = dv;
+            far = v;
+        }
+    }
+    let d1 = bfs_dist(g, far)?;
+    let ecc: u64 = 0;
+    for v in 0..g.n {
+        let dv = d1.get(v)?;
+        if dv != INF && dv > ecc {
+            ecc = dv;
+        }
+    }
+    if fd == 0 && d0.get(0)? != INF {
+        // single vertex or isolated component at 0
+        let any_reachable: bool = false;
+        for v in 0..g.n {
+            if d0.get(v)? != INF {
+                any_reachable = true;
+            }
+        }
+        if !any_reachable {
+            return INF;
+        }
+    }
+    ecc
+}
+
+// ---- Induced subgraph on kept vertices ----
+// Keeps arcs between kept vertices; indices are remapped compactly.
+pub fn induced(g: view bloodgraph.graph.Graph, keep: Vec<bool>) -> bloodgraph.graph.Graph fails { std.NotFound } {
+    let remap = Vec.filled<u64>(g.n, std.u64.MAX);
+    let nn: u64 = 0;
+    for v in 0..g.n {
+        if keep.get(v)? {
+            remap.set(v, nn)?;
+            nn += 1;
+        }
+    }
+    let out = bloodgraph.graph.new(nn, g.directed);
+    let deg = Vec.filled<u64>(nn + 1, 0);
+    let arcs: u64 = 0;
+    for u in 0..g.n {
+        let ru = remap.get(u)?;
+        if ru == std.u64.MAX {
+            continue;
+        }
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            let rv = remap.get(v)?;
+            if rv != std.u64.MAX {
+                deg.set(ru + 1, deg.get(ru + 1)? + 1)?;
+                arcs += 1;
+            }
+            i += 1;
+        }
+    }
+    let acc: u64 = 0;
+    for k in 0..nn {
+        acc += deg.get(k + 1)?;
+        deg.set(k + 1, acc)?;
+    }
+    out.offsets.push(0);
+    for k in 0..nn {
+        out.offsets.push(deg.get(k + 1)?);
+    }
+    let targets = Vec.filled<u32>(arcs, 0);
+    let cursor = Vec.filled<u64>(nn, 0);
+    for k in 0..nn {
+        cursor.set(k, out.offsets.get(k)?)?;
+    }
+    for u in 0..g.n {
+        let ru = remap.get(u)?;
+        if ru == std.u64.MAX {
+            continue;
+        }
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            let rv = remap.get(v)?;
+            if rv != std.u64.MAX {
+                targets.set(cursor.get(ru)?, rv.to_u32())?;
+                cursor.set(ru, cursor.get(ru)? + 1)?;
+            }
+            i += 1;
+        }
+    }
+    let names = Vec.new<str>();
+    for v in 0..g.n {
+        if keep.get(v)? {
+            names.push(bloodgraph.graph.label(g, v));
+        }
+    }
+    bloodgraph.graph.Graph {
+        n: nn,
+        m: arcs,
+        directed: g.directed,
+        offsets: out.offsets,
+        targets: targets,
+        names: names,
+    }
+}
