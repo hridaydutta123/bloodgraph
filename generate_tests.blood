@@ -1,0 +1,33 @@
+namespace bloodgraph.generate
+
+test "barabasi-albert shape" {
+    let g = barabasi_albert(100, 3, 42)?;
+    assert g.n == 100;
+    // each of 97 new nodes adds 3 undirected edges; seed clique m0=4 has 6
+    assert g.m == (6 + 96 * 3) * 2;
+    // hubs: low-id vertices have the highest degree
+    let d0 = bloodgraph.graph.degree(g, 0);
+    let d99 = bloodgraph.graph.degree(g, 99);
+    assert d0 > d99;
+}
+
+test "barabasi-albert deterministic" {
+    let a = barabasi_albert(50, 2, 7)?;
+    let b = barabasi_albert(50, 2, 7)?;
+    assert a.m == b.m;
+    let same: bool = true;
+    for i in 0..a.targets.len() {
+        if a.targets.get(i)? != b.targets.get(i)? {
+            same = false;
+        }
+    }
+    assert same;
+}
+
+test "erdos-renyi bounds" {
+    let g = erdos_renyi(30, 0.5, 123)?;
+    assert g.n == 30;
+    assert g.m <= 30 * 29;
+    let g1 = erdos_renyi(20, 0.0, 1)?;
+    assert g1.m == 0;
+}

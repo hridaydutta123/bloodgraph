@@ -5,7 +5,7 @@ namespace bloodgraph.import
 // Vertices are interned in first-seen order; two passes build CSR without an
 // intermediate edge list, so peak memory is offsets + targets + the ID table.
 
-pub enum ImportError { BadLine }
+pub enum ImportError { BadLine, BadIndex }
 
 pub struct Tokens {
     pub a: str,

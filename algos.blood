@@ -411,7 +411,7 @@ pub fn betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f
                     order.push(v);
                 }
                 if dist.get(v)? == dist.get(u)? + 1 {
-                    sigma.set(v, sigma.get(v)? + sigma.get(u)?);
+                    sigma.set(v, sigma.get(v)? + sigma.get(u)?)?;
                 }
                 i += 1;
             }

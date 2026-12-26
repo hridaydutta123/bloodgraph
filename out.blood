@@ -1,0 +1,154 @@
+namespace bloodgraph.out
+
+// Result emission: human table, CSV, TSV, JSON, JSON Lines.
+// Machine formats go to stdout; diagnostics go to stderr.
+
+@derive(Eq)
+pub enum Format { Table, Csv, Tsv, Json, Jsonl }
+
+pub enum FmtErr { BadFormat }
+
+pub fn parse_format(s: str) -> Format fails { bloodgraph.out.FmtErr } {
+    if s == "table" {
+        Format.Table
+    } else if s == "csv" {
+        Format.Csv
+    } else if s == "tsv" {
+        Format.Tsv
+    } else if s == "json" {
+        Format.Json
+    } else if s == "jsonl" {
+        Format.Jsonl
+    } else {
+        fail FmtErr.BadFormat;
+    }
+}
+
+fn json_value(move cell: str) -> str {
+    // numbers pass through raw; everything else is a JSON string
+    // numeric-looking cells pass through raw (labels happen to be numeric
+    // when the CSV used integer ids; acceptable for v1)
+    let first = cell.byte(0);
+    if (first >= 48 && first <= 57) || first == 45 || first == 46 {
+        return cell;
+    }
+    let escaped = cell.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\t", "\\t");
+    let q = "\"";
+    q.push(escaped);
+    q.push("\"");
+    q
+}
+
+fn json_line(cols: Vec<str>, row: Vec<str>) -> str fails { std.NotFound } {
+    let s = "{";
+    for i in 0..cols.len() {
+        if i > 0 {
+            s.push(",");
+        }
+        let key = "\"";
+        key.push(cols.get(i)?);
+        key.push("\":");
+        s.push(key);
+        s.push(json_value(row.get(i)?));
+    }
+    s.push("}");
+    s
+}
+
+pub fn emit(fmt: Format, cols: Vec<str>, rows: Vec<Vec<str>>) needs { std.sys.Stdio } fails { std.sys.IoError, std.NotFound } {
+    let buf = std.bytes.Bytes.new();
+    if fmt == Format.Json {
+        buf.push_str("[");
+        for i in 0..rows.len() {
+            if i > 0 {
+                buf.push_str(",");
+            }
+            buf.push_str(json_line(cols, rows.get(i)?)?);
+        }
+        buf.push_str("]\n");
+    } else if fmt == Format.Jsonl {
+        for i in 0..rows.len() {
+            buf.push_str(json_line(cols, rows.get(i)?)?);
+            buf.push_byte('\n');
+        }
+    } else if fmt == Format.Csv || fmt == Format.Tsv {
+        let sep = if fmt == Format.Csv { "," } else { "\t" };
+        let head = Vec.new<str>();
+        for c in cols.view_of() {
+            head.push(if fmt == Format.Csv { csv_cell(c.clone()) } else { c.clone() });
+        }
+        buf.push_str(std.text.join(head, sep));
+        buf.push_byte('\n');
+        for row in rows.view_of() {
+            let cells = Vec.new<str>();
+            for c in row.view_of() {
+                cells.push(if fmt == Format.Csv { csv_cell(c.clone()) } else { c.clone() });
+            }
+            buf.push_str(std.text.join(cells, sep));
+            buf.push_byte('\n');
+        }
+    } else {
+        // table: pad columns to content width
+        let widths = Vec.filled<u64>(cols.len(), 0);
+        for i in 0..cols.len() {
+            widths.set(i, cols.get(i)?.len())?;
+        }
+        for row in rows.view_of() {
+            for i in 0..cols.len() {
+                let l = row.get(i)?.len();
+                if l > widths.get(i)? {
+                    widths.set(i, l)?;
+                }
+            }
+        }
+        buf.push_str(table_row(cols, widths)?);
+        buf.push_byte('\n');
+        let sep = Vec.new<str>();
+        for i in 0..cols.len() {
+            sep.push(dashes(widths.get(i)?));
+        }
+        buf.push_str(std.text.join(sep, "  "));
+        buf.push_byte('\n');
+        for row in rows.view_of() {
+            buf.push_str(table_row(row, widths)?);
+            buf.push_byte('\n');
+        }
+    }
+    std.sys.Stdio.write_out(buf.view_of())?
+}
+
+fn dashes(w: u64) -> str {
+    let s = "";
+    let i: u64 = 0;
+    while i < w {
+        s.push("-");
+        i += 1;
+    }
+    s
+}
+
+fn table_row(cells: Vec<str>, widths: Vec<u64>) -> str fails { std.NotFound } {
+    let parts = Vec.new<str>();
+    for i in 0..cells.len() {
+        let w = widths.get(i)?;
+        let p = cells.get(i)?.clone();
+        let j = p.len();
+        while j < w {
+            p.push(" ");
+            j += 1;
+        }
+        parts.push(p);
+    }
+    std.text.join(parts, "  ")
+}
+
+fn csv_cell(move c: str) -> str {
+    if c.contains(",") || c.contains("\"") || c.contains("\n") {
+        let s = "\"";
+        s.push(c.replace("\"", "\"\""));
+        s.push("\"");
+        s
+    } else {
+        c
+    }
+}

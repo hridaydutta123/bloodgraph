@@ -1,6 +1,843 @@
 namespace bloodgraph
 
-pub fn main() -> u8 needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out("bloodgraph: engine scaffold\n")?;
+pub const VERSION: str = "bloodgraph 0.1.0";
+
+pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
+
+struct Opts {
+    out: str,
+    top: u64,
+    samples: u64,
+    from: u64,
+    to: u64,
+    min_degree: u64,
+    vertices: u64,
+    nodes: u64,
+    m: u64,
+    prob: f64,
+    seed: u64,
+    algorithm: str,
+    model: str,
+    algorithms: str,
+    fmt: bloodgraph.out.Format,
+    directed: bool,
+    has_from: bool,
+    has_to: bool,
+    has_top: bool,
+}
+
+fn default_opts() -> Opts {
+    Opts {
+        out: "",
+        top: 20,
+        samples: 1000,
+        from: 0,
+        to: 0,
+        min_degree: 0,
+        vertices: 0,
+        nodes: 0,
+        m: 0,
+        prob: 0.0,
+        seed: 0,
+        algorithm: "",
+        model: "",
+        algorithms: "",
+        fmt: bloodgraph.out.Format.Table,
+        directed: false,
+        has_from: false,
+        has_to: false,
+        has_top: false,
+    }
+}
+
+struct Parsed {
+    cmd: str,
+    input: str,
+    opts: Opts,
+}
+
+const USAGE: str = "bloodgraph — CLI network science engine
+
+usage: bg <command> [input] [options]
+
+commands:
+  doctor                                  environment report
+  import <network.csv> -o <out.bgraph>    ingest a text edge list
+  info <g.bgraph>                         storage summary
+  stats <g.bgraph>                        degree/summary statistics
+  degree <g.bgraph> [--top N]             per-vertex degree
+  pagerank <g.bgraph> [--top N]           PageRank scores
+  betweenness <g.bgraph> [--samples N]    approximate betweenness
+  closeness <g.bgraph> [--top N]          closeness centrality (O(n*m))
+  eigenvector <g.bgraph> [--top N]        eigenvector centrality
+  communities <g.bgraph>                  label-propagation communities
+  components <g.bgraph>                   connected components
+  triangles <g.bgraph>                    triangle count
+  clustering <g.bgraph>                   global clustering coefficient
+  kcore <g.bgraph> [--top N]              k-core decomposition
+  shortest-path <g.bgraph> --from V --to W
+  diameter <g.bgraph> --approximate       double-sweep lower bound
+  assortativity <g.bgraph>                degree assortativity
+  filter <g.bgraph> --min-degree K -o out keep degree >= K vertices
+  sample <g.bgraph> --vertices K [--seed S] -o out
+  generate --model barabasi-albert|erdos-renyi --nodes N [--m M] [--prob P] [--seed S] -o out
+  analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
+  benchmark                               in-engine throughput baseline
+  plan <g.bgraph> --algorithm A           resource estimate
+  convert / run                           planned for a later release
+
+options:
+  --format table|csv|tsv|json|jsonl       stdout formatting
+  --directed                              treat input as directed
+  --top N                                 show only the top N vertices
+  --samples N                             betweenness sample count
+  --seed N                                deterministic sampling
+  --threads N --memory-limit SIZE         advisory in this release (single-threaded engine)
+
+results go to stdout; diagnostics go to stderr.
+";
+
+// ---------- CLI parsing ----------
+
+fn parse_num(s: str) -> u64 fails { CliErr } {
+    try {
+        std.num.parse_u64(s)?
+    } catch {
+        _ => fail CliErr.BadInput,
+    }
+}
+
+fn parse_f64(s: str) -> f64 fails { CliErr } {
+    try {
+        std.num.parse_f64(s)?
+    } catch {
+        _ => fail CliErr.BadInput,
+    }
+}
+
+fn next_val(args: Vec<str>, i: u64) -> str fails { CliErr, std.NotFound } {
+    if i >= args.len() {
+        fail CliErr.BadUsage;
+    }
+    args.get(i)?
+}
+
+fn is_flag(s: str) -> bool {
+    s.len() > 1 && s.byte(0) == 45
+}
+
+fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, bloodgraph.out.FmtErr, std.sys.IoError, std.NotFound } {
+    let opts = default_opts();
+    let cmd = "";
+    let input = "";
+    let i: u64 = 0;
+    while i < args.len() {
+        let a = args.get(i)?;
+        i += 1;
+        if a == "--help" || a == "-h" {
+            std.sys.Stdio.write_out(USAGE)?;
+            fail CliErr.Exited;
+        } else if a == "--version" {
+            std.sys.Stdio.write_out("$VERSION\n")?;
+            fail CliErr.Exited;
+        } else if a == "--directed" {
+            opts.directed = true;
+        } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
+                  a == "--exact" || a == "--approximate" || a == "--deterministic" ||
+                  a == "--profile" {
+            // accepted; single-threaded engine in this release
+        } else if a == "--format" || a == "-f" {
+            opts.fmt = bloodgraph.out.parse_format(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--output" || a == "-o" {
+            opts.out = next_val(args, i)?;
+            i += 1;
+        } else if a == "--top" {
+            opts.top = parse_num(next_val(args, i)?)?;
+            opts.has_top = true;
+            i += 1;
+        } else if a == "--samples" {
+            opts.samples = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--from" {
+            opts.from = parse_num(next_val(args, i)?)?;
+            opts.has_from = true;
+            i += 1;
+        } else if a == "--to" {
+            opts.to = parse_num(next_val(args, i)?)?;
+            opts.has_to = true;
+            i += 1;
+        } else if a == "--min-degree" {
+            opts.min_degree = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--vertices" {
+            opts.vertices = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--nodes" {
+            opts.nodes = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--m" {
+            opts.m = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--prob" {
+            opts.prob = parse_f64(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--seed" {
+            opts.seed = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--algorithm" {
+            opts.algorithm = next_val(args, i)?;
+            i += 1;
+        } else if a == "--model" {
+            opts.model = next_val(args, i)?;
+            i += 1;
+        } else if a == "--algorithms" {
+            opts.algorithms = next_val(args, i)?;
+            i += 1;
+        } else if a == "--threads" || a == "--memory-limit" || a == "--execution" ||
+                  a == "--compression" || a == "--timeout" || a == "--temp-dir" ||
+                  a == "--disk-limit" || a == "--compare" || a == "--strategy" {
+            if i < args.len() && !is_flag(args.get(i)?) {
+                i += 1;
+            }
+        } else if is_flag(a) {
+            fail CliErr.BadUsage;
+        } else if cmd == "" {
+            cmd = a;
+        } else if input == "" {
+            input = a;
+        }
+    }
+    Parsed { cmd: cmd, input: input, opts: opts }
+}
+
+// ---------- shared helpers ----------
+
+fn load_graph(path: str) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
+    bloodgraph.graph.load(path)?
+}
+
+fn show_f(x: f64) -> str {
+    "$x"
+}
+
+// top-k indices by f64 score, descending; O(n*k) selection (k is small).
+fn top_f64(vals: Vec<f64>, k: u64) -> Vec<u64> fails { std.NotFound } {
+    let n = vals.len();
+    let order = Vec.with_capacity<u64>(k);
+    if k == 0 || n == 0 {
+        return order;
+    }
+    let taken = Vec.filled<bool>(n, false);
+    let c: u64 = 0;
+    while c < k && c < n {
+        let best: u64 = std.u64.MAX;
+        let bv: f64 = 0.0 - 1.0e308;
+        for v in 0..n {
+            if taken.get(v)? {
+                continue;
+            }
+            let x = vals.get(v)?;
+            if x > bv {
+                bv = x;
+                best = v;
+            }
+        }
+        if best == std.u64.MAX {
+            break;
+        }
+        taken.set(best, true)?;
+        order.push(best);
+        c += 1;
+    }
+    order
+}
+
+// top-k indices by u64 value, descending.
+fn top_u64(vals: Vec<u64>, k: u64) -> Vec<u64> fails { std.NotFound } {
+    let n = vals.len();
+    let order = Vec.with_capacity<u64>(k);
+    if k == 0 || n == 0 {
+        return order;
+    }
+    let taken = Vec.filled<bool>(n, false);
+    let c: u64 = 0;
+    while c < k && c < n {
+        let best: u64 = std.u64.MAX;
+        let bv: u64 = 0;
+        for v in 0..n {
+            if taken.get(v)? {
+                continue;
+            }
+            let x = vals.get(v)?;
+            if x > bv || best == std.u64.MAX {
+                bv = x;
+                best = v;
+            }
+        }
+        if best == std.u64.MAX {
+            break;
+        }
+        taken.set(best, true)?;
+        order.push(best);
+        c += 1;
+    }
+    order
+}
+
+fn label_row(g: view bloodgraph.graph.Graph, v: u64, extra: str) -> Vec<str> {
+    let row = Vec.new<str>();
+    row.push(bloodgraph.graph.label(g, v));
+    row.push(extra.clone());
+    row
+}
+
+fn metric_rows(pairs: Vec<str>) -> Vec<Vec<str>> fails { std.NotFound } {
+    let rows = Vec.new<Vec<str>>();
+    let i: u64 = 0;
+    while i + 1 < pairs.len() {
+        let r = Vec.new<str>();
+        r.push(pairs.get(i)?.clone());
+        r.push(pairs.get(i + 1)?.clone());
+        rows.push(r);
+        i += 2;
+    }
+    rows
+}
+
+fn metric_cols() -> Vec<str> {
+    let cols = Vec.new<str>();
+    cols.push("metric");
+    cols.push("value");
+    cols
+}
+
+// ---------- commands ----------
+
+fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed } {
+    if p.input == "" || p.opts.out == "" {
+        fail CliErr.BadUsage;
+    }
+    let text = if p.input == "-" {
+        std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?
+    } else {
+        std.sys.Fs.read_text(p.input)?
+    };
+    let t = std.time.Timer.start();
+    let g = bloodgraph.import.from_edge_list(text, p.opts.directed)?;
+    let ms = t.elapsed_ms();
+    bloodgraph.graph.save(g, p.opts.out)?;
+    std.sys.Stdio.eprintln("imported: n=${g.n} m=${g.m} in ${ms} ms -> ${p.opts.out}");
     0
+}
+
+fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound } {
+    let out = if p.opts.out == "" { "graph.bgraph" } else { p.opts.out };
+    let t = std.time.Timer.start();
+    let g = if p.opts.model == "erdos-renyi" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.erdos_renyi(p.opts.nodes, p.opts.prob, p.opts.seed)?
+    } else {
+        if p.opts.nodes == 0 || p.opts.m == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.barabasi_albert(p.opts.nodes, p.opts.m, p.opts.seed)?
+    };
+    let ms = t.elapsed_ms();
+    bloodgraph.graph.save(g, out)?;
+    std.sys.Stdio.eprintln("generated: n=${g.n} m=${g.m} in ${ms} ms -> $out");
+    0
+}
+
+fn cmd_info(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let pairs = Vec.new<str>();
+    pairs.push("vertices");
+    pairs.push("${g.n}");
+    pairs.push("arcs");
+    pairs.push("${g.m}");
+    pairs.push("directed");
+    pairs.push(if g.directed { "yes" } else { "no" });
+    pairs.push("named_vertices");
+    pairs.push("${g.names.len()}");
+    let storage: u64 = 24 + (g.n + 1) * 8 + g.m * 4;
+    pairs.push("storage_bytes");
+    pairs.push("$storage");
+    bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(pairs)?)?;
+    0
+}
+
+fn cmd_stats(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let min_d: u64 = std.u64.MAX;
+    let max_d: u64 = 0;
+    let sum: u64 = 0;
+    let isolated: u64 = 0;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d < min_d {
+            min_d = d;
+        }
+        if d > max_d {
+            max_d = d;
+        }
+        if d == 0 {
+            isolated += 1;
+        }
+        sum += d;
+    }
+    let mean: f64 = if g.n == 0 { 0.0 } else { sum.to_f64() / g.n.to_f64() };
+    let edges = if g.directed { g.m } else { g.m / 2 };
+    let dens: f64 = if g.n > 1 {
+        let pairs: f64 = g.n.to_f64() * (g.n.to_f64() - 1.0);
+        edges.to_f64() / pairs
+    } else {
+        0.0
+    };
+    let list = Vec.new<str>();
+    list.push("vertices");
+    list.push("${g.n}");
+    list.push(if g.directed { "arcs" } else { "edges" });
+    list.push("$edges");
+    list.push("mean_degree");
+    list.push(show_f(mean));
+    list.push("max_degree");
+    list.push("$max_d");
+    list.push("min_degree");
+    list.push(if min_d == std.u64.MAX { "0" } else { "$min_d" });
+    list.push("isolated");
+    list.push("$isolated");
+    list.push("density");
+    list.push(show_f(dens));
+    bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+    0
+}
+
+fn cmd_degree(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let degs = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        degs.set(v, bloodgraph.graph.degree(g, v))?;
+    }
+    let k = if p.opts.has_top { p.opts.top } else { g.n };
+    let pick = top_u64(degs, k)?;
+    let cols = Vec.new<str>();
+    cols.push("vertex");
+    cols.push("degree");
+    let rows = Vec.new<Vec<str>>();
+    for v in pick.view_of() {
+        rows.push(label_row(g, v, "${degs.get(v)?}"));
+    }
+    bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    0
+}
+
+fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move col: str) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let k = if p.opts.has_top { p.opts.top } else { g.n };
+    let pick = top_f64(scores, k)?;
+    let cols = Vec.new<str>();
+    cols.push("vertex");
+    cols.push(col);
+    let rows = Vec.new<Vec<str>>();
+    for v in pick.view_of() {
+        rows.push(label_row(g, v, show_f(scores.get(v)?)));
+    }
+    bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    0
+}
+
+fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed } {
+    if p.cmd == "" || p.cmd == "help" {
+        std.sys.Stdio.write_out(USAGE)?;
+        return 2;
+    }
+    if p.cmd == "doctor" {
+        let cols = Vec.new<str>();
+        cols.push("component");
+        cols.push("status");
+        let rows = Vec.new<Vec<str>>();
+        let r = Vec.new<str>();
+        r.push("engine");
+        r.push(VERSION.clone());
+        rows.push(r);
+        r = Vec.new<str>();
+        r.push("format");
+        r.push(".bgraph v1 (BGRAPH01)");
+        rows.push(r);
+        r = Vec.new<str>();
+        r.push("execution");
+        r.push("single-threaded (parallel planned)");
+        rows.push(r);
+        r = Vec.new<str>();
+        r.push("inputs");
+        r.push("edge-list csv/tsv/space-separated; stdin via -");
+        rows.push(r);
+        r = Vec.new<str>();
+        r.push("outputs");
+        r.push("table csv tsv json jsonl");
+        rows.push(r);
+        bloodgraph.out.emit(bloodgraph.out.Format.Table, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "import" {
+        return cmd_import(p)?;
+    }
+    if p.cmd == "generate" {
+        return cmd_generate(p)?;
+    }
+    if p.cmd == "benchmark" {
+        return cmd_benchmark(p)?;
+    }
+    let g = load_graph(p.input)?;
+    if p.cmd == "plan" {
+        return cmd_plan(p, g)?;
+    }
+    if p.cmd == "info" {
+        return cmd_info(p, g)?;
+    }
+    if p.cmd == "stats" {
+        return cmd_stats(p, g)?;
+    }
+    if p.cmd == "degree" {
+        return cmd_degree(p, g)?;
+    }
+    if p.cmd == "pagerank" {
+        let scores = bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?;
+        return cmd_scored(p, g, scores, "pagerank")?;
+    }
+    if p.cmd == "eigenvector" {
+        let scores = bloodgraph.algos.eigenvector(g)?;
+        return cmd_scored(p, g, scores, "eigenvector")?;
+    }
+    if p.cmd == "closeness" {
+        let scores = bloodgraph.algos.closeness(g)?;
+        return cmd_scored(p, g, scores, "closeness")?;
+    }
+    if p.cmd == "betweenness" {
+        let scores = bloodgraph.algos.betweenness_approx(g, p.opts.samples)?;
+        return cmd_scored(p, g, scores, "betweenness")?;
+    }
+    if p.cmd == "kcore" {
+        let core = bloodgraph.algos.kcore(g)?;
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("core");
+        let k = if p.opts.has_top { p.opts.top } else { g.n };
+        let pick = top_u64(core, k)?;
+        let rows = Vec.new<Vec<str>>();
+        for v in pick.view_of() {
+            rows.push(label_row(g, v, "${core.get(v)?}"));
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "components" {
+        let c = bloodgraph.algos.components(g)?;
+        let list = Vec.new<str>();
+        list.push("components");
+        list.push("${c.count}");
+        list.push("largest");
+        list.push("${c.largest}");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "triangles" {
+        let t = bloodgraph.algos.triangles(g)?;
+        let list = Vec.new<str>();
+        list.push("triangles");
+        list.push("$t");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "clustering" {
+        let c = bloodgraph.algos.clustering_global(g)?;
+        let list = Vec.new<str>();
+        list.push("clustering");
+        list.push(show_f(c));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "assortativity" {
+        let a = bloodgraph.algos.assortativity(g)?;
+        let list = Vec.new<str>();
+        list.push("assortativity");
+        list.push(show_f(a));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "diameter" {
+        let d = bloodgraph.algos.diameter_approx(g)?;
+        let list = Vec.new<str>();
+        list.push("diameter_lower_bound");
+        list.push(if d == bloodgraph.algos.INF { "disconnected" } else { "$d" });
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "shortest-path" {
+        if !p.opts.has_from || !p.opts.has_to {
+            fail CliErr.BadUsage;
+        }
+        let path = bloodgraph.algos.shortest_path(g, p.opts.from, p.opts.to)?;
+        let list = Vec.new<str>();
+        list.push("length");
+        list.push(if path.len() == 0 { "unreachable" } else { "${path.len() - 1}" });
+        if path.len() > 0 && p.opts.fmt == bloodgraph.out.Format.Table {
+            let labels = Vec.new<str>();
+            for v in path.view_of() {
+                labels.push(bloodgraph.graph.label(g, v));
+            }
+            list.push("path");
+            list.push(std.text.join(labels, " -> "));
+        }
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "communities" {
+        let labels = bloodgraph.algos.label_prop(g)?;
+        let sizes: std.Map<u64, u64> = std.Map.new<u64, u64>();
+        for v in 0..g.n {
+            let l = labels.get(v)?;
+            if sizes.contains(l) {
+                sizes.insert(l, sizes.get(l)? + 1);
+            } else {
+                sizes.insert(l, 1);
+            }
+        }
+        let cols = Vec.new<str>();
+        cols.push("community");
+        cols.push("size");
+        let rows = Vec.new<Vec<str>>();
+        for e in sizes.keys_view() {
+            let r = Vec.new<str>();
+            r.push("$e");
+            r.push("${sizes.get(e)?}");
+            rows.push(r);
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "filter" {
+        if p.opts.out == "" {
+            fail CliErr.BadUsage;
+        }
+        let keep = Vec.filled<bool>(g.n, false);
+        for v in 0..g.n {
+            keep.set(v, bloodgraph.graph.degree(g, v) >= p.opts.min_degree)?;
+        }
+        let sub = bloodgraph.algos.induced(g, keep)?;
+        bloodgraph.graph.save(sub, p.opts.out)?;
+        std.sys.Stdio.eprintln("filtered: n=${sub.n} m=${sub.m} -> ${p.opts.out}");
+        return 0;
+    }
+    if p.cmd == "sample" {
+        if p.opts.out == "" || p.opts.vertices == 0 || p.opts.vertices > g.n {
+            fail CliErr.BadUsage;
+        }
+        let keep = Vec.filled<bool>(g.n, false);
+        let stride = if g.n / p.opts.vertices < 1 { 1 } else { g.n / p.opts.vertices };
+        let picked: u64 = 0;
+        let v: u64 = p.opts.seed % g.n;
+        while picked < p.opts.vertices {
+            if !keep.get(v)? {
+                keep.set(v, true)?;
+                picked += 1;
+            }
+            v = (v + stride) % g.n;
+        }
+        let sub = bloodgraph.algos.induced(g, keep)?;
+        bloodgraph.graph.save(sub, p.opts.out)?;
+        std.sys.Stdio.eprintln("sampled: n=${sub.n} m=${sub.m} -> ${p.opts.out}");
+        return 0;
+    }
+    if p.cmd == "analyze" {
+        return cmd_analyze(p, g)?;
+    }
+    if p.cmd == "convert" || p.cmd == "run" {
+        fail CliErr.Unsupported;
+    }
+    fail CliErr.BadUsage;
+}
+
+fn cmd_analyze(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, bloodgraph.algos.AlgoError, std.NotFound } {
+    let t = std.time.Timer.start();
+    let names = if p.opts.algorithms == "" {
+        "degree,pagerank,kcore,components"
+    } else {
+        p.opts.algorithms
+    };
+    for name in names.split(",").view_of() {
+        let algo = name.trim();
+        if algo == "degree" {
+            let sum: u64 = 0;
+            for v in 0..g.n {
+                sum += bloodgraph.graph.degree(g, v);
+            }
+            let mean: f64 = if g.n == 0 { 0.0 } else { sum.to_f64() / g.n.to_f64() };
+            std.sys.Stdio.eprintln("analyze degree: mean=${mean}");
+        } else if algo == "pagerank" {
+            let s = bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?;
+            let top: f64 = 0.0;
+            for x in s.view_of() {
+                if x > top {
+                    top = x;
+                }
+            }
+            std.sys.Stdio.eprintln("analyze pagerank: max=${top}");
+        } else if algo == "kcore" {
+            let c = bloodgraph.algos.kcore(g)?;
+            let mx: u64 = 0;
+            for x in c.view_of() {
+                if x > mx {
+                    mx = x;
+                }
+            }
+            std.sys.Stdio.eprintln("analyze kcore: max_core=$mx");
+        } else if algo == "components" {
+            let c = bloodgraph.algos.components(g)?;
+            std.sys.Stdio.eprintln("analyze components: count=${c.count} largest=${c.largest}");
+        } else if algo == "triangles" {
+            let tcount = bloodgraph.algos.triangles(g)?;
+            std.sys.Stdio.eprintln("analyze triangles: $tcount");
+        } else if algo == "clustering" {
+            let c = bloodgraph.algos.clustering_global(g)?;
+            std.sys.Stdio.eprintln("analyze clustering: $c");
+        }
+    }
+    let ms = t.elapsed_ms();
+    std.sys.Stdio.eprintln("analyze total: ${ms} ms (graph loaded once)");
+    0
+}
+
+fn cmd_benchmark(p: Parsed) -> u8 needs { std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, bloodgraph.import.ImportError, std.NotFound } {
+    let cols = Vec.new<str>();
+    cols.push("workload");
+    cols.push("ms");
+    let rows = Vec.new<Vec<str>>();
+    let t0 = std.time.Timer.start();
+    let g = bloodgraph.generate.barabasi_albert(20000, 10, 42)?;
+    let gen_ms = t0.elapsed_ms();
+    let r = Vec.new<str>();
+    r.push("generate_ba_20k_10");
+    r.push("$gen_ms");
+    rows.push(r);
+    let t1 = std.time.Timer.start();
+    let s = bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?;
+    let pr_ms = t1.elapsed_ms();
+    r = Vec.new<str>();
+    r.push("pagerank");
+    r.push("$pr_ms");
+    rows.push(r);
+    let t2 = std.time.Timer.start();
+    let c = bloodgraph.algos.components(g)?;
+    let cc_ms = t2.elapsed_ms();
+    r = Vec.new<str>();
+    r.push("components");
+    r.push("$cc_ms");
+    rows.push(r);
+    let t3 = std.time.Timer.start();
+    let k = bloodgraph.algos.kcore(g)?;
+    let kc_ms = t3.elapsed_ms();
+    r = Vec.new<str>();
+    r.push("kcore");
+    r.push("$kc_ms");
+    rows.push(r);
+    std.sys.Stdio.eprintln("benchmark graph: n=${g.n} m=${g.m} components=${c.count}");
+    bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    0
+}
+
+fn plan_add(mut rows: Vec<Vec<str>>, name: str, extra: u64, cx: str) -> u64 fails { std.NotFound } {
+    let r = Vec.new<str>();
+    r.push(name.clone());
+    r.push("$extra");
+    r.push(cx.clone());
+    r.push("loads once, reused across algorithms");
+    rows.push(r);
+    extra
+}
+
+fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let cols = Vec.new<str>();
+    cols.push("algorithm");
+    cols.push("extra_bytes");
+    cols.push("complexity");
+    cols.push("note");
+    let rows = Vec.new<Vec<str>>();
+    let total: u64 = 24 + (g.n + 1) * 8 + g.m * 4;
+    let sum: u64 = total;
+    sum += plan_add(mut rows, "pagerank", g.n * 8 * 2, "O(iter * m)")?;
+    sum += plan_add(mut rows, "components", g.n * 16, "O(m * a)")?;
+    sum += plan_add(mut rows, "kcore", g.n * 24, "O(m)")?;
+    sum += plan_add(mut rows, "triangles", g.n * 8, "O(sum d^2)")?;
+    sum += plan_add(mut rows, "closeness", g.n * 8, "O(n * m)")?;
+    let r = Vec.new<str>();
+    r.push("graph_storage");
+    r.push("$total");
+    r.push("");
+    r.push("resident while loaded");
+    rows.push(r);
+    let r2 = Vec.new<str>();
+    r2.push("TOTAL");
+    r2.push("$sum");
+    r2.push("");
+    r2.push("keep under --memory-limit");
+    rows.push(r2);
+    bloodgraph.out.emit(bloodgraph.out.Format.Table, cols, rows)?;
+    0
+}
+
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
+    try {
+        let p = parse_args(std.os.args())?;
+        run(p)?
+    } catch {
+        CliErr.Exited => 0,
+        CliErr.BadUsage => {
+            std.sys.Stdio.eprintln("bloodgraph: usage error (try --help)");
+            2
+        },
+        CliErr.BadInput => {
+            std.sys.Stdio.eprintln("bloodgraph: bad input value");
+            2
+        },
+        CliErr.Unsupported => {
+            std.sys.Stdio.eprintln("bloodgraph: planned for a later release in this scope");
+            3
+        },
+        bloodgraph.graph.IoError.TooShort => {
+            std.sys.Stdio.eprintln("bloodgraph: truncated .bgraph file");
+            1
+        },
+        bloodgraph.graph.IoError.BadMagic => {
+            std.sys.Stdio.eprintln("bloodgraph: not a .bgraph file; run `bg import` first");
+            1
+        },
+        bloodgraph.import.ImportError.BadLine => {
+            std.sys.Stdio.eprintln("bloodgraph: malformed edge line (need src and dst)");
+            1
+        },
+        bloodgraph.import.ImportError.BadIndex => {
+            std.sys.Stdio.eprintln("bloodgraph: internal index error");
+            1
+        },
+        bloodgraph.algos.AlgoError.NeedsUndirected => {
+            std.sys.Stdio.eprintln("bloodgraph: command requires an undirected graph");
+            1
+        },
+        bloodgraph.out.FmtErr.BadFormat => {
+            std.sys.Stdio.eprintln("bloodgraph: unknown --format (table|csv|tsv|json|jsonl)");
+            2
+        },
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("bloodgraph: malformed input");
+            1
+        },
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("bloodgraph: io error");
+            1
+        },
+        std.NotFound { .. } => {
+            std.sys.Stdio.eprintln("bloodgraph: internal error (unexpected NotFound)");
+            1
+        }
+    }
 }
