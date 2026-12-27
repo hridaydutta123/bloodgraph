@@ -991,6 +991,48 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }
+    if p.cmd == "neighbors" {
+        if !p.opts.has_from {
+            fail CliErr.BadUsage;
+        }
+        let start = g.offsets.get(p.opts.from)?;
+        let end = g.offsets.get(p.opts.from + 1)?;
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("neighbor");
+        let rows = Vec.new<Vec<str>>();
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            rows.push(label_row(g, v, bloodgraph.graph.label(g, v)));
+            i += 1;
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "edges" {
+        let cols = Vec.new<str>();
+        cols.push("source");
+        cols.push("target");
+        let rows = Vec.new<Vec<str>>();
+        for u in 0..g.n {
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if !g.directed && u < v {
+                    let row = Vec.new<str>();
+                    row.push(bloodgraph.graph.label(g, u));
+                    row.push(bloodgraph.graph.label(g, v));
+                    rows.push(row);
+                }
+                i += 1;
+            }
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
     if p.cmd == "spectral-radius" {
         let lam = bloodgraph.algos.spectral_radius(g)?;
         let list = Vec.new<str>();
