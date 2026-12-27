@@ -105,6 +105,8 @@ Ready-to-run tutorials in [`examples/`](examples/):
 
 ## Benchmarks (quick check)
 
+![BloodGraph vs NetworkX vs igraph — runtime and memory](docs/benchmark.png)
+
 Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start
 (~3 ms process launch included for BloodGraph). AMD EPYC 4 vCPU, 7.8 GiB.
 
