@@ -77,10 +77,17 @@ a future graphical front-end possible without touching the engine.
 
 ## Visualizations from the CLI
 
+![Karate Club — Cytoscape.js interactive view](docs/karate_cytoscape.png)
+
 ```sh
 bloodgraph visualize net.bgraph -o net.html        # interactive Cytoscape.js viewer
 bloodgraph visualize net.bgraph --svg -o net.svg   # static SVG, force-directed
 ```
+
+Interactive HTML: Cytoscape.js cose force-directed layout, node size = degree,
+color = Louvain community, dark theme, hover labels. (Above: the Zachary
+Karate Club, generated with `bloodgraph visualize bench/fixtures/karate.csv
+...` — fixture in `bench/fixtures/`.)
 
 Interactive HTML: Cytoscape.js cose layout, node size = degree, color = Louvain
 community, hover labels, dark theme. SVG: pure-Blood Fruchterman–Reingold
