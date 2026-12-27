@@ -95,6 +95,12 @@ node size = degree, color = Louvain community, dark theme, wheel-zoom and
 drag-pan. Static SVG: same layout, top-degree labels. Large graphs (>5k
 vertices) automatically use a circular fallback layout.
 
+## Examples
+
+Ready-to-run tutorials in [`examples/`](examples/):
+- `examples/quickstart.sh` — generate 100k-node network, metrics, communities, visualization, NetworkX export
+- `examples/weighted_analysis.sh` — weighted import, weight-aware PageRank, weighted Dijkstra, min-cut
+
 ## Benchmarks (quick check)
 
 Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start

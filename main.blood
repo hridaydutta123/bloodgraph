@@ -72,6 +72,7 @@ commands:
   degree <g.bgraph> [--top N]             per-vertex degree
   pagerank <g.bgraph> [--top N]           PageRank scores
   betweenness <g.bgraph> [--samples N]    approximate betweenness
+  pagerank <g.bgraph> --weighted          weight-aware PageRank
   closeness <g.bgraph> [--top N]          closeness centrality (O(n*m))
   eigenvector <g.bgraph> [--top N]        eigenvector centrality
   communities <g.bgraph>                  label-propagation communities
@@ -176,6 +177,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "exact";
         } else if a == "--svg" {
             opts.model = "svg";
+        } else if a == "--weighted" {
+            opts.model = "weighted";
         } else if a == "--size" {
             opts.vertices = parse_num(next_val(args, i)?)?;
             i += 1;
@@ -621,7 +624,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_degree(p, g)?;
     }
     if p.cmd == "pagerank" {
-        let scores = if p.opts.threads > 1 {
+        let scores = if p.opts.model == "weighted" {
+            bloodgraph.algos.pagerank_weighted(g, 0.85, 1.0e-8, 100)?
+        } else if p.opts.threads > 1 {
             bloodgraph.algos.pagerank_par(g, 0.85, 1.0e-8, 100)?
         } else {
             bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?
@@ -837,7 +842,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             return 0;
         }
         bloodgraph.viz.write_html(g, p.opts.out, p.opts.out)?;
-        std.sys.Stdio.eprintln("wrote interactive Cytoscape HTML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
+        std.sys.Stdio.eprintln("wrote interactive viewer HTML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
         return 0;
     }
     if p.cmd == "constraint" {

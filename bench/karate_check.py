@@ -247,6 +247,19 @@ def main():
     if len(rows) != G.number_of_edges():
         failures.append(f"csv export rows {len(rows)} != {G.number_of_edges()}")
 
+    # -- weighted pagerank vs networkx --
+    KW = "/tmp/karate_weighted.bgraph"
+    subprocess.run([BG, "import", os.path.join(HERE, "fixtures", "karate_weighted.csv"),
+                    "-o", KW], check=True, capture_output=True)
+    bg_wpr = {int(r["vertex"]): float(r["pagerank"])
+              for r in json.loads(run(["pagerank", KW, "--weighted", "--format", "json", "--top", "34"]))}
+    GW = nx.read_weighted_edgelist(os.path.join(HERE, "fixtures", "karate_weighted.csv"),
+                                   delimiter=",", nodetype=int)
+    nx_wpr = nx.pagerank(GW, alpha=0.85, weight="weight")
+    worst_wpr = max(abs(bg_wpr[v] - nx_wpr[v]) for v in G.nodes)
+    if worst_wpr > 1e-5:
+        failures.append(f"weighted pagerank worst abs err {worst_wpr}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:
