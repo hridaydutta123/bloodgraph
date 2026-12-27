@@ -24,11 +24,13 @@ test "html embeds all elements" {
         let html = std.sys.Fs.read_text("/tmp-viz/out.html")?;
         assert html.contains("<svg");
         assert html.contains("</html>");
-        // one circle per node, one line per undirected edge (single direction)
+        // publication renderer: one circle per node, one curved path per
+        // undirected edge (single direction), plus a legend swatch per
+        // community
         let nodes = html.count("<circle");
-        let edges = html.count("<line");
+        let curves = html.count("<path d=");
         assert nodes == g.n;
-        assert edges == g.m / 2;
+        assert curves == g.m / 2;
     }
 }
 
