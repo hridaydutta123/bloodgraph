@@ -101,7 +101,8 @@ commands:
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
   benchmark                               in-engine throughput baseline
   plan <g.bgraph> --algorithm A           resource estimate
-  convert / run                           planned for a later release
+  convert <network.graphml> -o out        GraphML import
+  run <experiment.toml>                   declarative pipeline
 
 options:
   --format table|csv|tsv|json|jsonl       stdout formatting
@@ -553,7 +554,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         rows.push(r);
         r = Vec.new<str>();
         r.push("execution");
-        r.push("single-threaded (parallel planned)");
+        r.push("single-threaded default; --threads N for parallel pagerank/triangles");
         rows.push(r);
         r = Vec.new<str>();
         r.push("inputs");
@@ -961,9 +962,6 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
     if p.cmd == "analyze" {
         return cmd_analyze(p, g)?;
     }
-    if p.cmd == "convert" || p.cmd == "run" {
-        fail CliErr.Unsupported;
-    }
     fail CliErr.BadUsage;
 }
 
@@ -1178,7 +1176,7 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
             2
         },
         CliErr.Unsupported => {
-            std.sys.Stdio.eprintln("bloodgraph: planned for a later release in this scope");
+            std.sys.Stdio.eprintln("bloodgraph: unknown command (try --help)");
             3
         },
         bloodgraph.graph.IoError.TooShort => {

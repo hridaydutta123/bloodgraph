@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.1.0 — 2026-12-26
+## 0.2.0 — 2026-12-26
 
 First public release. CLI-only scope (no GUI by design).
 
@@ -25,8 +25,8 @@ First public release. CLI-only scope (no GUI by design).
   declarative pipelines
 
 ### Engineering
-- 28 unit tests + NetworkX cross-validation of 9 algorithm families
-  (`bench/crosscheck.py`)
+- 51 unit tests + NetworkX cross-validation of 9 algorithm families
+  (`bench/crosscheck.py`; canonical Karate Club acceptance vs NetworkX AND igraph (`bench/karate_check.py`))
 - recorded head-to-head results vs NetworkX and python-igraph
   (`bench/RESULTS.md`)
 - 5 output formats: table, CSV, TSV, JSON, JSON Lines; stdout/stderr split;
