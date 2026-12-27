@@ -1903,3 +1903,5 @@ pub fn katz(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
     }
     x
 }
+
+

@@ -629,9 +629,11 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "closeness")?;
     }
     if p.cmd == "betweenness" {
-        // --exact: all-pairs Brandes (samples = n)
-        let samples = if p.opts.model == "exact" { g.n } else { p.opts.samples };
-        let scores = bloodgraph.algos.betweenness_approx(g, samples)?;
+        let scores = if p.opts.model == "exact" {
+            bloodgraph.algos.betweenness_approx(g, g.n)?
+        } else {
+            bloodgraph.algos.betweenness_approx(g, p.opts.samples)?
+        };
         return cmd_scored(p, g, scores, "betweenness")?;
     }
     if p.cmd == "kcore" {

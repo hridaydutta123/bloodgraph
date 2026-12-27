@@ -1,6 +1,13 @@
 # Changelog
 
 ## Roadmap (deferred)
+- Parallel exact betweenness: prototype produced incorrect partitions under
+  the pinned compiler's par_map/closure quirks — sequential `--exact`
+  (all-pairs Brandes) is the validated path.
+- Greedy Newman modularity: implemented twice, pulled twice — the pinned
+  Blood 0.0.23 compiler's cross-loop Vec-read visibility makes the merge
+  bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
+  community detection. Revisit when Blood matures.
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned
   Blood 0.0.23 compiler's cross-loop Vec-read visibility makes the merge
   bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
