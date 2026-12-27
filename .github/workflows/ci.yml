@@ -16,8 +16,17 @@ jobs:
 
       - name: Install Blood toolchain
         run: |
-          curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh
-          sh install.sh
+          for i in 1 2 3 4 5; do
+            curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh && break
+            echo "retrying installer download ($i)"
+            sleep 15
+          done
+          for i in 1 2 3 4 5; do
+            if sh install.sh; then break; fi
+            echo "retrying toolchain install ($i)"
+            sleep 20
+          done
+          test -x "$HOME/.blood/bin/blood"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
       - name: Check
