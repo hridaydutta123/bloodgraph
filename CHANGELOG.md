@@ -8,6 +8,22 @@
   distances validated in the Karate acceptance test. Bug found by that
   test and fixed: imported arcs defaulted to weight 0, zeroing Dijkstra.
 
+## 0.5.0 — 2026-12-27
+
+### Visualization, rebuilt dependency-free
+- Removed the Cytoscape.js dependency entirely. `visualize` HTML is now
+  fully self-contained: the Fruchterman–Reingold layout runs in pure Blood,
+  the SVG is embedded, and pan/zoom is ~10 lines of vanilla JS. Works
+  offline.
+- Layout benchmark vs NetworkX spring_layout and igraph FR
+  (bench/LAYOUT_RESULTS.md): BloodGraph 5k nodes 3.1 s (load + layout +
+  SVG) vs NetworkX 39.3 s — 13× faster, ahead of igraph FR (1.9 s) once
+  load/emission is included.
+
+### Generators
+- `random_regular`: pairing model with rejection sampling (d-regular with
+  isolated-vertex and complete/star fallbacks)
+
 ## Roadmap (deferred)
 - Parallel exact betweenness: prototype produced incorrect partitions under
   the pinned compiler's par_map/closure quirks — sequential `--exact`

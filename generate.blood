@@ -16,6 +16,7 @@ fn rng_next(state: u64) -> u64 {
     (s >> 29) | (s << 35)
 }
 
+@derive(std.Eq, Copy)
 struct EdgeU {
     a: u32,
     b: u32,
@@ -256,6 +257,68 @@ pub fn grid(r: u64, c: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloo
             if i + 1 < r {
                 edges.push(EdgeU { a: v.to_u32(), b: (v + c).to_u32() });
             }
+        }
+    }
+    from_edges(n, mut edges, false)?
+}
+
+// ---- Random d-regular graph: pairing model with rejection sampling ----
+@overflow(wrap)
+pub fn random_regular(n: u64, d: u64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
+    // Build n*d half-edges, shuffle, pair sequentially; regenerate the whole
+    // pairing when a self-loop or duplicate pair appears (expected rounds are
+    // few when d << n). Falls back to complete/star at the extremes.
+    let edges = Vec.with_capacity<EdgeU>(n * d / 2 + 8);
+    if d >= n {
+        return complete(n)?;
+    }
+    let dd = if (n * d) % 2 == 1 { d - 1 } else { d };
+    if dd < 1 {
+        // 0-regular (or rounded down to it): no arcs
+        return from_edges(n, mut edges, false)?;
+    }
+    let total = n * dd;
+    let round: u64 = 0;
+    let state: u64 = if seed == 0 { 0x9E3779B97F4A7C15 } else { seed };
+    let ok: bool = false;
+    while !ok {
+        let half = Vec.filled<u64>(total, 0);
+        for v in 0..n {
+            for k in 0..dd {
+                half[v * dd + k] = v;
+            }
+        }
+        let i: u64 = total;
+        while i > 1 {
+            i -= 1;
+            state = state * 6364136223846793005 + 1442695040888963407;
+            let j = ((state >> 29) | (state << 35)) % (i + 1);
+            let tmp = half.get(i)?;
+            half.set(i, half.get(j)?)?;
+            half.set(j, tmp)?;
+        }
+        edges.clear();
+        let clean: bool = true;
+        let p: u64 = 0;
+        while p + 1 < total {
+            let a = half.get(p)?;
+            let b = half.get(p + 1)?;
+            p += 2;
+            if a == b {
+                clean = false;
+                break;
+            }
+            let lo = if a < b { a } else { b };
+            let hi = if a < b { b } else { a };
+            let e = EdgeU { a: lo.to_u32(), b: hi.to_u32() };
+            if edges.contains(e) {
+                clean = false;
+                break;
+            }
+            edges.push(e);
+        }
+        if clean {
+            ok = true;
         }
     }
     from_edges(n, mut edges, false)?

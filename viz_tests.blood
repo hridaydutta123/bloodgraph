@@ -22,13 +22,12 @@ test "html embeds all elements" {
         std.sys.Fs.create_dir("/tmp-viz")?;
         write_html(g, "/tmp-viz/out.html", "test graph")?;
         let html = std.sys.Fs.read_text("/tmp-viz/out.html")?;
-        assert html.contains("cytoscape");
+        assert html.contains("<svg");
         assert html.contains("</html>");
-        // one data push per node + per undirected edge
-        let nodes = html.count("data: { id: \"");
-        let edges = html.count("data: { source: \"");
+        // one circle per node, one line per undirected edge (single direction)
+        let nodes = html.count("<circle");
+        let edges = html.count("<line");
         assert nodes == g.n;
-        // undirected arcs counted once per direction in CSR; emit only u < v
         assert edges == g.m / 2;
     }
 }

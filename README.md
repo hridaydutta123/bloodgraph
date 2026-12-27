@@ -77,23 +77,23 @@ a future graphical front-end possible without touching the engine.
 
 ## Visualizations from the CLI
 
-![Karate Club — Cytoscape.js interactive view](docs/karate_cytoscape.png)
+![Karate Club — interactive self-contained viewer](docs/karate_cytoscape.png)
 
 ```sh
-bloodgraph visualize net.bgraph -o net.html        # interactive Cytoscape.js viewer
+bloodgraph visualize net.bgraph -o net.html        # self-contained interactive viewer
 bloodgraph visualize net.bgraph --svg -o net.svg   # static SVG, force-directed
 ```
 
-Interactive HTML: Cytoscape.js cose force-directed layout, node size = degree,
+Interactive HTML: Blood-computed Fruchterman–Reingold force-directed layout, node size = degree,
 color = Louvain community, dark theme, hover labels. (Above: the Zachary
 Karate Club, generated with `bloodgraph visualize bench/fixtures/karate.csv
 ...` — fixture in `bench/fixtures/`.)
 
-Interactive HTML: Cytoscape.js cose layout, node size = degree, color = Louvain
-community, hover labels, dark theme. SVG: pure-Blood Fruchterman–Reingold
-layout with community colors and top-degree labels — zero dependencies,
-renders in any browser or tool. Large graphs (>5k vertices) automatically use
-a circular fallback layout.
+Every pixel is generated in Blood — **no external JavaScript, works fully
+offline**. Interactive HTML: Blood-computed Fruchterman–Reingold layout,
+node size = degree, color = Louvain community, dark theme, wheel-zoom and
+drag-pan. Static SVG: same layout, top-degree labels. Large graphs (>5k
+vertices) automatically use a circular fallback layout.
 
 ## Benchmarks (quick check)
 
@@ -116,7 +116,7 @@ Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start
 
 | Workload | Wall | Peak RSS |
 |---|---:|---:|
-| generate | 3.12 s | 101 MiB |
+| generate (BA/ER/WS/complete/star/grid/regular) | 3.12 s | 101 MiB |
 | load + pagerank | 1.13 s | 93 MiB |
 | load + k-core | 0.82 s | 94 MiB |
 | load + triangles | 3.61 s | 94 MiB |

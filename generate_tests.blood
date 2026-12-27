@@ -78,3 +78,31 @@ test "watts-strogatz shape" {
     let c = bloodgraph.algos.clustering_global(g)?;
     assert c > 0.3;
 }
+
+test "random regular 3-regular" {
+    let g = random_regular(30, 3, 11)?;
+    assert g.n == 30;
+    for v in 0..30 {
+        assert bloodgraph.graph.degree(g, v) == 3;
+    }
+}
+
+test "random regular odd degree falls back" {
+    let g = random_regular(10, 3, 5)?;
+    // n*d = 30 even -> 3-regular fine; try n=10,d=4 -> 40 even too.
+    // odd case: n=10,d=5 -> 50 even. n=11,d=4 -> 44 even. use n=10,d=5? 50 even.
+    // true odd case: n=12,d=5 -> 60 even. n=7,d=4 -> 28 even. n=11,d=3 -> 33 odd!
+    let g2 = random_regular(11, 3, 5)?;
+    assert g2.n == 11;
+    for v in 0..11 {
+        assert bloodgraph.graph.degree(g2, v) == 2;
+    }
+}
+
+test "random regular extremes" {
+    let g = random_regular(6, 5, 1)?;
+    // complete graph: 6*5/2 = 15 edges -> 30 arcs
+    assert g.m == 30;
+    let g1 = random_regular(10, 0, 1)?;
+    assert g1.m == 0;
+}
