@@ -10,6 +10,18 @@
   inner-loop accumulation and src-range bugs produced inflated values;
   the acceptance harness caught the inflation before release
 
+## 0.13.0 — 2026-12-27
+
+### Optimization pass (honest results)
+- BA generation: half-edge buffer u64 → u32 (halves that buffer's share of
+  peak RAM; measured 1M-node peak unchanged at ~104 MiB — the peak is
+  dominated by edge list + CSR coexistence, so the ceiling dropped but
+  the measured peak did not)
+- sort_adjacency: scratch vec reuse instead of per-call allocation
+  (neutral timing, fewer allocations)
+- Both changes validated against the full battery (60 tests, crosscheck,
+  karate acceptance)
+
 ## Roadmap (deferred)
 
 - Weighted constraint: implemented twice, pulled twice — numeric mismatch

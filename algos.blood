@@ -969,11 +969,13 @@ pub fn rank_random(g: view bloodgraph.graph.Graph, seed: u64) -> Vec<u64> fails 
 // and enables cache-friendly intersection sweeps. Returns a new graph
 // (neighbor order is semantically irrelevant).
 pub fn sort_adjacency(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph fails { std.NotFound } {
+    // per-vertex sort via scratch vec, written to a fresh targets array
+    // (no full-graph clone; neighbor order is semantically irrelevant)
     let targets = Vec.with_capacity<u32>(g.m);
+    let tmp = Vec.with_capacity<u32>(1024);
     for v in 0..g.n {
         let start = g.offsets.get(v)?;
         let end = g.offsets.get(v + 1)?;
-        let tmp = Vec.new<u32>();
         let i = start;
         while i < end {
             tmp.push(g.targets.get(i)?);
@@ -983,6 +985,7 @@ pub fn sort_adjacency(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph 
         for x in tmp.view_of() {
             targets.push(x);
         }
+        tmp.clear();
     }
     bloodgraph.graph.Graph {
         n: g.n,
