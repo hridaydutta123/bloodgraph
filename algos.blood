@@ -1947,19 +1947,34 @@ pub fn constraint(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFou
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
+    let weighted = g.weights.len() == g.m;
     let out = Vec.filled<f64>(g.n, 0.0);
+    // mark membership: w in N(v) during v's scan
     let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    // strength(v) = sum of v's arc weights (unweighted: degree)
+    let strength = Vec.filled<f64>(g.n, 0.0);
     for v in 0..g.n {
-        let dv = bloodgraph.graph.degree(g, v).to_f64();
-        if dv == 0.0 {
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        let sum: f64 = 0.0;
+        while i < end {
+            let w = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
+            sum += w;
+            i += 1;
+        }
+        strength.set(v, sum)?;
+    }
+    for v in 0..g.n {
+        let sv = strength.get(v)?;
+        if sv == 0.0 {
             continue;
         }
-        let pv = 1.0 / dv;
         let vs = g.offsets.get(v)?;
         let ve = g.offsets.get(v + 1)?;
         let i = vs;
         while i < ve {
-            mark.set(g.targets.get(i)?.to_u64(), v)?;
+            mark.set(g.targets.get(i)?.to_u64(), i)?;
             i += 1;
         }
         let constraint_v: f64 = 0.0;
@@ -1971,9 +1986,13 @@ pub fn constraint(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFou
                 i += 1;
                 continue;
             }
-            let du = bloodgraph.graph.degree(g, u).to_f64();
-            let pu = 1.0 / du;
-            // indirect: w in N(v) that is also in N(u)
+            let su = strength.get(u)?;
+            // direct: p_vu = weight(v,u) / strength(v)
+            let wvu = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
+            let pvu = wvu / sv;
+            // indirect: sum over witnesses w in N(v) ∩ N(u) of p_vw * p_uw
+            //   p_vw = weight(v,w) / strength(v)   (mark holds v->w arc index)
+            //   p_uw = weight(u,w) / strength(u)
             let us = g.offsets.get(u)?;
             let ue = g.offsets.get(u + 1)?;
             let indirect: f64 = 0.0;
@@ -1981,15 +2000,23 @@ pub fn constraint(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFou
             let j = us;
             while j < ue {
                 let w = g.targets.get(j)?.to_u64();
-                if w != v && mark.get(w)? == v {
-                    let pw = 1.0 / bloodgraph.graph.degree(g, w).to_f64();
-                    indirect += pv * pw;
+                if w != v && mark.get(w)? != std.u64.MAX {
+                    let w_vw = if weighted { g.weights.get(mark.get(w)?) ?? 1.0 } else { 1.0 };
+                    let w_uw = if weighted { g.weights.get(j) ?? 1.0 } else { 1.0 };
+                    indirect += (w_vw / sv) * (w_uw / strength.get(w)?);
                 }
                 j += 1;
             }
-            let term = pv + indirect;
+            let term = pvu + indirect;
             constraint_v += term * term;
             i += 1;
+        }
+        // unmark: stale arc-index entries from previous v iterations would
+        // false-positive the witness membership check
+        let mi = vs;
+        while mi < ve {
+            mark.set(g.targets.get(mi)?.to_u64(), std.u64.MAX)?;
+            mi += 1;
         }
         out.set(v, constraint_v)?;
     }

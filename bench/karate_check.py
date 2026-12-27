@@ -292,6 +292,14 @@ def main():
     if abs(bg_lam - lam_nx) > 1e-3:
         failures.append(f"spectral radius: {bg_lam} != {lam_nx}")
 
+    # -- weighted constraint vs networkx --
+    out_cw = run(["constraint", KW, "--format", "json", "--top", "34"])
+    bg_cw = {int(r["vertex"]): float(r["constraint"]) for r in json.loads(out_cw)}
+    nx_cw = nx.constraint(GW, weight="weight")
+    worst_cw = max(abs(bg_cw[v] - nx_cw[v]) for v in G.nodes)
+    if worst_cw > 1e-9:
+        failures.append(f"weighted constraint worst abs err {worst_cw}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:

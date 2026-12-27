@@ -32,12 +32,18 @@
   `.get()?` calls (a Blood idiom; identical semantics, proven safe pattern
   already used by the parallel paths)
 
+## 0.16.0 — 2026-12-27
+
+### Fixed
+- **Weighted `constraint`**: now matches NetworkX to machine precision
+  (1.7e-16). Root cause of the two prior failed attempts: the witness
+  weight p_vw was normalized by strength(v) when it should have been
+  p_vw·p_uw with p_vw/s_v and p_uw/s_u — plus stale-mark false positives
+  from missing unmark. Third rewrite validated on weighted + unweighted
+  karate; permanently in the acceptance harness.
+
 ## Roadmap (deferred)
 
-- Weighted constraint: implemented twice, pulled twice — numeric mismatch
-  vs NetworkX persisted after two rewrites. Unweighted `constraint` is
-  validated to machine precision and unaffected. Revisit when the
-  compiler's numeric edge cases are clearer.
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned
   Blood 0.0.23 compiler's cross-loop Vec-read visibility makes merge
   bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
