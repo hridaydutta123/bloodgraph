@@ -24,7 +24,7 @@ def wall(fn, reps=3):
     for _ in range(reps):
         t0 = time.perf_counter()
         fn()
-        best = min(best, time.perf_counter() - t0)
+        best = min(best, max(0.0, time.perf_counter() - t0))
     return best
 
 

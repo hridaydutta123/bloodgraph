@@ -19,6 +19,7 @@ struct Opts {
     threads: u64,
     algorithm: str,
     model: str,
+    compare_with: str,
     algorithms: str,
     fmt: bloodgraph.out.Format,
     directed: bool,
@@ -43,6 +44,7 @@ fn default_opts() -> Opts {
         threads: 1,
         algorithm: "",
         model: "",
+        compare_with: "",
         algorithms: "",
         fmt: bloodgraph.out.Format.Table,
         directed: false,
@@ -148,6 +150,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "local";
         } else if a == "--centrality" {
             opts.model = "centrality";
+        } else if a == "--exact" {
+            opts.model = "exact";
         } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
                   a == "--exact" || a == "--approximate" || a == "--deterministic" ||
                   a == "--profile" {
@@ -190,6 +194,9 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             i += 1;
         } else if a == "--seed" {
             opts.seed = parse_num(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--compare" {
+            opts.compare_with = next_val(args, i)?;
             i += 1;
         } else if a == "--algorithm" {
             opts.algorithm = next_val(args, i)?;
@@ -507,7 +514,7 @@ fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move 
     0
 }
 
-fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
+fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
     if p.cmd == "run" {
         return cmd_run(p)?;
     }
@@ -596,7 +603,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "closeness")?;
     }
     if p.cmd == "betweenness" {
-        let scores = bloodgraph.algos.betweenness_approx(g, p.opts.samples)?;
+        // --exact: all-pairs Brandes (samples = n)
+        let samples = if p.opts.model == "exact" { g.n } else { p.opts.samples };
+        let scores = bloodgraph.algos.betweenness_approx(g, samples)?;
         return cmd_scored(p, g, scores, "betweenness")?;
     }
     if p.cmd == "kcore" {
@@ -992,7 +1001,7 @@ fn cmd_analyze(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.
     0
 }
 
-fn cmd_benchmark(p: Parsed) -> u8 needs { std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, bloodgraph.import.ImportError, std.NotFound } {
+fn cmd_benchmark(p: Parsed) -> u8 needs { std.sys.Stdio, std.sys.Clock, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, bloodgraph.import.ImportError, std.NotFound } {
     let cols = Vec.new<str>();
     cols.push("workload");
     cols.push("ms");
@@ -1027,6 +1036,20 @@ fn cmd_benchmark(p: Parsed) -> u8 needs { std.sys.Stdio, std.sys.Clock } fails {
     rows.push(r);
     std.sys.Stdio.eprintln("benchmark graph: n=${g.n} m=${g.m} components=${c.count}");
     bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    // --compare: run the recorded python comparison harness
+    if p.opts.compare_with.len() > 0 {
+        let cmd = std.sys.command("python3");
+        cmd.args.push("bench/compare_networkx.py");
+        let r = try {
+            std.sys.Process.run(cmd)?
+        } catch {
+            _ => {
+                std.sys.Stdio.eprintln("compare: python3 harness unavailable (needs networkx/scipy/python-igraph)");
+                return 0;
+            }
+        };
+        std.sys.Stdio.write_out(r.stdout)?;
+    }
     0
 }
 
@@ -1122,7 +1145,7 @@ fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, st
     0
 }
 
-pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock } {
+pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Process } {
     try {
         let p = parse_args(std.os.args())?;
         provide { std.tasks.PoolTasks } {
