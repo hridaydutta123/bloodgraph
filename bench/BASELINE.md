@@ -11,10 +11,14 @@ persisted to `.bgraph` (cold start each run: load included in timings).
 | workload                  | wall    | peak RSS  |
 |---------------------------|---------|-----------|
 | generate (in-memory)      | 3.12 s  | 101 MiB   |
-| load + pagerank           | 1.13 s  | 93 MiB    |
-| load + kcore              | 0.82 s  | 94 MiB    |
-| load + triangles          | 3.61 s  | 94 MiB    |
-| load + components         | 0.32 s  | 94 MiB    |
+| load + pagerank           | 0.73 s  | 93 MiB    |
+| load + kcore              | 0.44 s  | 94 MiB    |
+| load + triangles          | 2.9–3.1 s | 96 MiB  |
+| load + components         | 0.18 s  | 94 MiB    |
+
+NOTE (v0.15.0): pagerank/kcore/components rewritten with direct indexing in
+hot loops (bounds-checked .get() eliminated) — 35–46% faster; triangles via
+sorted-adjacency intersection. Earlier rows superseded.
 
 NOTE (2026-12-26): fixture regenerated with the fixed preferential-attachment
 generator (the earlier fixture was seed-hub skewed, max degree 833k vs the

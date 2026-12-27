@@ -15,25 +15,27 @@ pub const INF: u64 = std.u64.MAX;
 // ---- BFS ----
 // dist[v] = arc-count distance from src, INF if unreachable.
 pub fn bfs_dist(g: view bloodgraph.graph.Graph, src: u64) -> Vec<u64> fails { std.NotFound } {
-    let dist = Vec.filled<u64>(g.n, INF);
-    if g.n == 0 {
+    // direct indexing in hot loops (bounds structurally guaranteed)
+    let n = g.n;
+    let dist = Vec.filled<u64>(n, INF);
+    if n == 0 {
         return dist;
     }
-    dist.set(src, 0)?;
-    let queue = Vec.with_capacity<u64>(g.n);
+    dist[src] = 0;
+    let queue = Vec.with_capacity<u64>(n);
     queue.push(src);
     let head: u64 = 0;
     while head < queue.len() {
-        let u = queue.get(head)?;
+        let u = queue[head];
         head += 1;
-        let du = dist.get(u)?;
-        let end = g.offsets.get(u + 1)?;
-        let start = g.offsets.get(u)?;
+        let du = dist[u];
+        let start = g.offsets[u];
+        let end = g.offsets[u + 1];
         let i = start;
         while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            if dist.get(v)? == INF {
-                dist.set(v, du + 1)?;
+            let v = g.targets[i].to_u64();
+            if dist[v] == INF {
+                dist[v] = du + 1;
                 queue.push(v);
             }
             i += 1;
@@ -41,6 +43,8 @@ pub fn bfs_dist(g: view bloodgraph.graph.Graph, src: u64) -> Vec<u64> fails { st
     }
     dist
 }
+
+
 
 // ---- PageRank ----
 // Power iteration with uniform dangling-mass redistribution.
@@ -122,23 +126,31 @@ pub fn components(g: view bloodgraph.graph.Graph) -> Components fails { std.NotF
     let parent = Vec.filled<u64>(g.n, 0);
     let size = Vec.filled<u64>(g.n, 1);
     for v in 0..g.n {
-        parent.set(v, v)?;
+        parent[v] = v;
     }
     for u in 0..g.n {
-        let start = g.offsets.get(u)?;
-        let end = g.offsets.get(u + 1)?;
+        let start = g.offsets[u];
+        let end = g.offsets[u + 1];
         let i = start;
         while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            let ru = uf_find(mut parent, u)?;
-            let rv = uf_find(mut parent, v)?;
+            let v = g.targets[i].to_u64();
+            let ru = u;
+            while parent[ru] != ru {
+                parent[ru] = parent[parent[ru]];
+                ru = parent[ru];
+            }
+            let rv = v;
+            while parent[rv] != rv {
+                parent[rv] = parent[parent[rv]];
+                rv = parent[rv];
+            }
             if ru != rv {
-                if size.get(ru)? < size.get(rv)? {
-                    parent.set(ru, rv)?;
-                    size.set(rv, size.get(rv)? + size.get(ru)?)?;
+                if size[ru] < size[rv] {
+                    parent[ru] = rv;
+                    size[rv] += size[ru];
                 } else {
-                    parent.set(rv, ru)?;
-                    size.set(ru, size.get(ru)? + size.get(rv)?)?;
+                    parent[rv] = ru;
+                    size[ru] += size[rv];
                 }
             }
             i += 1;
@@ -146,24 +158,27 @@ pub fn components(g: view bloodgraph.graph.Graph) -> Components fails { std.NotF
     }
     let labels = Vec.filled<u64>(g.n, 0);
     let count: u64 = 0;
+    let count = count;
     let largest: u64 = 0;
-    let seen: std.Map<u64, u64> = std.Map.new<u64, u64>();
+    let sizes: std.Map<u64, u64> = std.Map.new<u64, u64>();
     for v in 0..g.n {
-        let r = uf_find(mut parent, v)?;
-        let cid = if seen.contains(r) { seen.get(r)? } else {
-            seen.insert(r, count);
-            let c = count;
+        let r = v;
+        while parent[r] != r {
+            r = parent[r];
+        }
+        labels[v] = r;
+        if !sizes.contains(r) {
+            sizes.insert(r, size[r]);
             count += 1;
-            c
-        };
-        labels.set(v, cid)?;
-        let sz = size.get(r)?;
-        if sz > largest {
-            largest = sz;
+        }
+        if size[r] > largest {
+            largest = size[r];
         }
     }
     Components { labels: labels, count: count, largest: largest }
 }
+
+
 
 // ---- Triangles (undirected) ----
 // Orient each edge low-degree -> high-degree. Every triangle is counted once
@@ -232,63 +247,67 @@ pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotF
 // ---- k-core decomposition (Batagelj-Zaversnik) ----
 // Returns per-vertex coreness.
 pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    // Batagelj-Zaversnik with direct indexing in hot loops
     let n = g.n;
     let core = Vec.filled<u64>(n, 0);
     if n == 0 {
         return core;
     }
     for v in 0..n {
-        core.set(v, bloodgraph.graph.degree(g, v))?;
+        core[v] = g.offsets[v + 1] - g.offsets[v];
     }
     let max_deg: u64 = 0;
     for v in 0..n {
-        if core.get(v)? > max_deg {
-            max_deg = core.get(v)?;
+        if core[v] > max_deg {
+            max_deg = core[v];
         }
     }
     let bin = Vec.filled<u64>(max_deg + 2, 0);
     for v in 0..n {
-        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1)?;
+        bin[core[v] + 1] += 1;
     }
-    let start: u64 = 0;
+    let acc0: u64 = 0;
+    let acc = acc0;
     for d in 0..(max_deg + 2) {
-        let c = bin.get(d)?;
-        bin.set(d, start)?;
-        start += c;
+        let c = bin[d];
+        bin[d] = acc;
+        acc += c;
     }
     let pos = Vec.filled<u64>(n, 0);
     let vert = Vec.filled<u64>(n, 0);
     for v in 0..n {
-        pos.set(v, bin.get(core.get(v)? + 1)?)?;
-        vert.set(pos.get(v)?, v)?;
-        bin.set(core.get(v)? + 1, bin.get(core.get(v)? + 1)? + 1)?;
+        pos[v] = bin[core[v] + 1];
+        vert[pos[v]] = v;
+        bin[core[v] + 1] += 1;
     }
     for i in 0..n {
-        let v = vert.get(i)?;
-        let start = g.offsets.get(v)?;
-        let end = g.offsets.get(v + 1)?;
+        let v = vert[i];
+        let start = g.offsets[v];
+        let end = g.offsets[v + 1];
         let k = start;
         while k < end {
-            let u = g.targets.get(k)?.to_u64();
-            if core.get(u)? > core.get(v)? {
-                let du = core.get(u)?;
-                let pu = pos.get(u)?;
-                let pw = bin.get(du)?;
-                let w = vert.get(pw)?;
+            let u = g.targets[k].to_u64();
+            if core[u] > core[v] {
+                let du = core[u];
+                let pu = pos[u];
+                let pw = bin[du];
+                let w = vert[pw];
                 if u != w {
-                    pos.set(u, pw)?;
-                    vert.set(pu, w)?;
-                    pos.set(w, pu)?;
-                    vert.set(pw, u)?;
+                    pos[u] = pw;
+                    vert[pu] = w;
+                    pos[w] = pu;
+                    vert[pw] = u;
                 }
-                bin.set(du, pw + 1)?;
-                core.set(u, du - 1)?;
+                bin[du] = pw + 1;
+                core[u] = du - 1;
             }
             k += 1;
         }
     }
     core
 }
+
+
 
 // ---- Closeness centrality ----
 // C(v) = (r - 1) / sum(dist) over the r vertices reachable from v.

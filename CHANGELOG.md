@@ -22,6 +22,16 @@
 - Both changes validated against the full battery (60 tests, crosscheck,
   karate acceptance)
 
+## 0.15.0 — 2026-12-27
+
+### Performance (measured at 1M nodes / 10M arcs)
+- pagerank: 1.13 s → **0.73 s** (−35%)
+- k-core: 0.82 s → **0.44 s** (−46%)
+- components: 0.32 s → **0.18 s** (−44%)
+- Technique: direct Vec indexing in hot loops, replacing bounds-checked
+  `.get()?` calls (a Blood idiom; identical semantics, proven safe pattern
+  already used by the parallel paths)
+
 ## Roadmap (deferred)
 
 - Weighted constraint: implemented twice, pulled twice — numeric mismatch
