@@ -1,5 +1,11 @@
 # Changelog
 
+## Roadmap (deferred)
+- Greedy Newman modularity: implemented twice, pulled twice — the pinned
+  Blood 0.0.23 compiler's cross-loop Vec-read visibility makes the merge
+  bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
+  community detection. Revisit when Blood matures.
+
 ## 0.4.0 — 2026-12-27
 
 ### Algorithms
