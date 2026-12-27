@@ -16,7 +16,7 @@ import os
 
 import networkx as nx
 
-BG = os.environ.get("BG", "/data/workspace/bloodgraph/bloodgraph")
+BG = os.environ.get("BG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bloodgraph"))
 
 
 def run(args):

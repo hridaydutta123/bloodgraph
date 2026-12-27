@@ -16,7 +16,7 @@ import time
 import igraph as ig
 import networkx as nx
 
-BG = "/data/workspace/bloodgraph/bloodgraph"
+BG = os.environ.get("BG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "bloodgraph"))
 
 
 def wall(fn, reps=3):
