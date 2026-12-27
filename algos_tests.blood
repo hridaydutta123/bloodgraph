@@ -490,3 +490,13 @@ test "max flow single path" {
     let d = f.max_flow - two;
     assert d < 1e-9 && d > -1e-9;
 }
+
+test "betweenness exact on path" {
+    let g = path_graph();
+    let bc = betweenness_approx(g, 4)?;
+    // undirected raw (networkx normalized=False): v1 = 2, v2 = 2
+    assert feq(bc.get(1)?, 2.0);
+    assert feq(bc.get(2)?, 2.0);
+    assert feq(bc.get(0)?, 0.0);
+    assert feq(bc.get(3)?, 0.0);
+}

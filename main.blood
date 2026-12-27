@@ -80,11 +80,24 @@ commands:
   clustering <g.bgraph>                   global clustering coefficient
   kcore <g.bgraph> [--top N]              k-core decomposition
   shortest-path <g.bgraph> --from V --to W
+  dijkstra <g.bgraph> --from V [--to W]   weighted distances (3rd CSV column)
+  mst <g.bgraph>                          minimum spanning tree (Prim)
+  max-flow <g.bgraph> --from V --to W     Edmonds-Karp, weighted capacities
   diameter <g.bgraph> --approximate       double-sweep lower bound
   assortativity <g.bgraph>                degree assortativity
+  articulation <g.bgraph>                 articulation points
+  bridges <g.bgraph>                      bridge edges
+  scc <g.bgraph>                          strongly connected components
+  hits <g.bgraph> [--top N]               hubs & authorities
+  reciprocity <g.bgraph>                  directed arc reciprocity
+  harmonic <g.bgraph> [--top N]           harmonic centrality
+  link-score <g.bgraph> --from V --to W   Jaccard / Adamic-Adar / RA / PA
   filter <g.bgraph> --min-degree K -o out keep degree >= K vertices
   sample <g.bgraph> --vertices K [--seed S] -o out
-  generate --model barabasi-albert|erdos-renyi --nodes N [--m M] [--prob P] [--seed S] -o out
+  generate --model barabasi-albert|erdos-renyi|watts-strogatz|complete|star|grid
+           --nodes N [--m M] [--prob P] [--seed S] -o out
+  convert <network.graphml> -o <out.bgraph>   GraphML import
+  run <experiment.toml>                       declarative pipeline
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
   benchmark                               in-engine throughput baseline
   plan <g.bgraph> --algorithm A           resource estimate
@@ -96,6 +109,9 @@ options:
   --top N                                 show only the top N vertices
   --samples N                             betweenness sample count
   --seed N                                deterministic sampling
+  --exact                                 exact betweenness (all-pairs Brandes)
+  --local / --centrality                  clustering / degree variants
+  --compare                               benchmark also runs the python harness
   --threads N --memory-limit SIZE         advisory in this release (single-threaded engine)
 
 results go to stdout; diagnostics go to stderr.

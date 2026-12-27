@@ -118,6 +118,14 @@ def main():
     if set(bg_rank) != set(nx_rank):
         failures.append(f"betweenness top3: {bg_rank} != {nx_rank}")
 
+    # -- exact betweenness (all-pairs Brandes) vs networkx raw sums --
+    bg_bt_exact = {int(r["vertex"]): float(r["betweenness"])
+                   for r in json.loads(run(["betweenness", bgraph, "--exact", "--format", "json", "--top", "34"]))}
+    nx_bt_raw = nx.betweenness_centrality(G, normalized=False)
+    worst_bt = max(rel(bg_bt_exact[v], nx_bt_raw[v]) for v in G.nodes)
+    if worst_bt > 1e-6:
+        failures.append(f"exact betweenness worst rel err {worst_bt}")
+
     # -- communities: Louvain quality vs nx --
     comm_rows = json.loads(run(["communities", bgraph, "--algorithm", "louvain", "--format", "json"]))
     parts = {}

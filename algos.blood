@@ -427,7 +427,7 @@ pub fn betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f
             while i < end {
                 let v = g.targets.get(i)?.to_u64();
                 if dist.get(v)? == dist.get(u)? + 1 {
-                    let coef: f64 = sigma.get(v)? / sigma.get(u)? * (1.0 + delta.get(v)?);
+                    let coef: f64 = sigma.get(u)? / sigma.get(v)? * (1.0 + delta.get(v)?);
                     delta.set(u, delta.get(u)? + coef)?;
                 }
                 i += 1;
@@ -439,8 +439,11 @@ pub fn betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f
         si += 1;
     }
     let scale: f64 = n.to_f64() / s.to_f64();
+    // undirected graphs: ordered accumulation counts each pair twice —
+    // halve so values match networkx normalized=False
+    let half: f64 = if g.directed { 1.0 } else { 0.5 };
     for v in 0..n {
-        bc.set(v, bc.get(v)? * scale)?;
+        bc.set(v, bc.get(v)? * scale * half)?;
     }
     bc
 }
