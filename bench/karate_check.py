@@ -239,10 +239,11 @@ def main():
     # -- weighted CSV export/import roundtrip --
     import csv as _csv2
     import io as _io2
-    csv_out = run(["export", bgraph, "-o", "/tmp/karate_e.csv"])
+    run(["export", bgraph, "-o", "/tmp/karate_e.csv"])
     subprocess.run([BG, "import", "/tmp/karate_e.csv", "-o", "/tmp/karate_csvrt.bgraph"],
                    check=True, capture_output=True)
-    rows = list(_csv2.DictReader(_io2.StringIO(csv_out)))
+    with open("/tmp/karate_e.csv") as f:
+        rows = list(_csv2.DictReader(f))
     if len(rows) != G.number_of_edges():
         failures.append(f"csv export rows {len(rows)} != {G.number_of_edges()}")
 
