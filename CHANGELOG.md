@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0 — 2026-12-27
+
+### Visualizations
+- `visualize` command: interactive Cytoscape.js HTML viewer (cose
+  force-directed layout, degree-sized nodes, Louvain community colors,
+  dark theme) and dependency-free static SVG (pure-Blood
+  Fruchterman–Reingold layout, community colors, top-degree labels;
+  circular fallback beyond 5k vertices)
+
 ## 0.2.0 — 2026-12-26
 
 First public release. CLI-only scope (no GUI by design).

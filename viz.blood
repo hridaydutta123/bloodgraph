@@ -1,0 +1,145 @@
+namespace bloodgraph.viz
+
+// Cytoscape-style visualizations from the CLI.
+// - SVG: pure-Blood Fruchterman-Reingold layout, colored by Louvain community,
+//   node radius by degree — zero dependencies, renders anywhere.
+// - HTML: interactive Cytoscape.js viewer (cose layout) with the graph
+//   embedded as JSON.
+
+const PALETTE: str = "#1f77b4,#ff7f0e,#2ca02c,#d62728,#9467bd,#8c564b,#e377c2,#7f7f7f,#bcbd22,#17becf,#aec7e8,#ffbb78";
+
+fn palette_at(i: u64) -> str fails { std.NotFound } {
+    let idx = i % 12;
+    let parts = PALETTE.split(",");
+    parts.get(idx)?.clone()
+}
+
+fn esc(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+// 2D positions scaled to a canvas of size x size.
+fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
+    let s = size.to_f64();
+    let buf = std.bytes.Bytes.with_capacity(4096 + g.m * 40 + g.n * 90);
+    buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    buf.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 $size $size\">\n");
+    let labels = bloodgraph.algos.louvain(g)?;
+    // edges
+    buf.push_str("<g stroke=\"#9db0c4\" stroke-opacity=\"0.45\" stroke-width=\"1\">\n");
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if u < v {
+                let pu = pts.get(u)?;
+                let pv = pts.get(v)?;
+                buf.push_str("<line x1=\"${std.f64.to_u64(std.f64.round(pu.x * s))}\" y1=\"${std.f64.to_u64(std.f64.round(pu.y * s))}\" x2=\"${std.f64.to_u64(std.f64.round(pv.x * s))}\" y2=\"${std.f64.to_u64(std.f64.round(pv.y * s))}\"/>\n");
+            }
+            i += 1;
+        }
+    }
+    buf.push_str("</g>\n");
+    // nodes: radius grows with degree
+    let max_deg: u64 = 1;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let maxf = max_deg.to_f64();
+    buf.push_str("<g stroke=\"#ffffff\" stroke-width=\"1.2\">\n");
+    for v in 0..g.n {
+        let p = pts.get(v)?;
+        let df = bloodgraph.graph.degree(g, v).to_f64();
+        let r = 3.0 + (df / maxf).sqrt() * 12.0;
+        let color = palette_at(labels.get(v)?)?;
+        buf.push_str("<circle cx=\"${std.f64.to_u64(std.f64.round(p.x * s))}\" cy=\"${std.f64.to_u64(std.f64.round(p.y * s))}\" r=\"${std.f64.to_u64(std.f64.round(r))}\" fill=\"$color\"/>\n");
+    }
+    buf.push_str("</g>\n");
+    // labels for the 12 highest-degree vertices
+    buf.push_str("<g font-family=\"Helvetica,Arial,sans-serif\" font-size=\"11\" fill=\"#222222\" text-anchor=\"middle\">\n");
+    let order = Vec.filled<u64>(g.n, 0);
+    let degs = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        degs.set(v, bloodgraph.graph.degree(g, v))?;
+        order.set(v, v)?;
+    }
+    order.sort_by({ a, b =>
+        if degs[b] > degs[a] {
+            std.Ordering.Less
+        } else {
+            std.Ordering.Greater
+        }
+    });
+    let shown: u64 = 0;
+    for v in order.view_of() {
+        if shown >= 12 {
+            break;
+        }
+        let p = pts.get(v)?;
+        let r = 3.0 + (degs.get(v)?.to_f64() / maxf).sqrt() * 12.0;
+        let ly = p.y * s - r - 4.0;
+        buf.push_str("<text x=\"${std.f64.to_u64(std.f64.round(p.x * s))}\" y=\"${std.f64.to_u64(std.f64.round(ly))}\">${bloodgraph.graph.label(g, v)}</text>\n");
+        shown += 1;
+    }
+    buf.push_str("</g>\n</svg>\n");
+    buf.view_of().to_str()?
+}
+
+pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.sys.Fs } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
+    // very large graphs fall back to the circular layout (O(n^2) FR does
+    // not scale past ~5k vertices)
+    let pts = if g.n > 5000 {
+        bloodgraph.layout.layout_circle(g)?
+    } else {
+        bloodgraph.layout.layout_fr(g, iterations)?
+    };
+    let svg = svg_emit(g, pts, size)?;
+    std.sys.write_text(path, svg)?
+}
+
+pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, bloodgraph.algos.AlgoError, std.Malformed } {
+    let labels = bloodgraph.algos.louvain(g)?;
+    let max_deg: u64 = 1;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let maxf = max_deg.to_f64();
+    let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 120 + g.m * 60);
+    buf.push_str("<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>${esc(title)}</title>\n");
+    buf.push_str("<script src=\"https://cdnjs.cloudflare.com/ajax/libs/cytoscape/3.30.4/cytoscape.min.js\"></script>\n");
+    buf.push_str("<style>html,body{margin:0;height:100%;background:#0e1117;color:#e6edf3;font-family:Helvetica,Arial,sans-serif}#cy{height:100%;width:100%}#bar{position:fixed;top:10px;left:10px;background:#161b22;padding:8px 12px;border-radius:8px;font-size:13px}#bar b{color:#58a6ff}</style>\n");
+    buf.push_str("</head>\n<body>\n<div id=\"bar\"><b>${esc(title)}</b> — ${g.n} vertices, ${g.m} arcs — node size = degree, color = Louvain community</div>\n<div id=\"cy\"></div>\n<script>\nvar elements = [];\n");
+    for v in 0..g.n {
+        let df = bloodgraph.graph.degree(g, v).to_f64();
+        let size = 12.0 + (df / maxf).sqrt() * 30.0;
+        let color = palette_at(labels.get(v)?)?;
+        let name = esc(bloodgraph.graph.label(g, v));
+        buf.push_str("elements.push({ data: { id: \"${v}\", label: \"${name}\", size: ${std.f64.to_u64(std.f64.round(size))}, color: \"$color\" } });\n");
+    }
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if u < v {
+                buf.push_str("elements.push({ data: { source: \"${u}\", target: \"${v}\" } });\n");
+            }
+            i += 1;
+        }
+    }
+    buf.push_str("var cy = cytoscape({ container: document.getElementById('cy'), elements: elements,\n");
+    buf.push_str("style: [ { selector: 'node', style: { 'background-color': 'data(color)', width: 'data(size)', height: 'data(size)', label: 'data(label)', color: '#e6edf3', 'font-size': 10, 'text-valign': 'center', 'text-halign': 'right', 'text-margin-x': 6 } },\n");
+    buf.push_str("{ selector: 'edge', style: { width: 1, 'line-color': '#3d4a5c', 'curve-style': 'haystack', 'haystack-radius': 0.4 } } ],\n");
+    buf.push_str("layout: { name: 'cose', animate: true, animationDuration: 600, nodeRepulsion: 12000, idealEdgeLength: 60 } });\n");
+    buf.push_str("</script>\n</body>\n</html>\n");
+    std.sys.write_text(path, buf.view_of().to_str()?)?
+}

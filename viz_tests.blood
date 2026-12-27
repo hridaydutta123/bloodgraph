@@ -1,0 +1,43 @@
+namespace bloodgraph.viz
+
+fn sample_graph() -> bloodgraph.graph.Graph fails { bloodgraph.import.ImportError, std.NotFound } {
+    bloodgraph.generate.barabasi_albert(30, 3, 5)?
+}
+
+test "svg contains nodes, edges and valid header" {
+    provide { std.sys.MemFs } {
+        let g = sample_graph()?;
+        std.sys.Fs.create_dir("/tmp-viz")?;
+        write_svg(g, "/tmp-viz/out.svg", 800, 10)?;
+        let svg = std.sys.Fs.read_text("/tmp-viz/out.svg")?;
+        assert svg.contains("<svg");
+        assert svg.contains("</svg>");
+        assert svg.contains("<circle");
+    }
+}
+
+test "html embeds all elements" {
+    provide { std.sys.MemFs } {
+        let g = sample_graph()?;
+        std.sys.Fs.create_dir("/tmp-viz")?;
+        write_html(g, "/tmp-viz/out.html", "test graph")?;
+        let html = std.sys.Fs.read_text("/tmp-viz/out.html")?;
+        assert html.contains("cytoscape");
+        assert html.contains("</html>");
+        // one data push per node + per undirected edge
+        let nodes = html.count("data: { id: \"");
+        let edges = html.count("data: { source: \"");
+        assert nodes == g.n;
+        // undirected arcs counted once per direction in CSR; emit only u < v
+        assert edges == g.m / 2;
+    }
+}
+
+test "layout positions stay in unit square" {
+    let g = sample_graph()?;
+    let pts = bloodgraph.layout.layout_fr(g, 10)?;
+    for p in pts.view_of() {
+        assert p.x >= 0.0 && p.x <= 1.0;
+        assert p.y >= 0.0 && p.y <= 1.0;
+    }
+}

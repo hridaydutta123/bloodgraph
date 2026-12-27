@@ -75,6 +75,19 @@ reference and benchmark driver (`bench/`), never in production paths.
 Modular boundaries (`graph` / `import` / `algos` / `generate` / `out`) keep
 a future graphical front-end possible without touching the engine.
 
+## Visualizations from the CLI
+
+```sh
+bloodgraph visualize net.bgraph -o net.html        # interactive Cytoscape.js viewer
+bloodgraph visualize net.bgraph --svg -o net.svg   # static SVG, force-directed
+```
+
+Interactive HTML: Cytoscape.js cose layout, node size = degree, color = Louvain
+community, hover labels, dark theme. SVG: pure-Blood Fruchterman–Reingold
+layout with community colors and top-degree labels — zero dependencies,
+renders in any browser or tool. Large graphs (>5k vertices) automatically use
+a circular fallback layout.
+
 ## Benchmarks (quick check)
 
 Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start

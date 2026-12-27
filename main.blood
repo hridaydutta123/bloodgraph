@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.2.0";
+pub const VERSION: str = "bloodgraph 0.3.0";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -101,6 +101,8 @@ commands:
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
   benchmark                               in-engine throughput baseline
   plan <g.bgraph> --algorithm A           resource estimate
+  visualize <g.bgraph> -o out.html        interactive Cytoscape.js viewer
+  visualize <g.bgraph> --svg -o out.svg   static SVG (FR layout, community colors)
   convert <network.graphml> -o out        GraphML import
   run <experiment.toml>                   declarative pipeline
 
@@ -169,6 +171,11 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "centrality";
         } else if a == "--exact" {
             opts.model = "exact";
+        } else if a == "--svg" {
+            opts.model = "svg";
+        } else if a == "--size" {
+            opts.vertices = parse_num(next_val(args, i)?)?;
+            i += 1;
         } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
                   a == "--exact" || a == "--approximate" || a == "--deterministic" ||
                   a == "--profile" {
@@ -805,6 +812,20 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             }
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "visualize" {
+        if p.opts.out == "" {
+            fail CliErr.BadUsage;
+        }
+        let size: u64 = if p.opts.vertices > 0 { p.opts.vertices } else { 1000 };
+        if p.opts.model == "svg" {
+            bloodgraph.viz.write_svg(g, p.opts.out, size, 60)?;
+            std.sys.Stdio.eprintln("wrote SVG (FR layout, ${g.n} vertices) -> ${p.opts.out}");
+            return 0;
+        }
+        bloodgraph.viz.write_html(g, p.opts.out, p.opts.out)?;
+        std.sys.Stdio.eprintln("wrote interactive Cytoscape HTML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
         return 0;
     }
     if p.cmd == "components" {

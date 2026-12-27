@@ -1,0 +1,125 @@
+namespace bloodgraph.layout
+
+// Fruchterman-Reingold force-directed layout, pure Blood, no dependencies.
+// O(n^2) per iteration with linear cooling; good up to ~5k vertices.
+// Deterministic: seeded spiral initial placement in the unit square.
+
+pub struct Point {
+    pub x: f64,
+    pub y: f64,
+}
+
+pub fn layout_fr(g: view bloodgraph.graph.Graph, iterations: u64) -> Vec<Point> fails { std.NotFound } {
+    let n = g.n;
+    let pts = Vec.filled<Point>(n, Point { x: 0.5, y: 0.5 });
+    if n == 0 {
+        return pts;
+    }
+    // deterministic phyllotaxis (golden-angle spiral) initial placement
+    let golden: f64 = 2.399963229728653;
+    let nf = n.to_f64();
+    for v in 0..n {
+        let t = v.to_f64();
+        let r = (t + 0.5).sqrt() / nf.sqrt();
+        let ang = t * golden;
+        let c = std.f64.cos(ang);
+        let sn = std.f64.sin(ang);
+        pts.set(v, Point { x: 0.5 + r * c, y: 0.5 + r * sn })?;
+    }
+
+    let k: f64 = (1.0 / nf).sqrt(); // ideal edge length
+    let disp = Vec.filled<Point>(n, Point { x: 0.0, y: 0.0 });
+
+    let it: u64 = 0;
+    while it < iterations {
+        // linear cooling 0.1 -> 0.005
+        let tfrac = it.to_f64() / iterations.to_f64();
+        let temp: f64 = 0.1 * (1.0 - tfrac) + 0.005;
+
+        for v in 0..n {
+            disp.set(v, Point { x: 0.0, y: 0.0 })?;
+        }
+        // repulsive forces (all pairs)
+        for v in 0..n {
+            let pv = pts.get(v)?;
+            let u = v + 1;
+            while u < n {
+                let pu = pts.get(u)?;
+                let dx = pv.x - pu.x;
+                let dy = pv.y - pu.y;
+                let d2 = dx * dx + dy * dy;
+                if d2 > 1e-12 {
+                    let d = d2.sqrt();
+                    let force = k * k / d;
+                    let fx = dx / d * force;
+                    let fy = dy / d * force;
+                    let dv = disp.get(v)?;
+                    disp.set(v, Point { x: dv.x + fx, y: dv.y + fy })?;
+                    let du = disp.get(u)?;
+                    disp.set(u, Point { x: du.x - fx, y: du.y - fy })?;
+                }
+                u += 1;
+            }
+        }
+        // attractive forces along arcs (both directions cancel to one pull)
+        for u in 0..n {
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if v <= u {
+                    i += 1;
+                    continue;
+                }
+                let pu = pts.get(u)?;
+                let pv = pts.get(v)?;
+                let dx = pv.x - pu.x;
+                let dy = pv.y - pu.y;
+                let d2 = dx * dx + dy * dy;
+                if d2 > 1e-12 {
+                    let d = d2.sqrt();
+                    let force = d * d / k;
+                    let fx = dx / d * force;
+                    let fy = dy / d * force;
+                    let du = disp.get(u)?;
+                    disp.set(u, Point { x: du.x + fx, y: du.y + fy })?;
+                    let dv = disp.get(v)?;
+                    disp.set(v, Point { x: dv.x - fx, y: dv.y - fy })?;
+                }
+                i += 1;
+            }
+        }
+        // apply displacement, clamped to temperature and unit square
+        for v in 0..n {
+            let p = pts.get(v)?;
+            let d = disp.get(v)?;
+            let dl = (d.x * d.x + d.y * d.y).sqrt();
+            let (dx, dy) = if dl > temp {
+                (d.x / dl * temp, d.y / dl * temp)
+            } else {
+                (d.x, d.y)
+            };
+            let nx = (p.x + dx).clamp(0.02, 0.98);
+            let ny = (p.y + dy).clamp(0.02, 0.98);
+            pts.set(v, Point { x: nx, y: ny })?;
+        }
+        it += 1;
+    }
+    pts
+}
+
+// Deterministic circular layout fallback for very large graphs.
+pub fn layout_circle(g: view bloodgraph.graph.Graph) -> Vec<Point> fails { std.NotFound } {
+    let n = g.n;
+    let pts = Vec.filled<Point>(n, Point { x: 0.5, y: 0.5 });
+    let golden: f64 = 2.399963229728653;
+    let nf = n.to_f64();
+    for v in 0..n {
+        let t = v.to_f64();
+        let r = (t + 0.5).sqrt() / nf.sqrt();
+        let ang = t * golden;
+        pts.set(v, Point { x: 0.5 + r * std.f64.cos(ang), y: 0.5 + r * std.f64.sin(ang) })?;
+    }
+    pts
+}
