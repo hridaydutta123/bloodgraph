@@ -74,20 +74,49 @@ reference and benchmark driver (`bench/`), never in production paths.
 Modular boundaries (`graph` / `import` / `algos` / `generate` / `out`) keep
 a future graphical front-end possible without touching the engine.
 
-## Correctness & benchmarks
+## Benchmarks (quick check)
+
+Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start
+(~3 ms process launch included for BloodGraph). AMD EPYC 4 vCPU, 7.8 GiB.
+
+| Workload | BloodGraph | NetworkX 3.7 | igraph 1.0.0 |
+|---|---:|---:|---:|
+| import csv | **0.040 s** | 0.280 s | 0.056 s |
+| pagerank | **<0.005 s** | 0.204 s | 0.024 s |
+| triangles | **0.012 s** | 0.276 s | <0.005 s |
+| k-core | **<0.005 s** | 0.248 s | <0.005 s |
+| components | **<0.005 s** | 0.024 s | <0.001 s |
+| batch: 6 algos, one load | **0.043 s** | 3.717 s | — |
+
+**Memory (peak RSS, same fixture):** BloodGraph **5.7 MiB** — NetworkX
+168.6 MiB (30×) — igraph 74.1 MiB (13×).
+
+**Scale — 1M vertices / 10M arcs, single thread:**
+
+| Workload | Wall | Peak RSS |
+|---|---:|---:|
+| generate | 3.12 s | 101 MiB |
+| load + pagerank | 1.13 s | 93 MiB |
+| load + k-core | 0.82 s | 94 MiB |
+| load + triangles | 3.61 s | 94 MiB |
+| load + components | 0.32 s | 94 MiB |
+
+**Footprint:** 867 KB static binary (zero dependencies) • 48.0 MB `.bgraph`
+for 1M nodes/10M arcs (zero overhead over raw CSR).
+
+Reproduce: `python3 bench/compare_networkx.py` (head-to-head) and
+`python3 bench/full_compare.py` (all aspects). Full history:
+`bench/RESULTS.md` + `bench/FULL_RESULTS.md`. No performance claim without
+a recorded run.
+
+## Correctness & validation
 
 - `scripts/bt.sh blood test` — 51 hand-verified unit tests.
   (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
 - `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
   families (needs `networkx`, `scipy`).
-- `bench/RESULTS.md` — recorded head-to-head results vs NetworkX and
-  python-igraph; `bench/BASELINE.md` — performance history and hotspots.
-  No performance claim is made without a recorded run.
-
-At BA 20k nodes / 400k arcs (best of 3, cold start): import 0.040 s,
-PageRank <5 ms, triangles 20 ms, k-core <5 ms — against NetworkX 3.7
-(0.22–0.28 s per workload) and python-igraph 1.0.0 (competitive; see
-RESULTS.md for the full table).
+- `python3 bench/karate_check.py` — canonical Karate Club acceptance test,
+  every command validated against NetworkX AND igraph.
 
 ## Status
 
