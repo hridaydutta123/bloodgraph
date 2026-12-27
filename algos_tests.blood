@@ -531,3 +531,13 @@ test "spectral radius on path and triangle" {
     let d = r2 - two;
     assert d < eps && d > 0.0 - eps;
 }
+
+test "local efficiency debug values" {
+    let g = path_graph();
+    let le = local_efficiency(g)?;
+    for v in 0..g.n {
+        dbg(v);
+        dbg(le.get(v)?);
+    }
+    assert le.get(0)? >= 0.0;
+}

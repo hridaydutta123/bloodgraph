@@ -1,3 +1,15 @@
+## 0.12.0 — 2026-12-27
+
+### Commands
+- `efficiency`: global and local network efficiency (Bertschinger et al.)
+  — global validated vs NetworkX exactly; local (mean of induced-subgraph
+  efficiencies) matches nx.local_efficiency to 1e-6 on Karate
+
+### Fixed
+- local_efficiency: complete rewrite after the first implementation's
+  inner-loop accumulation and src-range bugs produced inflated values;
+  the acceptance harness caught the inflation before release
+
 ## Roadmap (deferred)
 
 - Weighted constraint: implemented twice, pulled twice — numeric mismatch

@@ -2147,3 +2147,119 @@ pub fn spectral_radius(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFou
     }
     lam_cell.get(0)?
 }
+
+// ---- Global/local efficiency (unweighted) ----
+// global = mean over all ordered pairs of 1/d; = mean of harmonic / (n-1)
+// local(v) = harmonic-like efficiency of the induced subgraph on N(v)
+pub fn global_efficiency(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    let n = g.n;
+    if n <= 1 {
+        return 0.0;
+    }
+    let total: f64 = 0.0;
+    let pairs: f64 = 0.0;
+    for v in 0..n {
+        let d = bfs_dist(g, v)?;
+        let i: u64 = 0;
+        while i < n {
+            let di = d.get(i)?;
+            if di != INF && di > 0 {
+                total += 1.0 / di.to_f64();
+                pairs += 1.0;
+            }
+            i += 1;
+        }
+    }
+    if pairs == 0.0 {
+        0.0
+    } else {
+        total / pairs
+    }
+}
+
+// Local efficiency: for each v, global efficiency of the induced subgraph
+// on N(v) \ {v} (Bertschinger et al. definition: mean of 1/d within N(v)).
+pub fn local_efficiency(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    let out = Vec.filled<f64>(n, 0.0);
+    let in_subset = Vec.filled<bool>(n, false);
+    for v in 0..n {
+        let vs = g.offsets.get(v)?;
+        let ve = g.offsets.get(v + 1)?;
+        if ve == vs {
+            continue;
+        }
+        // members: the neighbors of v, renumbered 0..nn-1
+        let members = Vec.new<u64>();
+        let i = vs;
+        while i < ve {
+            members.push(g.targets.get(i)?.to_u64());
+            i += 1;
+        }
+        let nn = members.len();
+        if nn < 2 {
+            continue;
+        }
+        for m in members.view_of() {
+            in_subset.set(m, true)?;
+        }
+        // BFS from each member within the induced subgraph; accumulate
+        // 1/d over ordered pairs via a Vec cell (cross-loop f64 locals
+        // don't stick reliably on the 0.0.23 compiler)
+        let acc = Vec.filled<f64>(1, 0.0);
+        let src: u64 = 0;
+        while src < nn {
+            let s = members.get(src)?;
+            let d = Vec.filled<u64>(n, INF);
+            d.set(s, 0)?;
+            let queue = Vec.with_capacity<u64>(nn);
+            queue.push(s);
+            let head: u64 = 0;
+            while head < queue.len() {
+                let u = queue.get(head)?;
+                head += 1;
+                let us = g.offsets.get(u)?;
+                let ue = g.offsets.get(u + 1)?;
+                let k = us;
+                while k < ue {
+                    let w = g.targets.get(k)?.to_u64();
+                    if in_subset.get(w)? && d.get(w)? == INF {
+                        d.set(w, d.get(u)? + 1)?;
+                        queue.push(w);
+                    }
+                    k += 1;
+                }
+            }
+            let t: u64 = 0;
+            while t < nn {
+                let member = members.get(t)?;
+                if member != s && d.get(member)? != INF && d.get(member)? > 0 {
+                    acc.set(0, acc.get(0)? + 1.0 / d.get(member)?.to_f64())?;
+                }
+                t += 1;
+            }
+            src += 1;
+        }
+        for m in members.view_of() {
+            in_subset.set(m, false)?;
+        }
+        // nx divides by ALL ordered neighbor pairs (unreachable = 0)
+        out.set(v, acc.get(0)? / (nn.to_f64() * (nn.to_f64() - 1.0)))?;
+    }
+    out
+}
+pub fn mean_of_vec(vals: Vec<f64>) -> f64 {
+    let n = vals.len();
+    if n == 0 {
+        return 0.0;
+    }
+    let sum: f64 = 0.0;
+    let sum = sum;
+    for v in vals.view_of() {
+        sum += v;
+    }
+    sum / n.to_f64()
+}
