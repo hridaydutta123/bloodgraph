@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.3.0";
+pub const VERSION: str = "bloodgraph 0.4.0";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -103,6 +103,8 @@ commands:
   plan <g.bgraph> --algorithm A           resource estimate
   visualize <g.bgraph> -o out.html        interactive Cytoscape.js viewer
   visualize <g.bgraph> --svg -o out.svg   static SVG (FR layout, community colors)
+  katz <g.bgraph> [--top N]               Katz centrality (alpha auto-tuned)
+  export <g.bgraph> -o out.json           node-link JSON (networkx-compatible)
   convert <network.graphml> -o out        GraphML import
   run <experiment.toml>                   declarative pipeline
 
@@ -826,6 +828,56 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         }
         bloodgraph.viz.write_html(g, p.opts.out, p.opts.out)?;
         std.sys.Stdio.eprintln("wrote interactive Cytoscape HTML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
+        return 0;
+    }
+    if p.cmd == "katz" {
+        let scores = bloodgraph.algos.katz(g)?;
+        return cmd_scored(p, g, scores, "katz")?;
+    }
+    if p.cmd == "export" {
+        if p.opts.out == "" {
+            fail CliErr.BadUsage;
+        }
+        // node-link JSON (networkx node_link_data compatible)
+        let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 80 + g.m * 60);
+        buf.push_str("{\"directed\": ");
+        buf.push_str(if g.directed { "true" } else { "false" });
+        buf.push_str(", \"multigraph\": false, \"graph\": {}, \"nodes\": [");
+        for v in 0..g.n {
+            if v > 0 {
+                buf.push_str(", ");
+            }
+            let name = bloodgraph.graph.label(g, v).replace("\"", "\\\"");
+            buf.push_str("{\"id\": \"$name\"}");
+        }
+        buf.push_str("], \"edges\": [");
+        let first: bool = true;
+        for u in 0..g.n {
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if u <= v {
+                    if !first {
+                        buf.push_str(", ");
+                    }
+                    first = false;
+                    let su = bloodgraph.graph.label(g, u).replace("\"", "\\\"");
+                    let sv = bloodgraph.graph.label(g, v).replace("\"", "\\\"");
+                    buf.push_str("{\"source\": \"$su\", \"target\": \"$sv\"");
+                    if i < g.weights.len() {
+                        let w = g.weights.get(i) ?? 1.0;
+                        buf.push_str(", \"weight\": $w");
+                    }
+                    buf.push_str("}");
+                }
+                i += 1;
+            }
+        }
+        buf.push_str("]}");
+        std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+        std.sys.Stdio.eprintln("exported node-link JSON (${g.n} nodes, ${g.m} arcs) -> ${p.opts.out}");
         return 0;
     }
     if p.cmd == "components" {

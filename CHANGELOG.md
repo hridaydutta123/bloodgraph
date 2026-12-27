@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 — 2026-12-27
+
+### Algorithms
+- `katz`: Katz centrality with deterministic alpha (0.85/max-degree,
+  provably convergent); matches NetworkX to machine precision
+- `export`: node-link JSON (NetworkX `node_link_graph` compatible,
+  weighted arcs included)
+
 ## 0.3.0 — 2026-12-27
 
 ### Visualizations

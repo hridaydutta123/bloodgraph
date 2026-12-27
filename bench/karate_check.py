@@ -126,6 +126,16 @@ def main():
     if worst_bt > 1e-6:
         failures.append(f"exact betweenness worst rel err {worst_bt}")
 
+    # -- katz vs networkx (same deterministic alpha) --
+    bg_kz = {int(r["vertex"]): float(r["katz"])
+             for r in json.loads(run(["katz", bgraph, "--format", "json", "--top", "34"]))}
+    alpha_k = 0.85 / max(dict(G.degree).values())
+    nx_kz = nx.katz_centrality_numpy(G, alpha=alpha_k, normalized=False)
+    mx_kz = max(nx_kz.values())
+    worst_kz = max(abs(bg_kz[v] - nx_kz[v] / mx_kz) for v in G.nodes)
+    if worst_kz > 1e-9:
+        failures.append(f"katz worst abs err {worst_kz}")
+
     # -- communities: Louvain quality vs nx --
     comm_rows = json.loads(run(["communities", bgraph, "--algorithm", "louvain", "--format", "json"]))
     parts = {}

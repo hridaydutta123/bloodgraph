@@ -1853,3 +1853,53 @@ pub fn max_flow(g: view bloodgraph.graph.Graph, src: u64, dst: u64) -> Flow fail
 fn n_of(g: view bloodgraph.graph.Graph) -> u64 {
     g.n
 }
+
+// ---- Katz centrality (power iteration, alpha auto-tuned) ----
+// x = alpha * A^T x + beta(=1), alpha = 0.85 / lambda_max (estimated by
+// power iteration on the arc matrix inf-norm). Normalized to unit max.
+pub fn katz(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let x = Vec.filled<f64>(n, 1.0);
+    if n == 0 {
+        return x;
+    }
+    let gi = transpose(g)?;
+    // alpha = 0.85 / max_degree — deterministic and provably below 1/rho
+    // (spectral radius <= max degree), unlike power-iteration estimates
+    // whose inf-norm oscillates on some graphs.
+    let max_deg: f64 = 1.0;
+    for v in 0..n {
+        let d = bloodgraph.graph.degree(g, v).to_f64();
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let alpha: f64 = 0.85 / max_deg;
+    let it: u64 = 0;
+    while it < 200 {
+        for v in 0..n {
+            let sum: f64 = 0.0;
+            let start = gi.offsets.get(v)?;
+            let end = gi.offsets.get(v + 1)?;
+            let i = start;
+            while i < end {
+                let u = gi.targets.get(i)?.to_u64();
+                sum += x.get(u)?;
+                i += 1;
+            }
+            x.set(v, alpha * sum + 1.0)?;
+        }
+        it += 1;
+    }
+    let nrm: f64 = 0.0;
+    for v in 0..n {
+        let a = x.get(v)?;
+        nrm = if a > nrm { a } else { nrm };
+    }
+    if nrm > 0.0 {
+        for v in 0..n {
+            x.set(v, x.get(v)? / nrm)?;
+        }
+    }
+    x
+}

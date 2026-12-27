@@ -500,3 +500,20 @@ test "betweenness exact on path" {
     assert feq(bc.get(0)?, 0.0);
     assert feq(bc.get(3)?, 0.0);
 }
+
+test "katz on star favors center" {
+    let g = bloodgraph.graph.Graph {
+        n: 5,
+        m: 8,
+        directed: false,
+        offsets: [0, 4, 5, 6, 7, 8],
+        targets: [1, 2, 3, 4, 0, 0, 0, 0],
+        names: [],
+        weights: [],
+    };
+    let k = katz(g)?;
+    assert k.get(0)? > k.get(1)?;
+    assert k.get(0)? > k.get(4)?;
+    // leaves are symmetric
+    assert feq(k.get(1)?, k.get(2)?);
+}
