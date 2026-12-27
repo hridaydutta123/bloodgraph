@@ -260,6 +260,26 @@ def main():
     if worst_wpr > 1e-5:
         failures.append(f"weighted pagerank worst abs err {worst_wpr}")
 
+    # -- per-vertex triangles vs networkx --
+    bg_tv = {int(r["vertex"]): int(r["triangles"])
+             for r in json.loads(run(["triangles", bgraph, "--vertex", "--format", "json", "--top", "34"]))}
+    nx_tv = nx.triangles(G)
+    for v in G.nodes:
+        if bg_tv[v] != nx_tv[v]:
+            failures.append(f"triangles_vertex[{v}]: {bg_tv[v]} != {nx_tv[v]}")
+            break
+
+    # -- degree --in on a directed fixture --
+    subprocess.run([BG, "import", FIXTURE, "-o", "/tmp/kd.bgraph", "--directed"],
+                   check=True, capture_output=True)
+    bg_ind = {int(r["vertex"]): int(r["in_degree"])
+              for r in json.loads(run(["degree", "/tmp/kd.bgraph", "--in", "--format", "json", "--top", "34"]))}
+    D2 = G.to_directed()
+    for v in G.nodes:
+        if bg_ind[v] != D2.in_degree[v]:
+            failures.append(f"in_degree[{v}]: {bg_ind[v]} != {D2.in_degree[v]}")
+            break
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:

@@ -2046,3 +2046,63 @@ pub fn pagerank_weighted(g: view bloodgraph.graph.Graph, damping: f64, tol: f64,
     }
     r
 }
+
+// ---- Per-vertex triangle counts (undirected) ----
+// triangles_v = |{(u,w) in N(v) x N(v): u-w arc}| / 2
+pub fn triangles_vertex(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let out = Vec.filled<u64>(g.n, 0);
+    let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    for v in 0..g.n {
+        let vs = g.offsets.get(v)?;
+        let ve = g.offsets.get(v + 1)?;
+        let i = vs;
+        while i < ve {
+            mark.set(g.targets.get(i)?.to_u64(), v)?;
+            i += 1;
+        }
+        let count: u64 = 0;
+        let count = count;
+        let i = vs;
+        while i < ve {
+            let u = g.targets.get(i)?.to_u64();
+            if u == v {
+                i += 1;
+                continue;
+            }
+            let us = g.offsets.get(u)?;
+            let ue = g.offsets.get(u + 1)?;
+            let j = us;
+            while j < ue {
+                let w = g.targets.get(j)?.to_u64();
+                if w != v && mark.get(w)? == v {
+                    count += 1;
+                }
+                j += 1;
+            }
+            i += 1;
+        }
+        // each triangle through v counted twice (once per closed wedge)
+        out.set(v, count / 2)?;
+    }
+    out
+}
+
+// ---- Directed degree tables ----
+// in-degree via a single O(m) arc scan (CSR stores only out-arcs).
+pub fn in_degrees(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let deg = Vec.filled<u64>(g.n, 0);
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            deg.set(v, deg.get(v)? + 1)?;
+            i += 1;
+        }
+    }
+    deg
+}

@@ -179,6 +179,10 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "svg";
         } else if a == "--weighted" {
             opts.model = "weighted";
+        } else if a == "--in" {
+            opts.model = "in";
+        } else if a == "--vertex" || a == "--per-vertex" {
+            opts.model = "vertex";
         } else if a == "--size" {
             opts.vertices = parse_num(next_val(args, i)?)?;
             i += 1;
@@ -537,6 +541,21 @@ fn cmd_degree(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.S
     0
 }
 
+fn cmd_degree_in(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
+    let degs = bloodgraph.algos.in_degrees(g)?;
+    let k = if p.opts.has_top { p.opts.top } else { g.n };
+    let pick = top_u64(degs, k)?;
+    let cols = Vec.new<str>();
+    cols.push("vertex");
+    cols.push("in_degree");
+    let rows = Vec.new<Vec<str>>();
+    for v in pick.view_of() {
+        rows.push(label_row(g, v, "${degs.get(v)?}"));
+    }
+    bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    0
+}
+
 fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move col: str) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
     let k = if p.opts.has_top { p.opts.top } else { g.n };
     let pick = top_f64(scores, k)?;
@@ -621,6 +640,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_stats(p, g)?;
     }
     if p.cmd == "degree" {
+        if p.opts.model == "in" {
+            return cmd_degree_in(p, g)?;
+        }
         return cmd_degree(p, g)?;
     }
     if p.cmd == "pagerank" {
@@ -935,6 +957,20 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "triangles" {
+        if p.opts.model == "vertex" {
+            let counts = bloodgraph.algos.triangles_vertex(g)?;
+            let cols = Vec.new<str>();
+            cols.push("vertex");
+            cols.push("triangles");
+            let k = if p.opts.has_top { p.opts.top } else { g.n };
+            let pick = top_u64(counts, k)?;
+            let rows = Vec.new<Vec<str>>();
+            for v in pick.view_of() {
+                rows.push(label_row(g, v, "${counts.get(v)?}"));
+            }
+            bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+            return 0;
+        }
         let t = bloodgraph.algos.triangles_sorted(g)?;
         let list = Vec.new<str>();
         list.push("triangles");
