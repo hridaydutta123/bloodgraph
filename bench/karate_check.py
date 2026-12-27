@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 import networkx as nx
+import numpy as np
 import igraph as ig
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -283,6 +284,13 @@ def main():
         if bg_ind[v] != D3.in_degree[v]:
             failures.append(f"in_degree[{v}]: {bg_ind[v]} != {D3.in_degree[v]}")
             break
+
+    # -- spectral radius vs numpy --
+    A_np = nx.to_numpy_array(G)
+    lam_nx = max(abs(np.linalg.eigvals(A_np)))
+    bg_lam = float(kv(["spectral-radius", bgraph])["spectral_radius"])
+    if abs(bg_lam - lam_nx) > 1e-3:
+        failures.append(f"spectral radius: {bg_lam} != {lam_nx}")
 
     if failures:
         print("KARATE CHECK FAILURES:")

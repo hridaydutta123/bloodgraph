@@ -2106,3 +2106,44 @@ pub fn in_degrees(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFou
     }
     deg
 }
+
+pub fn spectral_radius(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    let n = g.n;
+    if n == 0 {
+        return 0.0;
+    }
+    // power iteration: y_{k+1} = A y_k / ||A y_k||_inf
+    let y = Vec.filled<f64>(n, 1.0);
+    let sums = Vec.filled<f64>(n, 0.0);
+    let lam_cell = Vec.filled<f64>(1, 0.0);
+    let it: u64 = 0;
+    while it < 200 {
+        let nrm: f64 = 0.0;
+        let nrm = nrm;
+        for v in 0..n {
+            let sum: f64 = 0.0;
+            let start = g.offsets.get(v)?;
+            let end = g.offsets.get(v + 1)?;
+            let i = start;
+            while i < end {
+                let u = g.targets.get(i)?.to_u64();
+                sum += y.get(u)?;
+                i += 1;
+            }
+            sums.set(v, sum)?;
+            let an = if sum < 0.0 { 0.0 - sum } else { sum };
+            if an > nrm {
+                nrm = an;
+            }
+        }
+        if nrm == 0.0 {
+            return 0.0;
+        }
+        lam_cell.set(0, nrm)?;
+        for v in 0..n {
+            y.set(v, sums.get(v)? / nrm)?;
+        }
+        it += 1;
+    }
+    lam_cell.get(0)?
+}

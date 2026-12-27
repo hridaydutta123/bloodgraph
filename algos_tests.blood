@@ -515,3 +515,19 @@ test "katz on star favors center" {
     // leaves are symmetric
     assert feq(k.get(1)?, k.get(2)?);
 }
+
+test "spectral radius on path and triangle" {
+    // path 0-1-2-3: rho = 2*cos(pi/5) = 1.618...
+    let g = path_graph();
+    let r = spectral_radius(g)?;
+    let lo: f64 = 1.6;
+    let hi: f64 = 1.62;
+    assert r > lo && r < hi;
+    // triangle: rho = 2
+    let g2 = triangle_graph();
+    let r2 = spectral_radius(g2)?;
+    let two: f64 = 2.0;
+    let eps: f64 = 0.001;
+    let d = r2 - two;
+    assert d < eps && d > 0.0 - eps;
+}

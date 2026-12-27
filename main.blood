@@ -106,6 +106,7 @@ commands:
   visualize <g.bgraph> --svg -o out.svg   static SVG (FR layout, community colors)
   katz <g.bgraph> [--top N]               Katz centrality (alpha auto-tuned)
   constraint <g.bgraph> [--top N]         Burt's constraint (structural holes)
+  spectral-radius <g.bgraph>              largest eigenvalue (power iteration)
   export <g.bgraph> -o out.json           node-link JSON (networkx-compatible)
   convert <network.graphml> -o out        GraphML import
   run <experiment.toml>                   declarative pipeline
@@ -987,6 +988,14 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let list = Vec.new<str>();
         list.push("clustering");
         list.push(show_f(c));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "spectral-radius" {
+        let lam = bloodgraph.algos.spectral_radius(g)?;
+        let list = Vec.new<str>();
+        list.push("spectral_radius");
+        list.push(show_f(lam));
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }
