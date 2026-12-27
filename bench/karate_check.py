@@ -269,15 +269,19 @@ def main():
             failures.append(f"triangles_vertex[{v}]: {bg_tv[v]} != {nx_tv[v]}")
             break
 
-    # -- degree --in on a directed fixture --
+    # -- degree --in on a directed fixture (one arc per csv line, file order) --
     subprocess.run([BG, "import", FIXTURE, "-o", "/tmp/kd.bgraph", "--directed"],
                    check=True, capture_output=True)
     bg_ind = {int(r["vertex"]): int(r["in_degree"])
               for r in json.loads(run(["degree", "/tmp/kd.bgraph", "--in", "--format", "json", "--top", "34"]))}
-    D2 = G.to_directed()
+    D3 = nx.DiGraph()
+    with open(FIXTURE) as f:
+        for ln in f:
+            a, b = ln.strip().split(",")
+            D3.add_edge(int(a), int(b))
     for v in G.nodes:
-        if bg_ind[v] != D2.in_degree[v]:
-            failures.append(f"in_degree[{v}]: {bg_ind[v]} != {D2.in_degree[v]}")
+        if bg_ind[v] != D3.in_degree[v]:
+            failures.append(f"in_degree[{v}]: {bg_ind[v]} != {D3.in_degree[v]}")
             break
 
     if failures:

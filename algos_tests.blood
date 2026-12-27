@@ -237,8 +237,6 @@ test "scc on directed cycle pairs" {
         weights: [],
     };
     let c = scc(g)?;
-    dbg(c.count);
-    dbg(c.largest);
     assert c.count == 2;
     assert c.largest == 2;
     assert c.labels.get(0)? == c.labels.get(1)?;
