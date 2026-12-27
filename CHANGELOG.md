@@ -1,3 +1,17 @@
+## Roadmap (deferred)
+
+- Weighted constraint: implemented twice, pulled twice — numeric mismatch
+  vs NetworkX persisted after two rewrites. Unweighted `constraint` is
+  validated to machine precision and unaffected. Revisit when the
+  compiler's numeric edge cases are clearer.
+- Greedy Newman modularity: implemented twice, pulled twice — the pinned
+  Blood 0.0.23 compiler's cross-loop Vec-read visibility makes merge
+  bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
+  community detection.
+- Parallel exact betweenness: prototype produced incorrect results under
+  par_map/closure quirks — sequential `--exact` is the validated path.
+- Out-of-core (external-memory) execution and spectral methods.
+
 # Changelog
 
 ## 0.4.1 — 2026-12-27
