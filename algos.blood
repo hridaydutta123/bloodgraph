@@ -1074,7 +1074,7 @@ pub fn triangles_sorted(g: view bloodgraph.graph.Graph) -> u64 fails { std.NotFo
         fail AlgoError.NeedsUndirected;
     }
     let g = sort_adjacency(g)?;
-    triangles_range(g, 0, g.n)?
+    triangles_range(g, 0, g.n)
 }
 
 // ---- Transpose CSR (in-arcs) ----
