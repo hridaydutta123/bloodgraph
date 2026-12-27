@@ -1066,6 +1066,17 @@ pub fn triangles_par(g: view bloodgraph.graph.Graph) -> u64 needs { std.tasks.Ta
     total / 3
 }
 
+// Sequential triangles via sorted-adjacency intersection. Same result as
+// triangles() but typically faster on hub-heavy graphs: each oriented edge
+// costs one merge scan instead of a full hub adjacency walk.
+pub fn triangles_sorted(g: view bloodgraph.graph.Graph) -> u64 fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let g = sort_adjacency(g)?;
+    triangles_range(g, 0, g.n)?
+}
+
 // ---- Transpose CSR (in-arcs) ----
 pub fn transpose(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph fails { std.NotFound } {
     let deg = Vec.filled<u64>(g.n + 1, 0);
