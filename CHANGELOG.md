@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.1 — 2026-12-27
+
+### Interop
+- `import` now reads NetworkX-compatible node-link JSON directly
+  (`bg import net.json -o net.bgraph`); export/import roundtrip and
+  distances validated in the Karate acceptance test. Bug found by that
+  test and fixed: imported arcs defaulted to weight 0, zeroing Dijkstra.
+
 ## Roadmap (deferred)
 - Parallel exact betweenness: prototype produced incorrect partitions under
   the pinned compiler's par_map/closure quirks — sequential `--exact`

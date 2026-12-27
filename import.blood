@@ -446,3 +446,68 @@ pub fn has_weight_column(path: str) -> bool needs { std.sys.Fs } fails { std.sys
     }
     false
 }
+
+// ---- Node-link JSON ingestion (networkx node_link_data compatible) ----
+
+@derive(std.Json)
+pub struct NlNode {
+    pub id: str,
+}
+
+@derive(std.Json)
+pub struct NlEdge {
+    pub source: str,
+    pub target: str,
+}
+
+@derive(std.Json)
+pub struct NodeLink {
+    pub directed: bool,
+    pub multigraph: bool,
+    pub nodes: Vec<NlNode>,
+    pub edges: Vec<NlEdge>,
+}
+
+pub fn is_nodelink(path: str) -> bool {
+    path.ends_with(".json")
+}
+
+pub fn from_nodelink_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.json.Bad, std.io.TooLong } {
+    let text = std.sys.Fs.read_text(path)?;
+    let doc = std.json.decode<NodeLink>(text)?;
+    let directed = if directed_opt { true } else { doc.directed };
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+    for node in doc.nodes.view_of() {
+        intern(mut ids, mut names, mut deg, node.id.clone())?;
+    }
+    for e in doc.edges.view_of() {
+        let a = intern(mut ids, mut names, mut deg, e.source.clone())?;
+        let b = intern(mut ids, mut names, mut deg, e.target.clone())?;
+        deg.set(a, deg.get(a)? + 1)?;
+        if !directed && a != b {
+            deg.set(b, deg.get(b)? + 1)?;
+        }
+    }
+    let g = weight_graph(names, deg, directed)?;
+    // node-link edges carry no weight field here: default unweighted 1.0
+    for wi in 0..g.weights.len() {
+        g.weights.set(wi, 1.0)?;
+    }
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    for e in doc.edges.view_of() {
+        let a = ids.get(e.source)?;
+        let b = ids.get(e.target)?;
+        g.targets.set(cursor.get(a)?, b.to_u32())?;
+        cursor.set(a, cursor.get(a)? + 1)?;
+        if !directed && a != b {
+            g.targets.set(cursor.get(b)?, a.to_u32())?;
+            cursor.set(b, cursor.get(b)? + 1)?;
+        }
+    }
+    g
+}

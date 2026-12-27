@@ -217,6 +217,17 @@ def main():
     if worst > 1e-9:
         failures.append(f"degree centrality worst rel err {worst}")
 
+    # -- node-link JSON export/import roundtrip --
+    run(["export", bgraph, "-o", "/tmp/karate_nl.json"])
+    subprocess.run([BG, "import", "/tmp/karate_nl.json", "-o", "/tmp/karate_rt.bgraph"],
+                   check=True, capture_output=True)
+    rt = kv(["stats", "/tmp/karate_rt.bgraph"])
+    if int(rt["vertices"]) != 34 or int(rt["edges"]) != 78:
+        failures.append(f"nodelink roundtrip: {rt['vertices']}v/{rt['edges']}e != 34v/78e")
+    rt_d = kv(["dijkstra", "/tmp/karate_rt.bgraph", "--from", "0", "--to", "33"])
+    if int(rt_d["distance"]) != nx.shortest_path_length(G, 0, 33):
+        failures.append("nodelink roundtrip distances differ")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:

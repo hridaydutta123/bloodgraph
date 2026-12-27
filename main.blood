@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.4.0";
+pub const VERSION: str = "bloodgraph 0.4.1";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -356,11 +356,18 @@ fn metric_cols() -> Vec<str> {
 
 // ---------- commands ----------
 
-fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
     if p.input == "" || p.opts.out == "" {
         fail CliErr.BadUsage;
     }
     let t = std.time.Timer.start();
+    if bloodgraph.import.is_nodelink(p.input) {
+        let g = bloodgraph.import.from_nodelink_file(p.input, p.opts.directed)?;
+        let t2 = t.elapsed_ms();
+        bloodgraph.graph.save(g, p.opts.out)?;
+        std.sys.Stdio.eprintln("imported node-link JSON: n=${g.n} m=${g.m} in ${t2} ms -> ${p.opts.out}");
+        return 0;
+    }
     let weighted = if p.opts.model == "weights" {
         true
     } else if p.input == "-" {
@@ -540,7 +547,7 @@ fn cmd_scored(p: Parsed, g: view bloodgraph.graph.Graph, scores: Vec<f64>, move 
     0
 }
 
-fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
+fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err, std.json.Bad } {
     if p.cmd == "run" {
         return cmd_run(p)?;
     }
@@ -1183,7 +1190,7 @@ fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Std
 }
 
 // Declarative pipeline: graph, format, threads, algorithms list.
-fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err } {
+fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err, std.json.Bad } {
     if p.input == "" {
         fail CliErr.BadUsage;
     }
@@ -1296,6 +1303,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
         },
         std.Overflow { .. } => {
             std.sys.Stdio.eprintln("bloodgraph: numeric value out of range");
+            1
+        },
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("bloodgraph: malformed node-link JSON");
             1
         },
         std.NotFound { .. } => {
