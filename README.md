@@ -1,11 +1,10 @@
 # BloodGraph
 
 **BloodGraph** turns a laptop into a network-science workhorse. One 867 KB
-static binary — no runtime, no dependencies — that ingests million-edge
+static binary, no runtime, no dependencies that ingests million-edge
 networks in seconds and runs 40+ validated algorithms (centrality, communities,
 flows, link prediction) in milliseconds, using megabytes instead of gigabytes.
-Written in [Blood](https://blood-lang.org); cross-checked against NetworkX and
-igraph on every commit.
+Written in [Blood](https://blood-lang.org).
 
 ## Install
 
