@@ -6,90 +6,6 @@ namespace bloodgraph.viz
 // - HTML: fully self-contained interactive viewer (Blood-computed FR
 //   layout, embedded SVG, vanilla-JS wheel zoom / drag pan, works offline).
 
-const PALETTE: str = "#1f77b4,#ff7f0e,#2ca02c,#d62728,#9467bd,#8c564b,#e377c2,#7f7f7f,#bcbd22,#17becf,#aec7e8,#ffbb78";
-
-fn palette_at(i: u64) -> str fails { std.NotFound } {
-    let idx = i % 12;
-    let parts = PALETTE.split(",");
-    parts.get(idx)?.clone()
-}
-
-fn esc(s: str) -> str {
-    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-}
-
-// 2D positions scaled to a canvas of size x size.
-fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
-    let s = size.to_f64();
-    let buf = std.bytes.Bytes.with_capacity(4096 + g.m * 40 + g.n * 90);
-    buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
-    buf.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 $size $size\">\n");
-    let labels = bloodgraph.algos.louvain(g)?;
-    // edges
-    buf.push_str("<g stroke=\"#9db0c4\" stroke-opacity=\"0.45\" stroke-width=\"1\">\n");
-    for u in 0..g.n {
-        let start = g.offsets.get(u)?;
-        let end = g.offsets.get(u + 1)?;
-        let i = start;
-        while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            if u < v {
-                let pu = pts.get(u)?;
-                let pv = pts.get(v)?;
-                buf.push_str("<line x1=\"${std.f64.to_u64(std.f64.round(pu.x * s))}\" y1=\"${std.f64.to_u64(std.f64.round(pu.y * s))}\" x2=\"${std.f64.to_u64(std.f64.round(pv.x * s))}\" y2=\"${std.f64.to_u64(std.f64.round(pv.y * s))}\"/>\n");
-            }
-            i += 1;
-        }
-    }
-    buf.push_str("</g>\n");
-    // nodes: radius grows with degree
-    let max_deg: u64 = 1;
-    for v in 0..g.n {
-        let d = bloodgraph.graph.degree(g, v);
-        if d > max_deg {
-            max_deg = d;
-        }
-    }
-    let maxf = max_deg.to_f64();
-    buf.push_str("<g stroke=\"#ffffff\" stroke-width=\"1.2\">\n");
-    for v in 0..g.n {
-        let p = pts.get(v)?;
-        let df = bloodgraph.graph.degree(g, v).to_f64();
-        let r = 3.0 + (df / maxf).sqrt() * 12.0;
-        let color = palette_at(labels.get(v)?)?;
-        buf.push_str("<circle cx=\"${std.f64.to_u64(std.f64.round(p.x * s))}\" cy=\"${std.f64.to_u64(std.f64.round(p.y * s))}\" r=\"${std.f64.to_u64(std.f64.round(r))}\" fill=\"$color\"/>\n");
-    }
-    buf.push_str("</g>\n");
-    // labels for the 12 highest-degree vertices
-    buf.push_str("<g font-family=\"Helvetica,Arial,sans-serif\" font-size=\"11\" fill=\"#222222\" text-anchor=\"middle\">\n");
-    let order = Vec.filled<u64>(g.n, 0);
-    let degs = Vec.filled<u64>(g.n, 0);
-    for v in 0..g.n {
-        degs.set(v, bloodgraph.graph.degree(g, v))?;
-        order.set(v, v)?;
-    }
-    order.sort_by({ a, b =>
-        if degs[b] > degs[a] {
-            std.Ordering.Less
-        } else {
-            std.Ordering.Greater
-        }
-    });
-    let shown: u64 = 0;
-    for v in order.view_of() {
-        if shown >= 12 {
-            break;
-        }
-        let p = pts.get(v)?;
-        let r = 3.0 + (degs.get(v)?.to_f64() / maxf).sqrt() * 12.0;
-        let ly = p.y * s - r - 4.0;
-        buf.push_str("<text x=\"${std.f64.to_u64(std.f64.round(p.x * s))}\" y=\"${std.f64.to_u64(std.f64.round(ly))}\">${bloodgraph.graph.label(g, v)}</text>\n");
-        shown += 1;
-    }
-    buf.push_str("</g>\n</svg>\n");
-    buf.view_of().to_str()?
-}
-
 pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.sys.Fs } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
     // very large graphs fall back to the circular layout (O(n^2) FR does
     // not scale past ~5k vertices)
@@ -124,4 +40,119 @@ pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs {
     buf.push_str("document.addEventListener('wheel',function(e){e.preventDefault();var f=e.deltaY<0?1.15:0.87;var r=pan.getBoundingClientRect();var cx=e.clientX-r.left,cy=e.clientY-r.top;tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;scale*=f;apply();},{passive:false});\n");
     buf.push_str("document.addEventListener('mousedown',function(e){drag={x:e.clientX-tx,y:e.clientY-ty};});\ndocument.addEventListener('mousemove',function(e){if(drag){tx=e.clientX-drag.x;ty=e.clientY-drag.y;apply();}});\ndocument.addEventListener('mouseup',function(){drag=null;});\napply();\n</script>\n</body>\n</html>\n");
     std.sys.write_text(path, buf.view_of().to_str()?)?
+}
+
+// Okabe-Ito colorblind-safe palette — the publication standard
+const PALETTE: str = "#E69F00,#56B4E9,#009F73,#F0E442,#0072B2,#D55E00,#CC79A7,#3B3B3B,#8DA0CB,#FC8D62,#66C2A5,#FFD92F";
+
+fn palette_at(i: u64) -> str fails { std.NotFound } {
+    let idx = i % 12;
+    let parts = PALETTE.split(",");
+    parts.get(idx)?.clone()
+}
+
+fn esc(s: str) -> str {
+    s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+}
+
+fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
+    let s = size.to_f64();
+    let labels = bloodgraph.algos.louvain(g)?;
+    // distinct community count (labels are compacted 0..k by louvain);
+    // Vec cell — plain locals mutated across loops don't stick on 0.0.23
+    let ncom_cell = Vec.filled<u64>(1, 0);
+    for l in labels.view_of() {
+        if l + 1 > ncom_cell.get(0)? {
+            ncom_cell.set(0, l + 1)?;
+        }
+    }
+    let ncom = ncom_cell.get(0)?;
+    let legend_h = ncom * 18 + 12;
+    let max_deg: u64 = 1;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let maxf = max_deg.to_f64();
+
+    let buf = std.bytes.Bytes.with_capacity(4096 + g.m * 80 + g.n * 150);
+    buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    buf.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$size\" height=\"$size\" viewBox=\"0 0 $size $size\">\n");
+    buf.push_str("<rect width=\"$size\" height=\"$size\" fill=\"#ffffff\"/>\n");
+    buf.push_str("<g fill=\"none\" stroke=\"#a6adb8\" stroke-opacity=\"0.30\" stroke-width=\"0.8\">\n");
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if u < v {
+                let pu = pts.get(u)?;
+                let pv = pts.get(v)?;
+                let mx = (pu.x + pv.x) / 2.0 + (pv.y - pu.y) * 0.08;
+                let my = (pu.y + pv.y) / 2.0 - (pv.x - pu.x) * 0.08;
+                let x1 = std.f64.to_u64(std.f64.round(pu.x * s));
+                let y1 = std.f64.to_u64(std.f64.round(pu.y * s));
+                let x2 = std.f64.to_u64(std.f64.round(pv.x * s));
+                let y2 = std.f64.to_u64(std.f64.round(pv.y * s));
+                let cx = std.f64.to_u64(std.f64.round(mx * s));
+                let cy = std.f64.to_u64(std.f64.round(my * s));
+                buf.push_str("<path d=\"M${x1} ${y1} Q${cx} ${cy} ${x2} ${y2}\"/>\n");
+            }
+            i += 1;
+        }
+    }
+    buf.push_str("</g>\n");
+    buf.push_str("<g stroke-width=\"1.6\">\n");
+    for v in 0..g.n {
+        let p = pts.get(v)?;
+        let df = bloodgraph.graph.degree(g, v).to_f64();
+        let r = 3.0 + (df / maxf).sqrt() * 13.0;
+        let color = palette_at(labels.get(v)?)?;
+        let cx = std.f64.to_u64(std.f64.round(p.x * s));
+        let cy = std.f64.to_u64(std.f64.round(p.y * s));
+        let rr = std.f64.to_u64(std.f64.round(r));
+        buf.push_str("<circle cx=\"${cx}\" cy=\"${cy}\" r=\"${rr}\" fill=\"$color\" fill-opacity=\"0.92\"/>\n");
+    }
+    buf.push_str("</g>\n");
+    buf.push_str("<g font-family=\"Helvetica,Arial,sans-serif\" font-size=\"13\" fill=\"#1a1a1a\" text-anchor=\"middle\" font-weight=\"500\">\n");
+    let order = Vec.filled<u64>(g.n, 0);
+    let degs = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        degs.set(v, bloodgraph.graph.degree(g, v))?;
+        order.set(v, v)?;
+    }
+    order.sort_by({ a, b =>
+        if degs[b] > degs[a] {
+            std.Ordering.Less
+        } else {
+            std.Ordering.Greater
+        }
+    });
+    let shown: u64 = 0;
+    for v in order.view_of() {
+        if shown >= 12 {
+            break;
+        }
+        let p = pts.get(v)?;
+        let r = 3.0 + (degs.get(v)?.to_f64() / maxf).sqrt() * 13.0;
+        let ly = std.f64.to_u64(std.f64.round(p.y * s - r - 5.0));
+        let lx = std.f64.to_u64(std.f64.round(p.x * s));
+        buf.push_str("<text x=\"${lx}\" y=\"${ly}\">${bloodgraph.graph.label(g, v)}</text>\n");
+        shown += 1;
+    }
+    buf.push_str("</g>\n");
+    buf.push_str("<g font-family=\"Helvetica,Arial,sans-serif\" font-size=\"12\">\n");
+    buf.push_str("<rect x=\"${size - 150}\" y=\"16\" width=\"134\" height=\"${legend_h}\" rx=\"6\" fill=\"#ffffff\" fill-opacity=\"0.85\" stroke=\"#d0d0d0\"/>\n");
+    for c in 0..ncom {
+        let color = palette_at(c)?;
+        let y = 30 + c * 18;
+        let ytxt = y + 4;
+        buf.push_str("<rect x=\"${size - 142}\" y=\"${y}\" width=\"11\" height=\"11\" rx=\"2\" fill=\"$color\"/>\n");
+        buf.push_str("<text x=\"${size - 126}\" y=\"${ytxt}\" fill=\"#333333\">community $c</text>\n");
+    }
+    buf.push_str("</g>\n</svg>\n");
+    buf.view_of().to_str()?
 }
