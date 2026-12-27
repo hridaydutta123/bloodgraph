@@ -1905,3 +1905,59 @@ pub fn katz(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
 }
 
 
+
+// ---- Burt's constraint (structural holes; unweighted) ----
+// constraint(v) = sum over neighbors u of (p_vu + sum_{w in N(v) ∩ N(u)} p_vw * p_wu)^2
+// where p_xy = 1/deg(x). Low constraint = spans structural holes.
+pub fn constraint(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let out = Vec.filled<f64>(g.n, 0.0);
+    let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    for v in 0..g.n {
+        let dv = bloodgraph.graph.degree(g, v).to_f64();
+        if dv == 0.0 {
+            continue;
+        }
+        let pv = 1.0 / dv;
+        let vs = g.offsets.get(v)?;
+        let ve = g.offsets.get(v + 1)?;
+        let i = vs;
+        while i < ve {
+            mark.set(g.targets.get(i)?.to_u64(), v)?;
+            i += 1;
+        }
+        let constraint_v: f64 = 0.0;
+        let constraint_v = constraint_v;
+        let i = vs;
+        while i < ve {
+            let u = g.targets.get(i)?.to_u64();
+            if u == v {
+                i += 1;
+                continue;
+            }
+            let du = bloodgraph.graph.degree(g, u).to_f64();
+            let pu = 1.0 / du;
+            // indirect: w in N(v) that is also in N(u)
+            let us = g.offsets.get(u)?;
+            let ue = g.offsets.get(u + 1)?;
+            let indirect: f64 = 0.0;
+            let indirect = indirect;
+            let j = us;
+            while j < ue {
+                let w = g.targets.get(j)?.to_u64();
+                if w != v && mark.get(w)? == v {
+                    let pw = 1.0 / bloodgraph.graph.degree(g, w).to_f64();
+                    indirect += pv * pw;
+                }
+                j += 1;
+            }
+            let term = pv + indirect;
+            constraint_v += term * term;
+            i += 1;
+        }
+        out.set(v, constraint_v)?;
+    }
+    out
+}

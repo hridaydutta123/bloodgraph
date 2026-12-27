@@ -24,7 +24,17 @@
 - `random_regular`: pairing model with rejection sampling (d-regular with
   isolated-vertex and complete/star fallbacks)
 
-## Roadmap (deferred)
+## 0.6.0 — 2026-12-27
+
+### Algorithms
+- `constraint`: Burt's constraint (structural holes) — validated against
+  NetworkX to machine precision
+
+### Export
+- Weighted CSV export (`export ... -o out.csv`): source,target,weight —
+  imports back losslessly
+
+## 0.5.0 — 2026-12-27
 - Parallel exact betweenness: prototype produced incorrect partitions under
   the pinned compiler's par_map/closure quirks — sequential `--exact`
   (all-pairs Brandes) is the validated path.

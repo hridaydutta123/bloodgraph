@@ -228,6 +228,24 @@ def main():
     if int(rt_d["distance"]) != nx.shortest_path_length(G, 0, 33):
         failures.append("nodelink roundtrip distances differ")
 
+    # -- Burt's constraint vs networkx --
+    out = run(["constraint", bgraph, "--format", "json", "--top", "34"])
+    bg_cst = {int(r["vertex"]): float(r["constraint"]) for r in json.loads(out)}
+    nx_cst = nx.constraint(G)
+    worst_cst = max(abs(bg_cst[v] - nx_cst[v]) for v in G.nodes)
+    if worst_cst > 1e-9:
+        failures.append(f"constraint worst abs err {worst_cst}")
+
+    # -- weighted CSV export/import roundtrip --
+    import csv as _csv2
+    import io as _io2
+    csv_out = run(["export", bgraph, "-o", "/tmp/karate_e.csv"])
+    subprocess.run([BG, "import", "/tmp/karate_e.csv", "-o", "/tmp/karate_csvrt.bgraph"],
+                   check=True, capture_output=True)
+    rows = list(_csv2.DictReader(_io2.StringIO(csv_out)))
+    if len(rows) != G.number_of_edges():
+        failures.append(f"csv export rows {len(rows)} != {G.number_of_edges()}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:
