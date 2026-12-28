@@ -48,6 +48,15 @@
 - `has-cycle`: directed cycle detection (Kahn's algorithm)
 - `reachability`: forward reachability counts per vertex (directed)
 
+## 0.18.0 — 2026-12-28
+
+### Commands
+- `density`: standalone density (matches nx.density)
+- `modularity-score`: Louvain Q + community count
+- `clustering --weighted-clustering`: weighted clustering coefficient
+- `has-cycle`: directed cycle detection
+- `reachability`: forward reachability counts
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

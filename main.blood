@@ -186,6 +186,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "in";
         } else if a == "--vertex" || a == "--per-vertex" {
             opts.model = "vertex";
+        } else if a == "--weighted-clustering" {
+            opts.model = "weighted";
         } else if a == "--size" {
             opts.vertices = parse_num(next_val(args, i)?)?;
             i += 1;
@@ -982,6 +984,10 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "clustering" {
+        if p.opts.model == "weighted" {
+            let scores = bloodgraph.algos.weighted_clustering(g)?;
+            return cmd_scored(p, g, scores, "weighted_clustering")?;
+        }
         if p.opts.model == "local" {
             let scores = bloodgraph.algos.clustering_local(g)?;
             return cmd_scored(p, g, scores, "clustering")?;
@@ -1055,6 +1061,56 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             rows.push(label_row(g, v, "${counts.get(v)?}"));
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "density" {
+        let edges = if g.directed { g.m } else { g.m / 2 };
+        let pairs = if g.n > 1 { (g.n * (g.n - 1)) / 2 } else { 1 };
+        let dens = edges.to_f64() / pairs.to_f64();
+        let list = Vec.new<str>();
+        list.push("density");
+        list.push(show_f(dens));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "modularity-score" {
+        let labels = bloodgraph.algos.louvain(g)?;
+        let in_c = Vec.filled<f64>(g.n, 0.0);
+        let deg_c = Vec.filled<f64>(g.n, 0.0);
+        for u in 0..g.n {
+            let cu = labels[u];
+            deg_c[cu] += bloodgraph.graph.degree(g, u).to_f64();
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if labels[v] == cu {
+                    in_c[cu] += 1.0;
+                }
+                i += 1;
+            }
+        }
+        let m2 = g.m.to_f64();
+        let q: f64 = 0.0;
+        for c in 0..g.n {
+            if deg_c[c] > 0.0 {
+                q += in_c[c] / m2 - (deg_c[c] / m2) * (deg_c[c] / m2);
+            }
+        }
+        let ncomm_cell = Vec.filled<u64>(1, 0);
+        for u in 0..g.n {
+            let cu = labels[u];
+            if cu + 1 > ncomm_cell.get(0)? {
+                ncomm_cell.set(0, cu + 1)?;
+            }
+        }
+        let list = Vec.new<str>();
+        list.push("modularity_q");
+        list.push(show_f(q));
+        list.push("num_communities");
+        list.push("${ncomm_cell.get(0)?}");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }
     if p.cmd == "spectral-radius" {
