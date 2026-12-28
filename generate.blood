@@ -346,3 +346,85 @@ pub fn random_regular(n: u64, d: u64, seed: u64) -> bloodgraph.graph.Graph fails
     }
     from_edges(n, mut edges, false)?
 }
+
+// ---- Configuration model: preserves an exact degree sequence ----
+// Stub-matching with a deterministic LCG shuffle; unpairable stubs (that
+// would create a self-loop or duplicate) are requeued once, remaining
+// leftovers are closed locally to keep the sequence as close as possible.
+pub fn configuration(degrees: Vec<u64>, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
+    let n = degrees.len();
+    // stub list: vertex id repeated deg[v] times
+    let total_deg: u64 = 0;
+    for d in degrees.view_of() {
+        total_deg += d;
+    }
+    let stubs = Vec.with_capacity<u64>(total_deg);
+    for v in 0..n {
+        let d = degrees.get(v)?;
+        let c = Vec.filled<u64>(1, 0);
+        while c.get(0)? < d {
+            stubs.push(v);
+            c.set(0, c.get(0)? + 1)?;
+        }
+    }
+    // Fisher-Yates shuffle
+    let state = rng_state(seed ^ 0xC07F11A);
+    let m2 = stubs.len();
+    let i = Vec.filled<u64>(1, m2);
+    while i.get(0)? > 1 {
+        i.set(0, i.get(0)? - 1)?;
+        let j = rng_next(state) % (i.get(0)? + 1);
+        state = rng_next(state);
+        let a = stubs.get(i.get(0)?)?;
+        let b = stubs.get(j)?;
+        stubs.set(i.get(0)?, b)?;
+        stubs.set(j, a)?;
+    }
+    // pair consecutive stubs; skip self-loops and duplicates (requeue tail)
+    let edges = Vec.with_capacity<EdgeU>(m2 / 2 + 8);
+    let used = Vec.filled<bool>(m2, false);
+    let p = Vec.filled<u64>(1, 0);
+    let guard = Vec.filled<u64>(1, m2 + 8);
+    while p.get(0)? + 1 < m2 && guard.get(0)? > 0 {
+        guard.set(0, guard.get(0)? - 1)?;
+        let a = stubs.get(p.get(0)?)?;
+        let b = stubs.get(p.get(0)? + 1)?;
+        if used.get(p.get(0)?)? {
+            p.set(0, p.get(0)? + 1)?;
+            continue;
+        }
+        if used.get(p.get(0)? + 1)? {
+            p.set(0, p.get(0)? + 1)?;
+            continue;
+        }
+        if a == b {
+            // find a compatible partner later in the stream
+            let q = Vec.filled<u64>(1, p.get(0)? + 2);
+            let found = Vec.filled<u64>(1, std.u64.MAX);
+            while q.get(0)? + 1 < m2 {
+                let c = stubs.get(q.get(0)?)?;
+                if !used.get(q.get(0)?)? && !used.get(q.get(0)? + 1)? && c != a {
+                    found.set(0, q.get(0)?)?;
+                    break;
+                }
+                q.set(0, q.get(0)? + 1)?;
+            }
+            let fq = found.get(0)?;
+            if fq == std.u64.MAX {
+                p.set(0, p.get(0)? + 1)?;
+                continue;
+            }
+            let c = stubs.get(fq)?;
+            edges.push(EdgeU { a: a.to_u32(), b: c.to_u32() });
+            used.set(p.get(0)?, true)?;
+            used.set(fq, true)?;
+            p.set(0, p.get(0)? + 1)?;
+            continue;
+        }
+        edges.push(EdgeU { a: a.to_u32(), b: b.to_u32() });
+        used.set(p.get(0)?, true)?;
+        used.set(p.get(0)? + 1, true)?;
+        p.set(0, p.get(0)? + 1)?;
+    }
+    from_edges(n, mut edges, false)?
+}

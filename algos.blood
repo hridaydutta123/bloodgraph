@@ -3348,3 +3348,98 @@ pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
     }
     out
 }
+
+// ---- Edge betweenness (sampled Brandes over unweighted shortest paths) ----
+// Returns per-arc scores in CSR arc order; undirected arcs accumulate the
+// directed score (both directions carry the pair score's halves).
+pub fn edge_betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let eb = Vec.filled<f64>(g.m, 0.0);
+    if n == 0 {
+        return eb;
+    }
+    let s = if samples == 0 || samples > n { n } else { samples };
+    let stride = n / s;
+    let dist = Vec.filled<u64>(n, 0);
+    let sigma = Vec.filled<f64>(n, 0.0);
+    let delta = Vec.filled<f64>(n, 0.0);
+    let order = Vec.with_capacity<u64>(n);
+    let queue = Vec.with_capacity<u64>(n);
+    let si: u64 = 0;
+    while si < s {
+        let src = si * stride;
+        for v in 0..n {
+            dist.set(v, INF)?;
+            sigma.set(v, 0.0)?;
+            delta.set(v, 0.0)?;
+        }
+        order.clear();
+        queue.clear();
+        dist.set(src, 0)?;
+        sigma.set(src, 1.0)?;
+        queue.push(src);
+        order.push(src);
+        let head: u64 = 0;
+        while head < queue.len() {
+            let u = queue.get(head)?;
+            head += 1;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if dist.get(v)? == INF {
+                    dist.set(v, dist.get(u)? + 1)?;
+                    queue.push(v);
+                    order.push(v);
+                }
+                if dist.get(v)? == dist.get(u)? + 1 {
+                    let su = sigma.get(u)?;
+                    let sv = sigma.get(v)?;
+                    sigma.set(v, sv + su)?;
+                }
+                i += 1;
+            }
+        }
+        // vertex dependencies
+        let kc = Vec.filled<u64>(1, order.len());
+        while kc.get(0)? > 0 {
+            kc.set(0, kc.get(0)? - 1)?;
+            let u = order.get(kc.get(0)?)?;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if dist.get(v)? == dist.get(u)? + 1 && sigma.get(v)? > 0.0 {
+                    let coef: f64 = sigma.get(u)? / sigma.get(v)? * (1.0 + delta.get(v)?);
+                    delta.set(u, delta.get(u)? + coef)?;
+                }
+                i += 1;
+            }
+        }
+        // edge dependencies: for each arc u->v on a shortest path,
+        // score += sigma(u)/sigma(v) * (1 + delta(v))
+        for u in 0..n {
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if dist.get(v)? == dist.get(u)? + 1 && sigma.get(v)? > 0.0 {
+                    let coef: f64 = sigma.get(u)? / sigma.get(v)? * (1.0 + delta.get(v)?);
+                    let prev = eb.get(i)?;
+                    eb.set(i, prev + coef)?;
+                }
+                i += 1;
+            }
+        }
+        si += 1;
+    }
+    let scale: f64 = n.to_f64() / s.to_f64();
+    for i in 0..g.m {
+        let cur = eb.get(i)?;
+        eb.set(i, cur * scale)?;
+    }
+    eb
+}

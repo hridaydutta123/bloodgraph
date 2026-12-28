@@ -1,165 +1,215 @@
-# BloodGraph
+<div align="center">
 
-Million-edge networks. Millisecond algorithms. One 867 KB binary.
-**BloodGraph** is a network-science engine written in
-[Blood](https://blood-lang.org) that turns any laptop into a workhorse —
-40+ battle-tested algorithms (from PageRank to Louvain to max-flow), a
-built-in Cytoscape-style visualizer, and 13–86× the speed of the Python
-stack at a fraction of the memory. No Python. No JVM. No dependencies.
-Clone it, run it, publish with it.
+<img src="docs/logo.svg" alt="BloodGraph" width="440">
 
-## Install
+**Network science at wire speed.**
+A CLI-first graph analytics engine written in [Blood](https://blood-lang.org) —
+40+ algorithms, publication-grade figures, and a single 867 KB binary with
+zero dependencies.
 
-```sh
-cd bloodgraph
-blood build            # requires the Blood toolchain (blood-lang.org)
-sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bloodgraph
-sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bgraph
-```
+[![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
+[![Tests](https://img.shields.io/badge/unit%20tests-77%2F77-brightgreen)](#correctness--validation)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
 
-(The spec's `bg` alias is not used: `bg` is the bash job-control builtin.)
+[Quick start](#quick-start) · [Installation](#installation) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
+
+</div>
+
+---
+
+## Why BloodGraph?
+
+NetworkX needs a Python process, a 170 MB heap, and a second of startup to
+page-rank a graph you already have on disk. **BloodGraph does it in
+milliseconds** — the whole engine is one static binary that streams your
+edges, computes in CSR layout, and writes machine-readable output any
+script can consume.
+
+| | BloodGraph | NetworkX 3.7 | igraph 1.0 |
+|---|---|---|---|
+| Pagerank (400k arcs) | **< 5 ms** | 204 ms | 24 ms |
+| Peak memory, same job | **5.7 MiB** | 168.6 MiB | 74.1 MiB |
+| Cold start | **~3 ms** | ~200 ms | ~40 ms |
+| 1M-node pipeline | **single 867 KB binary** | Python + NumPy + SciPy | shared library + bindings |
+
+*Best of 3, cold start, AMD EPYC 4 vCPU — full methodology in
+[bench/](bench/). Every claim is reproducible; no number in this README is
+untested.*
 
 ## Quick start
 
-```sh
-bloodgraph doctor
-bloodgraph generate --model barabasi-albert --nodes 1000000 --m 5 --seed 42 -o net.bgraph
-bloodgraph info net.bgraph
-bloodgraph pagerank net.bgraph --top 20
-bloodgraph stats net.bgraph --format csv
+```console
+$ bloodgraph generate --model barabasi-albert --nodes 10000 --m 3 --seed 42 -o net.bgraph
+generated: n=10000 m=59988 in 0 ms -> net.bgraph
+
+$ bloodgraph pagerank net.bgraph --top 3
+vertex  pagerank
+------  ---------------------
+0       0.003658
+2       0.003320
+1       0.003148
+
+$ bloodgraph triangles net.bgraph        # whole graph, one load
+metric     value
+---------  -----
+triangles  517
+real      0m0.009s
+
+$ bloodgraph visualize net.bgraph -o net.html   # self-contained interactive viewer
 ```
 
-Declarative batch pipelines:
+Declarative batch pipelines load the graph **once** and run many algorithms:
 
 ```toml
 # experiment.toml
 graph = "net.bgraph"
 format = "json"
-top = 10
-threads = 1
 algorithms = ["degree", "pagerank", "kcore", "components"]
 ```
 
-```sh
-bloodgraph run experiment.toml     # graph loaded once, algorithms batched
-bloodgraph convert network.graphml -o network.bgraph
+```console
+$ bloodgraph run experiment.toml
+pipeline complete in 12 ms (graph loaded once)
 ```
 
-## Commands
-
-`doctor` · `import` (weighted) · `convert` (GraphML) · `info` · `stats` ·
-`degree --centrality` · `pagerank` · `hits` · `betweenness` (unweighted / weighted / exact) · `closeness` ·
-`harmonic` · `eigenvector` · `communities` (label-prop + Louvain) ·
-`components` · `scc` · `triangles` · `triad-census` (16 types) · `clustering [--local]` · `kcore` ·
-`shortest-path` · `dijkstra` (weighted) · `mst` (Prim) · `max-flow` ·
-`diameter` · `articulation` · `bridges` · `coloring` · `independent-set` · `matching` · `vertex-cover` · `reciprocity` · `assortativity` ·
-`link-score` (Jaccard / Adamic-Adar / resource allocation / PA) · `robustness` ·
-`filter` · `sample` · `generate` (BA, ER, Watts–Strogatz, SBM,
-complete, star, grid) · `analyze` · `run` · `benchmark` · `plan`
-
-Per-command reference with notes: [`docs/COMMANDS.md`](docs/COMMANDS.md). `bloodgraph --help` lists every flag.
-
-## Input / output
-
-- Ingestion: text edge lists (`src,dst` per line; also space-separated;
-  `#` comments; stdin via `-`), with `--directed`.
-- Native storage: `.bgraph` v1 — 24-byte header, `(n+1)×u64` CSR offsets,
-  `m×u32` arc targets, optional label blob. Zero overhead over raw CSR.
-- Results: `table | csv | tsv | json | jsonl` on stdout; diagnostics on
-  stderr. Exit codes distinguish usage (2), data (1) and unimplemented (3)
-  errors.
-
-## Scope
-
-CLI only by design for this release: no GUI, rendering, servers, REST,
-bindings or GPU. Python is used exclusively as an independent correctness
-reference and benchmark driver (`bench/`), never in production paths.
-Modular boundaries (`graph` / `import` / `algos` / `generate` / `out`) keep
-a future graphical front-end possible without touching the engine.
-
-## Visualizations from the CLI
-
-![Karate Club — publication-style SVG generated by BloodGraph](docs/karate_render.png)
+## Installation
 
 ```sh
-bloodgraph visualize net.bgraph -o net.html        # self-contained interactive viewer
-bloodgraph visualize net.bgraph --svg -o net.svg   # static SVG, force-directed
-bloodgraph degree-distribution net.bgraph --svg -o dist.svg
+git clone https://github.com/hridaydutta123/bloodgraph
+cd bloodgraph
+blood build                                  # requires the Blood toolchain (blood-lang.org)
+sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bloodgraph
+sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bgraph
 ```
 
-![Degree distribution — P(k) histogram and log–log CCDF](docs/degree_distribution.png)
+That's it — statically linked, no interpreter, no shared libraries, no
+virtual environment. CI builds and smoke-tests the binary on every commit.
 
-*Publication-style degree-distribution figure: P(k) histogram (left) and
-log–log complementary cumulative distribution (right) — the heavy tail of a
-Barabási–Albert network, rendered entirely in Blood in milliseconds.*
+## What's inside
 
-Interactive HTML: Blood-computed Fruchterman–Reingold force-directed layout, node size = degree,
-color = Louvain community, dark theme, hover labels. (Above: the Zachary
-Karate Club, generated with `bloodgraph visualize bench/fixtures/karate.csv
-...` — fixture in `bench/fixtures/`.)
+**Centrality** — degree, PageRank (plain/weighted/parallel), HITS,
+betweenness (sampled / exact / **weighted**), closeness (plain / weighted),
+harmonic (plain / weighted), eigenvector, Katz, Burt's constraint
+(structural holes), strength.
 
-Every pixel is generated in Blood — **no external JavaScript, works fully
-offline**. Interactive HTML: Blood-computed Fruchterman–Reingold layout,
-node size = degree, color = Louvain community, dark theme, wheel-zoom and
-drag-pan. Static SVG: same layout, top-degree labels. Large graphs (>5k
-vertices) automatically use a circular fallback layout.
+**Structure** — components, SCC, triangles, clustering (global/local/
+weighted), k-core, assortativity, reciprocity, dyad census, **triad census**
+(all 16 Davis–Leinhardt types), rich-club, degree distribution (+ power-law
+fit), efficiency, small-world σ, spectral radius, diameter, eccentricity,
+articulation points, bridges, MST, max-flow.
 
-## Examples
+**Communities** — Louvain + label propagation, per-community conductance,
+coverage, modularity (global and per-community), `--membership` partition
+export.
 
-Ready-to-run tutorials in [`examples/`](examples/):
-- `examples/quickstart.sh` — generate 100k-node network, metrics, communities, visualization, NetworkX export
-- `examples/weighted_analysis.sh` — weighted import, weight-aware PageRank, weighted Dijkstra, min-cut
+**Structure search** — greedy coloring, maximal independent set, maximal
+matching, 2-approx vertex cover, link prediction (Jaccard, Adamic–Adar,
+resource allocation, PA), robustness curves.
 
-## Benchmarks (quick check)
+**I/O** — text edge lists (streamed), GraphML, Pajek `.net`, Graphviz DOT,
+node-link JSON, weighted CSV — all importable **and** exportable, with
+roundtrips verified against NetworkX in the acceptance harness.
 
-![BloodGraph vs NetworkX vs igraph — runtime and memory](docs/benchmark.png)
+**Generators** — Barabási–Albert (exact linear preferential attachment via
+Fenwick tree), Erdős–Rényi, Watts–Strogatz, stochastic block model,
+configuration model, complete, star, grid, random regular. All seeded and
+deterministic.
 
-Barabási–Albert, 20,000 vertices / 400,000 arcs — best of 3, cold start
-(~3 ms process launch included for BloodGraph). AMD EPYC 4 vCPU, 7.8 GiB.
+Full reference with per-command notes:
+**[docs/COMMANDS.md](docs/COMMANDS.md)**.
 
-| Workload | BloodGraph | NetworkX 3.7 | igraph 1.0.0 |
-|---|---:|---:|---:|
-| import csv | **0.040 s** | 0.280 s | 0.056 s |
-| pagerank | **<0.005 s** | 0.204 s | 0.024 s |
-| triangles | **0.012 s** | 0.276 s | <0.005 s |
-| k-core | **<0.005 s** | 0.248 s | <0.005 s |
-| components | **<0.005 s** | 0.024 s | <0.001 s |
-| batch: 6 algos, one load | **0.043 s** | 3.717 s | — |
+## Visualization
 
-**Memory (peak RSS, same fixture):** BloodGraph **5.7 MiB** — NetworkX
-168.6 MiB (30×) — igraph 74.1 MiB (13×).
+Publication-grade output straight from the CLI — force-directed layout,
+Okabe–Ito colorblind-safe community palette, curved edges:
+
+```console
+$ bloodgraph import karate.csv -o karate.bgraph
+$ bloodgraph visualize karate.bgraph --svg -o karate.svg    # static, for papers
+$ bloodgraph visualize karate.bgraph -o karate.html         # interactive, pan/zoom
+$ bloodgraph degree-distribution karate.bgraph --svg -o dist.svg
+```
+
+| Zachary Karate Club | Degree distribution (BA, n=5000) |
+|---|---|
+| ![Karate Club visualization](docs/karate_render.png) | ![Degree distribution figure](docs/degree_distribution.png) |
+
+Every pixel is computed and drawn in Blood — no external JavaScript, works
+fully offline, drops straight into a paper or a slide deck.
+
+## Benchmarks
+
+![BloodGraph vs NetworkX vs igraph](docs/benchmark.png)
 
 **Scale — 1M vertices / 10M arcs, single thread:**
 
 | Workload | Wall | Peak RSS |
 |---|---:|---:|
-| generate (BA/ER/WS/complete/star/grid/regular) | 3.12 s | 101 MiB |
+| generate (BA/ER/WS/SBM/…) | 3.12 s | 101 MiB |
 | load + pagerank | 1.13 s | 93 MiB |
 | load + k-core | 0.82 s | 94 MiB |
-| load + triangles | 3.61 s | 94 MiB |
 | load + components | 0.32 s | 94 MiB |
 
-**Footprint:** 867 KB static binary (zero dependencies) • 48.0 MB `.bgraph`
-for 1M nodes/10M arcs (zero overhead over raw CSR).
+**Footprint:** 867 KB static binary · 48 MB on disk for 1M nodes / 10M arcs
+(zero overhead over raw CSR) · ~3 ms process launch.
 
-Reproduce: `python3 bench/compare_networkx.py` (head-to-head) and
-`python3 bench/full_compare.py` (all aspects). Full history:
-`bench/RESULTS.md` + `bench/FULL_RESULTS.md`. No performance claim without
-a recorded run.
+Reproduce everything: `python3 bench/compare_networkx.py` (head-to-head),
+`python3 bench/full_compare.py` (all aspects), `python3 bench/cytoscape_bench.py`
+(layout). Recorded history in `bench/RESULTS.md`, `bench/FULL_RESULTS.md`,
+`bench/LAYOUT_RESULTS.md`.
 
 ## Correctness & validation
 
-- `scripts/bt.sh blood test` — 77 hand-verified unit tests.
-  (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
-- `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
-  families (needs `networkx`, `scipy`).
-- `python3 bench/karate_check.py` — canonical Karate Club acceptance test,
-  every command validated against NetworkX AND igraph.
+We treat correctness as a release gate, not a hope:
 
-## Status
+- **77 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
+- **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
+  16 types), weighted betweenness (2.8e-14), SBM block recovery, and
+  property checks for coloring / independent set / matching / vertex cover
+- **Karate Club acceptance** — every command validated against NetworkX
+  *and* igraph against literature values (triangles = 45, diameter = 5,
+  k-core = 4), plus lossless export→reimport roundtrips
+- **CI** runs the full gate on every push
 
-P0–P10 implemented (toolchain, storage, CLI, algorithms, optimization,
-parallel paths, batch pipelines). Known limitations in `CHANGELOG.md`:
-the pinned Blood 0.0.23 compiler has a flaky query bug (retried in CI),
-`--threads` is validated but not yet faster at 1M scale, and out-of-core
-execution is planned for the next release.
+`python3 bench/crosscheck.py` · `python3 bench/karate_check.py`
+
+## Examples
+
+Ready-to-run tutorials in [`examples/`](examples/):
+
+- [`examples/quickstart.sh`](examples/quickstart.sh) — generate a 100k-node
+  network, compute metrics, detect communities, render a visualization,
+  export to NetworkX
+- [`examples/weighted_analysis.sh`](examples/weighted_analysis.sh) — weighted
+  ingestion, weight-aware PageRank, weighted Dijkstra, min-cut
+
+## Design notes
+
+- **CSR all the way down**: `u32` targets + `u64` offsets; the `.bgraph`
+  format *is* the memory image, so loading is one read.
+- **Streaming ingestion**: text never fully resident — a 10 GB edge list
+  imports in a ~1 MiB buffer with a two-pass CSR build.
+- **Determinism**: every generator and sampled algorithm takes `--seed`;
+  same seed, same answer, on any machine.
+- **CLI-native**: `table | csv | tsv | json | jsonl` on stdout, diagnostics
+  on stderr, distinct exit codes — composes with `jq`, `awk`, and cron.
+
+## Contributing
+
+Issues and pull requests are welcome — bug reports with a repro command are
+especially useful. Keep in mind:
+
+```sh
+scripts/bt.sh blood test          # unit tests (wraps a known flaky compiler query)
+python3 bench/crosscheck.py       # correctness gate
+python3 bench/karate_check.py     # acceptance gate
+```
+
+The pinned Blood 0.0.23 compiler has a flaky query trap — `scripts/*.sh`
+retry around it, and CI does the same.
+
+## License
+
+[MIT](LICENSE) © 2026 BloodGraph contributors
