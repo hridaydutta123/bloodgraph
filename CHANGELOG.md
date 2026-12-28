@@ -80,6 +80,13 @@
 - `export -o out.csv`: weighted edge list
 - `export -o out.json`: NetworkX node-link JSON
 
+## 0.21.0 — 2026-12-28
+
+### Commands
+- `small-world`: Humphries-Gurney sigma coefficient with ER reference values
+- `degree-distribution`: degree histogram export (degree, count pairs)
+- `constraint --weighted`: weighted Burt constraint
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

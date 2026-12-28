@@ -1140,6 +1140,39 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
     }
+    if p.cmd == "small-world" {
+        let sw = bloodgraph.algos.small_world(g, 42)?;
+        let list = Vec.new<str>();
+        list.push("sigma");
+        list.push(show_f(sw.sigma));
+        list.push("clustering");
+        list.push(show_f(sw.clustering));
+        list.push("clustering_ER");
+        list.push(show_f(sw.clustering_rand));
+        list.push("path_length");
+        list.push(show_f(sw.path));
+        list.push("path_ER");
+        list.push(show_f(sw.path_rand));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "degree-distribution" {
+        let hist = bloodgraph.algos.degree_distribution(g)?;
+        let cols = Vec.new<str>();
+        cols.push("degree");
+        cols.push("count");
+        let rows = Vec.new<Vec<str>>();
+        for d in 0..hist.len() {
+            if hist[d] > 0 {
+                let row = Vec.new<str>();
+                row.push("${d}");
+                row.push("${hist[d]}");
+                rows.push(row);
+            }
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
     if p.cmd == "spectral-radius" {
         let lam = bloodgraph.algos.spectral_radius(g)?;
         let list = Vec.new<str>();

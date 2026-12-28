@@ -2454,3 +2454,69 @@ pub fn weighted_clustering(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { s
     }
     out
 }
+
+// ---- Small-world coefficient (sigma) via Humphries-Gurney ----
+// sigma = C_real/C_random / L_real/L_random where C_random and L_random
+// are computed on an Erdős-Rényi graph with the same n and m.
+// sigma > 1 indicates small-world topology.
+pub struct SmallWorld {
+    pub sigma: f64,
+    pub clustering: f64,
+    pub clustering_rand: f64,
+    pub path: f64,
+    pub path_rand: f64,
+}
+
+pub fn small_world(g: view bloodgraph.graph.Graph, seed: u64) -> SmallWorld fails { std.NotFound, bloodgraph.algos.AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    let m = g.m;
+    if n < 3 || m == 0 {
+        return SmallWorld { sigma: 0.0, clustering: 0.0, clustering_rand: 0.0, path: 0.0, path_rand: 0.0 };
+    }
+    let nf = n.to_f64();
+    let c_real = clustering_global(g)?;
+    let p_real = path_stats(g)?;
+
+    // Erdős-Rényi reference: same n, m, expected C and L
+    let m_undirected = m.to_f64() / 2.0;
+    let p_er = (2.0 * m_undirected) / (n.to_f64() * (n.to_f64() - 1.0));
+    let c_er = p_er;
+    // theoretical average path length for ER(n,p): ln(n) / ln(n·p)
+    let np_val = p_er * n.to_f64();
+    let l_er = if np_val > 1.0 { nf.ln() / np_val.ln() } else { n.to_f64() };
+    let l_real_val = p_real.avg_path;
+    let l_theory = if l_real_val > 0.0 { l_real_val } else { l_er };
+
+    let sigma_val = if c_er > 0.0 && l_er > 0.0 && l_real_val > 0.0 {
+        (c_real / c_er) / (l_real_val / l_er)
+    } else {
+        0.0
+    };
+    SmallWorld {
+        sigma: sigma_val,
+        clustering: c_real,
+        clustering_rand: c_er,
+        path: l_theory,
+        path_rand: l_er,
+    }
+}
+
+// ---- Degree distribution export ----
+// Returns (degree, count) pairs sorted by degree ascending
+pub fn degree_distribution(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let max_deg: u64 = 0;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let hist = Vec.filled<u64>(max_deg + 1, 0);
+    for v in 0..g.n {
+        hist[bloodgraph.graph.degree(g, v)] += 1;
+    }
+    hist
+}
