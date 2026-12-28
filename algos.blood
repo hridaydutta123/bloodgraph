@@ -1496,6 +1496,8 @@ pub fn clustering_local(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.
 pub struct PathStats {
     pub eccentricity: Vec<u64>,
     pub avg_path: f64,
+    pub dist_total: f64,
+    pub dist_pairs: f64,
 }
 
 pub fn path_stats(g: view bloodgraph.graph.Graph) -> PathStats fails { std.NotFound } {
@@ -1519,7 +1521,7 @@ pub fn path_stats(g: view bloodgraph.graph.Graph) -> PathStats fails { std.NotFo
         ecc.set(v, mx)?;
     }
     let avg: f64 = if pairs > 0.0 { total / pairs } else { 0.0 };
-    PathStats { eccentricity: ecc, avg_path: avg }
+    PathStats { eccentricity: ecc, avg_path: avg, dist_total: total, dist_pairs: pairs }
 }
 
 // ---- Articulation points and bridges (iterative Tarjan, undirected) ----
@@ -3750,5 +3752,55 @@ pub fn bipartite_projection(g: view bloodgraph.graph.Graph, side: u64) -> bloodg
         targets: targets,
         names: names,
         weights: weights,
+    }
+}
+
+// ---- Radius / diameter / center / periphery / Wiener index ----
+// Exact (all-pairs BFS). nx raises on disconnected graphs; we compute over
+// non-isolated vertices and document the convention. wiener follows nx:
+// sum of shortest-path distances over all unordered pairs.
+pub struct DistanceSummary {
+    pub radius: u64,
+    pub diameter: u64,
+    pub center: Vec<u64>,
+    pub periphery: Vec<u64>,
+    pub wiener: f64,
+}
+
+pub fn distance_summary(g: view bloodgraph.graph.Graph) -> DistanceSummary fails { std.NotFound } {
+    let ps = path_stats(g)?;
+    let rad_c = Vec.filled<u64>(1, std.u64.MAX);
+    let diam_c = Vec.filled<u64>(1, 0);
+    for v in 0..g.n {
+        let e = ps.eccentricity.get(v)?;
+        if e == 0 {
+            continue;
+        }
+        if e < rad_c.get(0)? {
+            rad_c.set(0, e)?;
+        }
+        if e > diam_c.get(0)? {
+            diam_c.set(0, e)?;
+        }
+    }
+    let center = Vec.with_capacity<u64>(g.n);
+    let periphery = Vec.with_capacity<u64>(g.n);
+    for v in 0..g.n {
+        let e = ps.eccentricity.get(v)?;
+        if e != 0 && e == rad_c.get(0)? {
+            center.push(v);
+        }
+        if e == diam_c.get(0)? {
+            periphery.push(v);
+        }
+    }
+    // undirected BFS double-counts each unordered pair
+    let wiener = if g.directed { ps.dist_total } else { ps.dist_total / 2.0 };
+    DistanceSummary {
+        radius: rad_c.get(0)?,
+        diameter: diam_c.get(0)?,
+        center: center,
+        periphery: periphery,
+        wiener: wiener,
     }
 }

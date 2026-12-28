@@ -341,6 +341,20 @@ def main():
             if Gp.number_of_edges() != G.number_of_edges():
                 failures.append(f"pajek export edge count {Gp.number_of_edges()} != {G.number_of_edges()}")
 
+    # -- radius / center / periphery / wiener vs nx --
+    r_bg = int(kv(["radius", bgraph])["radius"])
+    if r_bg != nx.radius(G):
+        failures.append(f"radius {r_bg} != {nx.radius(G)}")
+    c_bg = {int(r["vertex"]) for r in json.loads(run(["center", bgraph, "--format", "json"]))}
+    if c_bg != set(nx.center(G)):
+        failures.append("center vertex set mismatch")
+    p_bg = {int(r["vertex"]) for r in json.loads(run(["periphery", bgraph, "--format", "json"]))}
+    if p_bg != set(nx.periphery(G)):
+        failures.append("periphery vertex set mismatch")
+    w_bg = float(kv(["wiener-index", bgraph])["wiener_index"])
+    if abs(w_bg - nx.wiener_index(G)) > 1e-6:
+        failures.append(f"wiener {w_bg} != {nx.wiener_index(G)}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:

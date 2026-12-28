@@ -225,6 +225,16 @@
 - \`katz --weighted\`: arc-weighted Katz via weighted transpose; matches
   NetworkX at the same alpha to 2.1e-8.
 
+## 0.33.0 — 2026-12-28
+
+### Commands
+- \`diameter --exact\`: exact diameter (all-pairs BFS).
+- \`radius\`, \`center\`, \`periphery\`: eccentricity extrema — center/periphery
+  vertex sets match NetworkX exactly.
+- \`wiener-index\`: sum of shortest-path distances over all unordered pairs
+  (matches nx.wiener_index). Permanent acceptance coverage on the Karate
+  fixture.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned
