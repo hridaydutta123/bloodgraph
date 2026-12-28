@@ -511,3 +511,101 @@ pub fn from_nodelink_file(path: str, directed_opt: bool) -> bloodgraph.graph.Gra
     }
     g
 }
+
+// ---- Pajek (.net / .paj) import ----
+// Format: *Vertices N, then vertex lines, then *Arcs or *Edges section
+pub fn from_pajek_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let text = std.sys.Fs.read_text(path)?;
+    let lines = text.lines();
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+    let in_edges: bool = false;
+    for line in lines.view_of() {
+        let s = line.trim();
+        if s.len() == 0 || s.starts_with("%") {
+            continue;
+        }
+        if s.starts_with("*") {
+            // pajek sections: *Vertices, *Arcs, *Edges (case-insensitive)
+            if s.contains("Arcs") || s.contains("arcs") || s.contains("ARCS") || s.contains("Edges") || s.contains("edges") || s.contains("EDGES") {
+                in_edges = true;
+            }
+            continue;
+        }
+        if !in_edges {
+            // vertex line: id "label" [extras...]
+            let t = s.split(" ");
+            let vid = t.get(0)?.trim().clone();
+            intern(mut ids, mut names, mut deg, vid)?;
+        } else {
+            // arc/edge line: src dst [weight]
+            let t = s.split(" ");
+            if t.len() < 2 {
+                continue;
+            }
+            let a = intern(mut ids, mut names, mut deg, t.get(0)?.trim().clone())?;
+            let b = intern(mut ids, mut names, mut deg, t.get(1)?.trim().clone())?;
+            deg.set(a, deg.get(a)? + 1)?;
+            let directed = directed_opt;
+            if !directed && a != b {
+                deg.set(b, deg.get(b)? + 1)?;
+            }
+        }
+    }
+    weight_graph(names, deg, directed_opt)?
+}
+
+pub fn is_pajek(path: str) -> bool {
+    path.ends_with(".net") || path.ends_with(".paj")
+}
+
+// ---- DOT (graphviz) import ----
+// digraph G { a -> b; } or graph G { a -- b; }
+pub fn from_dot_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong } {
+    let text = std.sys.Fs.read_text(path)?;
+    // detect directedness from file content: "digraph" = directed, "graph" = undirected
+    let d = text.contains("digraph");
+    let directed = directed_opt || d;
+    let lines = text.lines();
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    let names = Vec.new<str>();
+    let deg = Vec.new<u64>();
+    for line in lines.view_of() {
+        let s = line.trim();
+        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
+            continue;
+        }
+        let has_arrow = s.contains("->");
+        let has_line = s.contains("--") && !s.contains("->");
+        if !has_arrow && !has_line {
+            continue;
+        }
+        let sep = if has_arrow { "->" } else { "--" };
+        let parts = s.split(sep);
+        if parts.len() < 2 {
+            continue;
+        }
+        let src_s = parts.get(0)?.trim().clone();
+        let dst_s = parts.get(1)?.trim().clone();
+        let dst = if dst_s.contains("[") {
+            let idx = dst_s.find("[")?;
+            dst_s[0 .. idx].trim().clone()
+        } else if dst_s.ends_with(";") {
+            dst_s[0 .. dst_s.len() - 1].trim().clone()
+        } else {
+            dst_s.trim().clone()
+        };
+        let a = intern(mut ids, mut names, mut deg, src_s)?;
+        let b = intern(mut ids, mut names, mut deg, dst)?;
+        deg.set(a, deg.get(a)? + 1)?;
+        if !directed && a != b {
+            deg.set(b, deg.get(b)? + 1)?;
+        }
+    }
+    weight_graph(names, deg, directed)?
+}
+
+pub fn is_dot(path: str) -> bool {
+    path.ends_with(".gv") || path.ends_with(".dot")
+}

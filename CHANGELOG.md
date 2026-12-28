@@ -65,6 +65,21 @@
 - GraphML import: `import in.graphml -o out.bgraph` reads standard
   GraphML files; roundtrip verified (34 vertices, 78 edges preserved)
 
+## 0.20.0 — 2026-12-28
+
+### Interoperability
+- DOT (graphviz) import: reads .dot/.gv files, auto-detects
+  directed/undirected from `digraph`/`graph` keyword
+- Pajek (.net/.paj) import: reads Pajek format with *Vertices and
+  *Arcs/*Edges sections
+- Combined with existing: edge-list CSV (weighted/unweighted),
+  node-link JSON, GraphML — 5 import formats + native .bgraph
+
+### Export
+- `export -o out.graphml`: standard GraphML for Cytoscape/Gephi/igraph
+- `export -o out.csv`: weighted edge list
+- `export -o out.json`: NetworkX node-link JSON
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

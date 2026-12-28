@@ -382,6 +382,20 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
         std.sys.Stdio.eprintln("imported GraphML: n=${g.n} m=${g.m} in ${t2} ms -> ${p.opts.out}");
         return 0;
     }
+    if bloodgraph.import.is_dot(p.input) {
+        let g = bloodgraph.import.from_dot_file(p.input, p.opts.directed)?;
+        let t2 = t.elapsed_ms();
+        bloodgraph.graph.save(g, p.opts.out)?;
+        std.sys.Stdio.eprintln("imported DOT: n=${g.n} m=${g.m} in ${t2} ms -> ${p.opts.out}");
+        return 0;
+    }
+    if bloodgraph.import.is_pajek(p.input) {
+        let g = bloodgraph.import.from_pajek_file(p.input, p.opts.directed)?;
+        let t2 = t.elapsed_ms();
+        bloodgraph.graph.save(g, p.opts.out)?;
+        std.sys.Stdio.eprintln("imported Pajek: n=${g.n} m=${g.m} in ${t2} ms -> ${p.opts.out}");
+        return 0;
+    }
     if bloodgraph.import.is_nodelink(p.input) {
         let g = bloodgraph.import.from_nodelink_file(p.input, p.opts.directed)?;
         let t2 = t.elapsed_ms();
