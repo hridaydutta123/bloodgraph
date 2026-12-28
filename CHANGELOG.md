@@ -215,6 +215,16 @@
 - \`bipartite [--membership]\`: BFS 2-coloring check with odd-cycle conflict
   vertex; \`--membership\` lists the two sides.
 
+## 0.32.0 — 2026-12-28
+
+### Commands
+- \`bipartite-projection [--side 0] -o out.bgraph\`: weighted one-mode
+  projection of bipartite graphs — weight = number of shared opposite-side
+  neighbors, exact vs \`nx.weighted_projected_graph\`.
+- \`transitivity\`: NetworkX-compatible alias for global clustering.
+- \`katz --weighted\`: arc-weighted Katz via weighted transpose; matches
+  NetworkX at the same alpha to 2.1e-8.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

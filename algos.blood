@@ -3,7 +3,7 @@ namespace bloodgraph.algos
 // Correctness references live in algos_tests.blood (small graphs with
 // hand-verified answers) and cross-checks against Python in bench/.
 
-pub enum AlgoError { NeedsUndirected, NeedsDirected }
+pub enum AlgoError { NeedsUndirected, NeedsDirected, NeedsBipartite }
 
 fn feq(a: f64, b: f64) -> bool {
     let d = a - b;
@@ -3502,4 +3502,253 @@ pub fn bipartite_colors(g: view bloodgraph.graph.Graph, mut conflict: Vec<u64>) 
         }
     }
     color
+}
+
+// transpose that carries arc weights
+pub fn transpose_weighted(g: view bloodgraph.graph.Graph) -> bloodgraph.graph.Graph fails { std.NotFound } {
+    let deg = Vec.filled<u64>(g.n + 1, 0);
+    let arcs: u64 = 0;
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            deg.set(v + 1, deg.get(v + 1)? + 1)?;
+            arcs += 1;
+            i += 1;
+        }
+    }
+    let offsets = Vec.with_capacity<u64>(g.n + 1);
+    let acc: u64 = 0;
+    offsets.push(0);
+    for k in 0..g.n {
+        acc += deg.get(k + 1)?;
+        offsets.push(acc);
+    }
+    let targets = Vec.filled<u32>(arcs, 0);
+    let weights = Vec.filled<f64>(arcs, 0.0);
+    let cursor = Vec.filled<u64>(g.n, 0);
+    for k in 0..g.n {
+        cursor.set(k, offsets.get(k)?)?;
+    }
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            let tpos = cursor.get(v)?;
+            targets.set(tpos, u.to_u32())?;
+            weights.set(tpos, arc_weight(g, i))?;
+            cursor.set(v, tpos + 1)?;
+            i += 1;
+        }
+    }
+    bloodgraph.graph.Graph {
+        n: g.n,
+        m: g.m,
+        directed: g.directed,
+        offsets: offsets,
+        targets: targets,
+        names: Vec.new<str>(),
+        weights: weights,
+    }
+}
+
+// ---- Weighted Katz centrality ----
+// x = alpha * A_w^T x + beta, power iteration with L1 stop.
+pub fn katz_weighted(g: view bloodgraph.graph.Graph, alpha: f64, beta: f64, max_iter: u64, tol: f64) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let x = Vec.filled<f64>(n, 1.0);
+    if n == 0 {
+        return x;
+    }
+    let gi = transpose_weighted(g)?;
+    let max_deg_c = Vec.filled<f64>(1, 0.0);
+    for v in 0..n {
+        let dsum: f64 = 0.0;
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            dsum += arc_weight(g, i);
+            i += 1;
+        }
+        if dsum > max_deg_c.get(0)? {
+            max_deg_c.set(0, dsum)?;
+        }
+    }
+    let lim = 1.0 / max_deg_c.get(0)?;
+    let a = if alpha > 0.0 && alpha < lim { alpha } else { lim * 0.5 };
+    let it = Vec.filled<u64>(1, 0);
+    while it.get(0)? < max_iter {
+        it.set(0, it.get(0)? + 1)?;
+        let xlast = x.clone();
+        for v in 0..n {
+            let sum: f64 = 0.0;
+            let start = gi.offsets.get(v)?;
+            let end = gi.offsets.get(v + 1)?;
+            let i = start;
+            while i < end {
+                let u = gi.targets.get(i)?.to_u64();
+                let wsum = arc_weight(gi, i);
+                sum += wsum * xlast.get(u)?;
+                i += 1;
+            }
+            x.set(v, a * sum + beta)?;
+        }
+        // convergence check on L1 change
+        let err_c = Vec.filled<f64>(1, 0.0);
+        for v in 0..n {
+            let d = x.get(v)? - xlast.get(v)?;
+            let ad = if d < 0.0 { -d } else { d };
+            err_c.set(0, err_c.get(0)? + ad)?;
+        }
+        if err_c.get(0)? < tol * n.to_f64() {
+            break;
+        }
+    }
+    // normalize by L2
+    let norm_c = Vec.filled<f64>(1, 0.0);
+    for v in 0..n {
+        norm_c.set(0, norm_c.get(0)? + x.get(v)? * x.get(v)?)?;
+    }
+    let nr = norm_c.get(0)?.sqrt();
+    let scale = if nr > 0.0 { 1.0 / nr } else { 1.0 };
+    for v in 0..n {
+        let cur = x.get(v)?;
+        x.set(v, cur * scale)?;
+    }
+    x
+}
+
+
+// ---- Bipartite one-mode projection ----
+// 2-colors the graph; connects pairs of same-side vertices that share an
+// opposite-side neighbor, weighted by the number of shared neighbors.
+// The projected vertex set is the given side, renumbered 0..S in the
+// original order; original labels carry over via names.
+pub fn bipartite_projection(g: view bloodgraph.graph.Graph, side: u64) -> bloodgraph.graph.Graph fails { std.NotFound, AlgoError } {
+    let conflict = Vec.filled<u64>(1, std.u64.MAX);
+    let colors = bipartite_colors(g, mut conflict)?;
+    if conflict.get(0)? != std.u64.MAX {
+        fail AlgoError.NeedsBipartite;
+    }
+    // map original id -> projected index
+    let map = Vec.filled<u64>(g.n, std.u64.MAX);
+    let size = Vec.filled<u64>(1, 0);
+    for v in 0..g.n {
+        if colors.get(v)? == side {
+            let idx = size.get(0)?;
+            map.set(v, idx)?;
+            size.set(0, idx + 1)?;
+        }
+    }
+    let sp = size.get(0)?;
+    // collect pairs as keys v*n+w (v < w), one entry per shared neighbor
+    let keys = Vec.with_capacity<u64>(1024);
+    let count = Vec.filled<u64>(1, 0);
+    for v in 0..g.n {
+        if map.get(v)? == std.u64.MAX {
+            continue;
+        }
+        // mark same-side 2-hop partners
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            let u = g.targets.get(i)?.to_u64();
+            let start2 = g.offsets.get(u)?;
+            let end2 = g.offsets.get(u + 1)?;
+            let j = start2;
+            while j < end2 {
+                let w = g.targets.get(j)?.to_u64();
+                if w != v && map.get(w)? != std.u64.MAX && w > v {
+                    keys.push(v * g.n + w);
+                    count.set(0, count.get(0)? + 1)?;
+                }
+                j += 1;
+            }
+            i += 1;
+        }
+    }
+    let kn = keys.len();
+    keys.sort();
+    // degrees per projected vertex
+    let deg = Vec.filled<u64>(sp + 1, 0);
+    let i = Vec.filled<u64>(1, 0);
+    while i.get(0)? < kn {
+        let ii = i.get(0)?;
+        let key = keys.get(ii)?;
+        let a = key / g.n;
+        let b = key % g.n;
+        let ia = map.get(a)?;
+        let ib = map.get(b)?;
+        deg.set(ia + 1, deg.get(ia + 1)? + 1)?;
+        deg.set(ib + 1, deg.get(ib + 1)? + 1)?;
+        // skip duplicates of this key
+        let j = Vec.filled<u64>(1, ii + 1);
+        let run = Vec.filled<u64>(1, 0);
+        while j.get(0)? < kn && keys.get(j.get(0)?)? == key {
+            j.set(0, j.get(0)? + 1)?;
+            run.set(0, run.get(0)? + 1)?;
+        }
+        i.set(0, i.get(0)? + 1 + run.get(0)?)?;
+    }
+    let offsets = Vec.with_capacity<u64>(sp + 1);
+    let acc: u64 = 0;
+    offsets.push(0);
+    for k in 0..sp {
+        acc += deg.get(k + 1)?;
+        offsets.push(acc);
+    }
+    let total = offsets.get(sp)?;
+    let targets = Vec.filled<u32>(total, 0);
+    let weights = Vec.filled<f64>(total, 0.0);
+    let cursor = Vec.filled<u64>(sp, 0);
+    for k in 0..sp {
+        cursor.set(k, offsets.get(k)?)?;
+    }
+    let i = Vec.filled<u64>(1, 0);
+    while i.get(0)? < kn {
+        let ii = i.get(0)?;
+        let key = keys.get(ii)?;
+        let a = key / g.n;
+        let b = key % g.n;
+        let ia = map.get(a)?;
+        let ib = map.get(b)?;
+        let wcnt = Vec.filled<u64>(1, 1);
+        let j = Vec.filled<u64>(1, ii + 1);
+        while j.get(0)? < kn && keys.get(j.get(0)?)? == key {
+            wcnt.set(0, wcnt.get(0)? + 1)?;
+            j.set(0, j.get(0)? + 1)?;
+        }
+        let w = wcnt.get(0)?.to_f64();
+        let pa = cursor.get(ia)?;
+        targets.set(pa, ib.to_u32())?;
+        weights.set(pa, w)?;
+        cursor.set(ia, pa + 1)?;
+        let pb = cursor.get(ib)?;
+        targets.set(pb, ia.to_u32())?;
+        weights.set(pb, w)?;
+        cursor.set(ib, pb + 1)?;
+        i.set(0, i.get(0)? + wcnt.get(0)?)?;
+    }
+    // carry labels
+    let names = Vec.new<str>();
+    for v in 0..g.n {
+        if map.get(v)? != std.u64.MAX {
+            names.push(bloodgraph.graph.label(g, v).clone());
+        }
+    }
+    bloodgraph.graph.Graph {
+        n: sp,
+        m: total,
+        directed: false,
+        offsets: offsets,
+        targets: targets,
+        names: names,
+        weights: weights,
+    }
 }

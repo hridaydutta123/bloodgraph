@@ -37,11 +37,13 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 |---|---|
 | `components` / `strongly-connected` | Union-Find / iterative Tarjan. |
 | `triangles [--per-vertex]` | Sorted-adjacency counting. |
-| `clustering [--local]` | Global / per-vertex / weighted. |
+| `clustering [--local]` | Global / per-vertex / weighted. `transitivity` is a NetworkX-compatible alias. |
 | `kcore` | Batagelj–Zaversnik. |
 | `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
 | `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
 | `bipartite [--membership]` | BFS 2-coloring check; reports an odd-cycle conflict vertex when not bipartite. |
+| `bipartite-projection [--side 0] -o out.bgraph` | Weighted one-mode projection of a bipartite graph — pairs of same-side vertices joined with weight = shared opposite-side neighbors (matches `nx.weighted_projected_graph`). |
+| `katz [--weighted]` | Katz centrality; weighted uses arc weights via a weighted transpose (α = 0.5/λmax bound). |
 | `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
 | `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
 | `density`, `diameter --approximate`, `eccentricity`, `average-path-length`, `small-world`, `spectral-radius`, `efficiency`, `efficiency-per-vertex`, `reachability` | Global structure. |

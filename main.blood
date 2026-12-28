@@ -18,6 +18,7 @@ struct Opts {
     prob_in: f64,
     prob_out: f64,
     blocks: u64,
+    side: u64,
     seed: u64,
     threads: u64,
     algorithm: str,
@@ -47,6 +48,7 @@ fn default_opts() -> Opts {
         prob_in: -1.0,
         prob_out: -1.0,
         blocks: 0,
+        side: 0,
         seed: 0,
         threads: 1,
         algorithm: "",
@@ -124,6 +126,9 @@ structure:
   edges <g.bgraph>                        arc listing (--weighted for weights)
   average-neighbor-degree <g.bgraph> [--top N]   knn(v)
   bipartite <g.bgraph> [--membership]            2-coloring check (+ odd-cycle conflict)
+  bipartite-projection <g.bgraph> [--side 0] -o out.bgraph   weighted one-mode projection
+  transitivity <g.bgraph>                        global clustering (nx alias)
+  katz <g.bgraph> [--weighted] [--top N]         Katz centrality
   shortest-path <g.bgraph> --from V --to W
   dijkstra <g.bgraph> --from V [--to W]   weighted distances (3rd CSV column)
   mst <g.bgraph>                          minimum spanning tree (Prim)
@@ -282,6 +287,9 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             i += 1;
         } else if a == "--probability-out" {
             opts.prob_out = parse_f64(next_val(args, i)?)?;
+            i += 1;
+        } else if a == "--side" {
+            opts.side = parse_num(next_val(args, i)?)?;
             i += 1;
         } else if a == "--blocks" {
             opts.blocks = parse_num(next_val(args, i)?)?;
@@ -978,8 +986,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "constraint")?;
     }
     if p.cmd == "katz" {
-        let scores = bloodgraph.algos.katz(g)?;
-        return cmd_scored(p, g, scores, "katz")?;
+        let scores = if p.opts.model == "weighted" {
+            bloodgraph.algos.katz_weighted(g, 0.0, 1.0, 200, 1.0e-8)?
+        } else {
+            bloodgraph.algos.katz(g)?
+        };
+        let name = if p.opts.model == "weighted" { "weighted_katz" } else { "katz" };
+        return cmd_scored(p, g, scores, name)?;
     }
     if p.cmd == "export" {
         if p.opts.out == "" {
@@ -1236,7 +1249,24 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
     }
-            if p.cmd == "average-neighbor-degree" {
+                if p.cmd == "transitivity" {
+        let t = bloodgraph.algos.clustering_global(g)?;
+        let list = Vec.new<str>();
+        list.push("transitivity");
+        list.push(show_f(t));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "bipartite-projection" {
+        if p.opts.out == "" {
+            fail CliErr.BadUsage;
+        }
+        let proj = bloodgraph.algos.bipartite_projection(g, p.opts.side)?;
+        bloodgraph.graph.save(proj, p.opts.out)?;
+        std.sys.Stdio.eprintln("projected: n=${proj.n} m=${proj.m} (weighted one-mode, side ${p.opts.side}) -> ${p.opts.out}");
+        return 0;
+    }
+if p.cmd == "average-neighbor-degree" {
         let knn = bloodgraph.algos.avg_neighbor_degree(g)?;
         return cmd_scored(p, g, knn, "avg_neighbor_degree")?;
     }
@@ -2040,6 +2070,10 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
         },
         bloodgraph.import.ImportError.BadIndex => {
             std.sys.Stdio.eprintln("bloodgraph: internal index error");
+            1
+        },
+        bloodgraph.algos.AlgoError.NeedsBipartite => {
+            std.sys.Stdio.eprintln("bloodgraph: graph is not bipartite (odd cycle found)");
             1
         },
         bloodgraph.algos.AlgoError.NeedsDirected => {

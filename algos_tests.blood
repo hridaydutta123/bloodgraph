@@ -829,3 +829,53 @@ test "bipartite detects even and odd cycles" {
     bipartite_colors(odd, mut conflict2)?;
     assert conflict2.get(0)? != std.u64.MAX;
 }
+
+test "bipartite projection weights are co-neighbor counts" {
+    // a1-p1, a1-p2, a2-p1, a2-p3 : a1,a2 share p1 -> weight 1
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 8,
+        directed: false,
+        offsets: [0, 2, 4, 6, 8],
+        targets: [2, 3, 2, 3, 0, 1, 0, 1],
+        names: ["a1", "a2", "p1", "p2"],
+        weights: [],
+    };
+    let p = bipartite_projection(g, 0)?;
+    assert p.n == 2;
+    assert p.m == 2;
+    // a1 and a2 share BOTH p1 and p2 -> weight 2
+    assert p.weights.get(0)? == 2.0;
+    assert p.weights.get(1)? == 2.0;
+    // non-bipartite input must fail
+    let tri = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+        weights: [],
+    };
+    let bad = Vec.filled<u64>(1, std.u64.MAX);
+    let colors = bipartite_colors(tri, mut bad)?;
+    assert bad.get(0)? != std.u64.MAX;
+}
+
+test "weighted katz on weighted path" {
+    // 0 -1-> 1 -4-> 2 : katz decays along the path
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 2,
+        directed: true,
+        offsets: [0, 1, 2, 2],
+        targets: [1, 2],
+        names: [],
+        weights: [1.0, 4.0],
+    };
+    let k = katz_weighted(g, 0.0, 1.0, 200, 1.0e-12)?;
+    // alpha = 0.5/4 = 0.125; centrality flows INTO nodes:
+    // x(0)=1 (no incoming), x(1)=1.125, x(2)=1.5625 (receives weight 4)
+    assert k.get(2)? > k.get(1)?;
+    assert k.get(1)? > k.get(0)?;
+}

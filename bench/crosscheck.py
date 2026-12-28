@@ -294,6 +294,48 @@ def main():
     if int(info_d["vertices"]) != 6:
         failures.append(f"header CSV produced {info_d['vertices']} vertices, want 6")
 
+    import csv as _csv2
+    csv = _csv2
+    # --- bipartite projection vs nx weighted_projected_graph ---
+    import networkx.algorithms.bipartite as bp
+    bedges = []
+    random.seed(77)
+    bn, bp_n = 20, 12
+    for a in range(bn):
+        ps = random.sample(range(bp_n), 3)
+        for p in ps:
+            bedges.append((f"a{a}", f"p{p}"))
+    bcsv = os.path.join(tmp, "bip.csv")
+    with open(bcsv, "w") as f:
+        for a, b in bedges:
+            f.write(f"{a},{b}\n")
+    bip_bg = os.path.join(tmp, "bip.bgraph")
+    subprocess.run([BG, "import", bcsv, "-o", bip_bg], capture_output=True, text=True, check=True)
+    proj_bg = os.path.join(tmp, "proj.bgraph")
+    subprocess.run([BG, "bipartite-projection", bip_bg, "--side", "0", "-o", proj_bg],
+                   capture_output=True, text=True, check=True)
+    proj_csv = os.path.join(tmp, "proj.csv")
+    subprocess.run([BG, "export", proj_bg, "-o", proj_csv], capture_output=True, text=True, check=True)
+    bg_proj = {}
+    with open(proj_csv) as f:
+        for row in csv.reader(f):
+            if len(row) >= 3 and row[0] != "source":
+                bg_proj[(row[0], row[1])] = float(row[2])
+    B2 = nx.Graph(bedges)
+    top = {n for n, d in B2.nodes(data=True) if n.startswith("a")}
+    P = bp.weighted_projected_graph(B2, top)
+    nxe = {(u, v): d["weight"] for u, v, d in P.edges(data=True)}
+    for (u, v), w in nxe.items():
+        got = bg_proj.get((u, v), bg_proj.get((v, u), None))
+        if got is None or abs(got - w) > 1e-9:
+            failures.append(f"bipartite projection {u}-{v}: {got} != {w}")
+            break
+
+    # --- transitivity alias ---
+    bt = float(json.loads(run(["transitivity", bgraph, "--format", "json"]))[0]["value"])
+    if abs(bt - nx.transitivity(G)) > 1e-12:
+        failures.append(f"transitivity {bt} != {nx.transitivity(G)}")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:

@@ -10,7 +10,7 @@ zero dependencies.
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-82%2F82-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-84%2F84-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
@@ -94,7 +94,7 @@ betweenness (sampled / exact / **weighted**), closeness (plain / weighted),
 harmonic (plain / weighted), eigenvector, Katz, Burt's constraint
 (structural holes), strength.
 
-**Structure** — components, SCC, triangles, bipartite check, average neighbor degree, clustering (global/local/
+**Structure** — components, SCC, bipartite check + weighted one-mode projection, triangles, bipartite check, average neighbor degree, clustering (global/local/
 weighted), k-core, assortativity, reciprocity, dyad census, **triad census**
 (all 16 Davis–Leinhardt types), rich-club, degree distribution (+ power-law
 fit), efficiency, small-world σ, spectral radius, diameter, eccentricity,
