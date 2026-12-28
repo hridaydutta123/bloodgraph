@@ -224,6 +224,29 @@ pub fn watts_strogatz(n: u64, k: u64, beta: f64, seed: u64) -> bloodgraph.graph.
     from_edges(n, mut edges, false)?
 }
 
+// ---- Stochastic block model ----
+// n vertices split into `blocks` contiguous chunks; intra-block arcs with
+// probability p_in, inter-block arcs with p_out. Deterministic via LCG.
+pub fn sbm(n: u64, blocks: u64, p_in: f64, p_out: f64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
+    let kb = if blocks < 1 { 1 } else { blocks };
+    let edges = Vec.with_capacity<EdgeU>((n * n / 4) + 8);
+    let state = rng_state(seed ^ 0x5B14 ^ 0x51ED270B);
+    for u in 0..n {
+        for v in (u + 1)..n {
+            let x = rng_next(state) % 1000000;
+            state = rng_next(state);
+            let bu = u * kb / n;
+            let bv = v * kb / n;
+            let p = if bu == bv { p_in } else { p_out };
+            let pv: u64 = (p.clamp(0.0, 1.0) * 1000000.0).to_u64();
+            if x < pv {
+                edges.push(EdgeU { a: u.to_u32(), b: v.to_u32() });
+            }
+        }
+    }
+    from_edges(n, mut edges, false)?
+}
+
 // ---- Complete graph ----
 pub fn complete(n: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
     let edges = Vec.with_capacity<EdgeU>(n * n / 2 + 8);

@@ -584,3 +584,83 @@ test "reachability on directed path" {
     assert r.get(2)? == 1;
     assert r.get(3)? == 0;
 }
+
+test "triad census on mutual pair + arc" {
+    // arcs 0<->1, 2->0 : triple {0,1,2} is 111D (single arc into mutual pair)
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 3,
+        directed: true,
+        offsets: [0, 1, 2, 3],
+        targets: [1, 0, 0],
+        names: [],
+        weights: [],
+    };
+    let c = triad_census(g)?;
+    // NetworkX order: 003 012 102 021D 021U 021C 111D 111U 030T 030C 201 120D 120U 120C 210 300
+    assert c.get(6)? == 1; // 111D
+    let total: u64 = 0;
+    for t in 0..16 {
+        total += c.get(t)?;
+    }
+    assert total == 1;
+}
+
+test "triad census on directed path" {
+    // arcs 0->1, 1->2 : one triple, type 021C (path)
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 2,
+        directed: true,
+        offsets: [0, 1, 2, 2],
+        targets: [1, 2],
+        names: [],
+        weights: [],
+    };
+    let c = triad_census(g)?;
+    assert c.get(5)? == 1; // 021C
+    let total: u64 = 0;
+    for t in 0..16 {
+        total += c.get(t)?;
+    }
+    assert total == 1;
+}
+
+test "triad census mutual pair plus disjoint arc" {
+    // arcs 0<->1, 2->3 : triples {0,1,2} and {0,1,3} are 102; {0,2,3} and {1,2,3} are 012
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 3,
+        directed: true,
+        offsets: [0, 1, 2, 3, 3],
+        targets: [1, 0, 3],
+        names: [],
+        weights: [],
+    };
+    let c = triad_census(g)?;
+    assert c.get(2)? == 2; // 102
+    assert c.get(1)? == 2; // 012
+    let total: u64 = 0;
+    for t in 0..16 {
+        total += c.get(t)?;
+    }
+    assert total == 4; // C(4,3)
+}
+
+test "weighted harmonic hand case" {
+    // 0 -2-> 1, 0 -4-> 2 : harmonic(0) = 1/2 + 1/4 = 0.75
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 2,
+        directed: true,
+        offsets: [0, 2, 2, 2],
+        targets: [1, 2],
+        names: [],
+        weights: [2.0, 4.0],
+    };
+    let h = harmonic_weighted(g)?;
+    let h0 = h.get(0)?;
+    let d = h0 - 0.75;
+    assert d < 1.0e-12 && d > -1.0e-12;
+    assert h.get(1)? == 0.0;
+}

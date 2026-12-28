@@ -3,7 +3,7 @@ namespace bloodgraph.algos
 // Correctness references live in algos_tests.blood (small graphs with
 // hand-verified answers) and cross-checks against Python in bench/.
 
-pub enum AlgoError { NeedsUndirected }
+pub enum AlgoError { NeedsUndirected, NeedsDirected }
 
 fn feq(a: f64, b: f64) -> bool {
     let d = a - b;
@@ -2876,4 +2876,192 @@ pub fn coverage(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound, Alg
         return 0.0;
     }
     internal.to_f64() / g.m.to_f64()
+}
+
+// ---- Weighted harmonic centrality ----
+// sum over reachable v of 1/d(v, src), d = weighted shortest path (Dijkstra).
+pub fn harmonic_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let out = Vec.filled<f64>(g.n, 0.0);
+    for v in 0..g.n {
+        let d = dijkstra(g, v)?;
+        let sum: f64 = 0.0;
+        for x in d.view_of() {
+            if x != INF_D && x > 0.0 {
+                sum += 1.0 / x;
+            }
+        }
+        out.set(v, sum)?;
+    }
+    out
+}
+
+// ---- Triad census: 16 Davis-Leinhardt types (directed graphs) ----
+// Vector ordering matches NetworkX triad_census:
+// 003 012 102 021D 021U 021C 111D 111U 030T 030C 201 120D 120U 120C 210 300
+// Enumerate every unordered connected pair (deduped), then every third
+// vertex; the pair is only counted when it is the lexicographically
+// smallest connected pair of its triple, so each triple is counted once.
+fn tc_search(sa: view bloodgraph.graph.Graph, lo0: u64, hi0: u64, key: u64) -> bool fails { std.NotFound } {
+    let mut_lo = lo0;
+    let mut_hi = hi0;
+    while mut_lo < mut_hi {
+        let mid = mut_lo + (mut_hi - mut_lo) / 2;
+        let t = sa.targets.get(mid)?.to_u64();
+        if t < key {
+            mut_lo = mid + 1;
+        } else if t > key {
+            mut_hi = mid;
+        } else {
+            return true;
+        }
+    }
+    false
+}
+
+fn tc_has_arc(sa: view bloodgraph.graph.Graph, a: u64, b: u64) -> bool fails { std.NotFound } {
+    let lo = sa.offsets.get(a)?;
+    let hi = sa.offsets.get(a + 1)?;
+    tc_search(sa, lo, hi, b)?
+}
+
+fn tc_type(ab: u64, ba: u64, ac: u64, ca: u64, bc: u64, cb: u64) -> u64 {
+    // vertices a < b < c; ab = arc a->b exists (0/1), etc.
+    let m_ab = ab * ba;
+    let m_ac = ac * ca;
+    let m_bc = bc * cb;
+    let m: u64 = m_ab + m_ac + m_bc;
+    let a_ab = ab + ba - 2 * m_ab;
+    let a_ac = ac + ca - 2 * m_ac;
+    let a_bc = bc + cb - 2 * m_bc;
+    let a_cnt: u64 = a_ab + a_ac + a_bc;
+    if m == 3 {
+        return 15; // 300
+    }
+    if m == 2 {
+        if a_cnt == 0 {
+            return 10; // 201
+        }
+        return 14; // 210
+    }
+    if m == 1 {
+        if a_cnt == 0 {
+            return 2; // 102
+        }
+        if a_cnt == 1 {
+            // 111D: single arc points INTO the mutual pair; 111U: OUT of it
+            if m_ab == 1 {
+                if ac == 1 || bc == 1 { return 7; }
+                return 6;
+            }
+            if m_ac == 1 {
+                if ab == 1 || cb == 1 { return 7; }
+                return 6;
+            }
+            if ba == 1 || ca == 1 { return 7; }
+            return 6;
+        }
+        // a_cnt == 2 -> 120D / 120U / 120C
+        // 120D: outsider -> both members; 120U: members -> outsider; 120C: mixed
+        if m_ab == 1 {
+            // outsider c
+            if ac == 1 && bc == 1 { return 12; } // 120U
+            if ca == 1 && cb == 1 { return 11; } // 120D
+            return 13; // 120C
+        }
+        if m_ac == 1 {
+            // outsider b
+            if ab == 1 && cb == 1 { return 12; }
+            if ba == 1 && bc == 1 { return 11; }
+            return 13;
+        }
+        // outsider a
+        if ba == 1 && ca == 1 { return 12; }
+        if ab == 1 && ac == 1 { return 11; }
+        return 13;
+    }
+    // m == 0
+    if a_cnt == 0 {
+        return 0; // 003
+    }
+    if a_cnt == 1 {
+        return 1; // 012
+    }
+    if a_cnt == 2 {
+        if ab + ac == 2 || ba + bc == 2 || ca + cb == 2 {
+            return 3; // 021D: both arcs out of one source
+        }
+        if ba + ca == 2 || ab + cb == 2 || ac + bc == 2 {
+            return 4; // 021U: both arcs into one sink
+        }
+        return 5; // 021C: path
+    }
+    // a_cnt == 3 -> 030T / 030C
+    if ab + ac == 1 && ba + bc == 1 && ca + cb == 1 {
+        return 9; // 030C: directed cycle
+    }
+    8 // 030T: transitive
+}
+
+pub fn triad_census(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if !g.directed {
+        fail AlgoError.NeedsDirected;
+    }
+    let sa = sort_adjacency(g)?;
+    let census = Vec.filled<u64>(16, 0);
+    for u in 0..g.n {
+        let start = sa.offsets.get(u)?;
+        let end = sa.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = sa.targets.get(i)?.to_u64();
+            let p = if v > u { u } else { v };
+            let q = if v > u { v } else { u };
+            // emit sorted pair (p, q) exactly once:
+            // - arc p->q found while scanning p (v > u): emit here
+            // - arc u->v with v < u: emit only if arc v->u is absent
+            let fresh = if v > u { true } else { !tc_has_arc(sa, v, u)? };
+            if fresh {
+                for w in 0..g.n {
+                    if w == p || w == q {
+                        continue;
+                    }
+                    // sorted triple x < y < z
+                    let x = if p < w { p } else { w };
+                    let z = if q > w { q } else { w };
+                    let y = p + q + w - x - z;
+                    let ab = if tc_has_arc(sa, x, y)? { 1 } else { 0 };
+                    let ba = if tc_has_arc(sa, y, x)? { 1 } else { 0 };
+                    let ac = if tc_has_arc(sa, x, z)? { 1 } else { 0 };
+                    let ca = if tc_has_arc(sa, z, x)? { 1 } else { 0 };
+                    let bc = if tc_has_arc(sa, y, z)? { 1 } else { 0 };
+                    let cb = if tc_has_arc(sa, z, y)? { 1 } else { 0 };
+                    let d_xy = ab + ba;
+                    let d_xz = ac + ca;
+                    // count only when (p, q) is the smallest connected pair
+                    let eligible = if p == x && q == y {
+                        true
+                    } else if p == x && q == z {
+                        d_xy == 0
+                    } else {
+                        d_xy == 0 && d_xz == 0
+                    };
+                    if eligible {
+                        let t = tc_type(ab, ba, ac, ca, bc, cb);
+                        census.set(t, census.get(t)? + 1)?;
+                    }
+                }
+            }
+            i += 1;
+        }
+    }
+    // pure-null triples (003) contain no connected pair and are never
+    // generated; derive them combinatorially: C(n,3) - counted
+    let counted: u64 = census.get(1)? + census.get(2)? + census.get(3)?
+        + census.get(4)? + census.get(5)? + census.get(6)? + census.get(7)?
+        + census.get(8)? + census.get(9)? + census.get(10)? + census.get(11)?
+        + census.get(12)? + census.get(13)? + census.get(14)? + census.get(15)?;
+    let npairs = g.n * (g.n - 1) / 2;
+    let all3 = npairs * (g.n - 2) / 3;
+    census.set(0, all3 - counted)?;
+    census
 }

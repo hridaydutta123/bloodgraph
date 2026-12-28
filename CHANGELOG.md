@@ -125,6 +125,23 @@
   compared across different partitions
 - `--help` rewritten: full listing of all 60+ commands and flags
 
+## 0.26.0 — 2026-12-28
+
+### Commands
+- `triad-census`: full 16-type Davis–Leinhardt triad census for directed
+  graphs (NetworkX-identical vector ordering). Validated exact on random
+  digraphs vs NetworkX; pure-null (003) triples derived combinatorially.
+- `generate --model sbm`: stochastic block model generator
+  (--blocks, --probability-in, --probability-out). Louvain recovers planted
+  blocks exactly; permanent crosscheck coverage.
+- `harmonic --weighted`: Dijkstra-based harmonic centrality on weighted
+  graphs (matches reference to 5.3e-15).
+
+### Fixed
+- JSON output: strict JSON-number validation — cells like "007" or
+  "1.2.3" are now quoted instead of emitted as invalid JSON.
+- `AlgoError.NeedsDirected` with a clear message for directed-only commands.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

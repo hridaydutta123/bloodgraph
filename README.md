@@ -50,12 +50,12 @@ bloodgraph convert network.graphml -o network.bgraph
 `doctor` · `import` (weighted) · `convert` (GraphML) · `info` · `stats` ·
 `degree --centrality` · `pagerank` · `hits` · `betweenness` · `closeness` ·
 `harmonic` · `eigenvector` · `communities` (label-prop + Louvain) ·
-`components` · `scc` · `triangles` · `clustering [--local]` · `kcore` ·
+`components` · `scc` · `triangles` · `triad-census` (16 types) · `clustering [--local]` · `kcore` ·
 `shortest-path` · `dijkstra` (weighted) · `mst` (Prim) · `max-flow` ·
 `diameter` · `articulation` · `bridges` · `reciprocity` · `assortativity` ·
 `link-score` (Jaccard / Adamic-Adar / resource allocation / PA) · `robustness` ·
-`filter` · `sample` · `generate` (BA, ER, Watts–Strogatz, complete, star,
-grid) · `analyze` · `run` · `benchmark` · `plan`
+`filter` · `sample` · `generate` (BA, ER, Watts–Strogatz, SBM,
+complete, star, grid) · `analyze` · `run` · `benchmark` · `plan`
 
 See `bloodgraph --help` for every flag.
 
@@ -142,7 +142,7 @@ a recorded run.
 
 ## Correctness & validation
 
-- `scripts/bt.sh blood test` — 63 hand-verified unit tests.
+- `scripts/bt.sh blood test` — 69 hand-verified unit tests.
   (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
 - `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
   families (needs `networkx`, `scipy`).

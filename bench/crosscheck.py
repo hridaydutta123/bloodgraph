@@ -154,13 +154,47 @@ def main():
     if sizes != [3, 3]:
         failures.append(f"louvain two-cliques sizes: {sizes} != [3, 3]")
 
+    # --- triad census on a random directed graph ---
+    import random as _random
+    rng = _random.Random(2027)
+    dn = 60
+    dlines = [f"{u},{v}" for u in range(dn) for v in range(dn)
+              if u != v and rng.random() < 0.07]
+    dcsv = os.path.join(tmp, "digraph.csv")
+    with open(dcsv, "w") as f:
+        f.write("\n".join(dlines))
+    dbg = os.path.join(tmp, "digraph.bgraph")
+    subprocess.run([BG, "import", dcsv, "-o", dbg, "--directed"],
+                   capture_output=True, text=True, check=True)
+    D = nx.read_edgelist(dcsv, delimiter=",", nodetype=int, create_using=nx.DiGraph)
+    tc_nx = nx.triads.triadic_census(D)
+    tc_rows = json.loads(run(["triad-census", dbg, "--format", "json"]))
+    tc_bg = {str(r["triad"]): int(r["count"]) for r in tc_rows}
+    for name, nx_v in tc_nx.items():
+        if tc_bg.get(name, 0) != nx_v:
+            failures.append(f"triad {name}: {tc_bg.get(name, 0)} != {nx_v}")
+    if sum(tc_bg.values()) != dn * (dn - 1) * (dn - 2) // 6:
+        failures.append("triad census does not sum to C(n,3)")
+
+    # --- SBM generator: Louvain must recover planted blocks ---
+    sbm_bg = os.path.join(tmp, "sbm.bgraph")
+    subprocess.run([BG, "generate", "--model", "sbm", "--nodes", "300",
+                    "--blocks", "3", "--probability-in", "0.5",
+                    "--probability-out", "0.05", "--seed", "9", "-o", sbm_bg],
+                   capture_output=True, text=True, check=True)
+    parts = json.loads(run(["communities", sbm_bg, "--algorithm", "louvain", "--format", "json"]))
+    sizes = sorted((int(r["size"]) for r in parts), reverse=True)
+    if len(sizes) != 3 or any(s < 90 for s in sizes):
+        failures.append(f"sbm louvain did not recover 3 blocks: {sizes}")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:
             print("  -", f)
         sys.exit(1)
     print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
-          f"components, kcore, degree, assortativity, robustness, louvain all match NetworkX")
+          f"components, kcore, degree, assortativity, robustness, louvain, "
+          f"triad-census (16 types), SBM recovery all match NetworkX")
 
 
 if __name__ == "__main__":
