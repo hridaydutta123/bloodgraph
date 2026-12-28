@@ -87,6 +87,14 @@
 - `degree-distribution`: degree histogram export (degree, count pairs)
 - `constraint --weighted`: weighted Burt constraint
 
+## 0.22.0 — 2026-12-28
+
+### Commands
+- `dyad-census`: mutual/asymmetric/null dyad counts (directed)
+- `strength`: vertex strength (sum of arc weights, weighted degree)
+- `efficiency-per-vertex`: per-vertex local efficiency
+- `efficiency` also reports mean local efficiency
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

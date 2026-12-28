@@ -1068,6 +1068,22 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
     }
+    if p.cmd == "dyad-census" {
+        let dc = bloodgraph.algos.dyad_census(g)?;
+        let list = Vec.new<str>();
+        list.push("mutual");
+        list.push("${dc.mutual}");
+        list.push("asymmetric");
+        list.push("${dc.asymmetric}");
+        list.push("null");
+        list.push("${dc.null}");
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "strength" {
+        let scores = bloodgraph.algos.strength(g)?;
+        return cmd_scored(p, g, scores, "strength")?;
+    }
     if p.cmd == "has-cycle" {
         let has = bloodgraph.algos.has_cycle(g)?;
         let list = Vec.new<str>();
@@ -1180,6 +1196,22 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         list.push(show_f(lam));
         bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
         return 0;
+    }
+    if p.cmd == "efficiency" {
+        let ge = bloodgraph.algos.global_efficiency(g)?;
+        let le_vec = bloodgraph.algos.local_efficiency_per_vertex(g)?;
+        let le_mean = bloodgraph.algos.mean_of_vec(le_vec);
+        let list = Vec.new<str>();
+        list.push("global_efficiency");
+        list.push(show_f(ge));
+        list.push("local_efficiency_mean");
+        list.push(show_f(le_mean));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "efficiency-per-vertex" {
+        let le_vec = bloodgraph.algos.local_efficiency_per_vertex(g)?;
+        return cmd_scored(p, g, le_vec, "local_efficiency")?;
     }
     if p.cmd == "efficiency" {
         let ge = bloodgraph.algos.global_efficiency(g)?;

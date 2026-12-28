@@ -2520,3 +2520,69 @@ pub fn degree_distribution(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { s
     }
     hist
 }
+// ---- Dyad census (directed): mutual, asymmetric, null counts ----
+pub struct DyadCensus {
+    pub mutual: u64,
+    pub asymmetric: u64,
+    pub null: u64,
+}
+
+pub fn dyad_census(g: view bloodgraph.graph.Graph) -> DyadCensus fails { std.NotFound } {
+    let n = g.n;
+    let mutual: u64 = 0;
+    let asymmetric: u64 = 0;
+    let null: u64 = 0;
+    let has_arc = Vec.filled<bool>(n * n, false);
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            has_arc[u * n + v] = true;
+            i += 1;
+        }
+    }
+    for u in 0..n {
+        for v in (u + 1)..n {
+            let fwd = has_arc[u * n + v];
+            let bwd = has_arc[v * n + u];
+            if fwd && bwd {
+                mutual += 1;
+            } else if fwd || bwd {
+                asymmetric += 1;
+            } else {
+                null += 1;
+            }
+        }
+    }
+    DyadCensus { mutual: mutual, asymmetric: asymmetric, null: null }
+}
+
+// ---- Vertex strength: sum of arc weights for each vertex ----
+pub fn strength(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let out = Vec.filled<f64>(n, 0.0);
+    let weighted = g.weights.len() == g.m;
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        let sum: f64 = 0.0;
+        while i < end {
+            let w = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
+            sum += w;
+            i += 1;
+        }
+        out[u] = sum;
+    }
+    out
+}
+
+// ---- Per-vertex local efficiency ----
+// Returns the local efficiency of each vertex (not just the mean).
+pub fn local_efficiency_per_vertex(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
+    // Same computation as local_efficiency but returns the per-vertex vector
+    let le = local_efficiency(g)?;
+    le
+}
