@@ -2312,3 +2312,68 @@ pub fn mean_of_vec(vals: Vec<f64>) -> f64 {
     }
     sum / n.to_f64()
 }
+
+// ---- Cycle detection: does the directed graph contain a cycle? ----
+// Kahn's algorithm: if topological sort doesn't consume all vertices,
+// the remainder contains cycles.
+pub fn has_cycle(g: view bloodgraph.graph.Graph) -> bool fails { std.NotFound } {
+    let n = g.n;
+    if n == 0 {
+        return false;
+    }
+    let indeg = Vec.filled<u64>(n, 0);
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            indeg[v] += 1;
+            i += 1;
+        }
+    }
+    let queue = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        if indeg[v] == 0 {
+            queue.push(v);
+        }
+    }
+    let processed: u64 = 0;
+    let head: u64 = 0;
+    let head = head;
+    while head < queue.len() {
+        let u = queue[head];
+        head += 1;
+        processed += 1;
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            indeg[v] -= 1;
+            if indeg[v] == 0 {
+                queue.push(v);
+            }
+            i += 1;
+        }
+    }
+    processed < n
+}
+
+// ---- Reachability count from each vertex (directed: forward reach) ----
+// Returns the number of vertices reachable from each vertex (excluding self).
+pub fn reachability_counts(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let n = g.n;
+    let out = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        let d = bfs_dist(g, v)?;
+        let count: u64 = 0;
+        for u in 0..n {
+            if d[u] != INF && u != v {
+                count += 1;
+            }
+        }
+        out[v] = count;
+    }
+    out
+}

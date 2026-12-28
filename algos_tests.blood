@@ -541,3 +541,46 @@ test "local efficiency debug values" {
     }
     assert le.get(0)? >= 0.0;
 }
+
+test "has cycle on directed cycle" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: true,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+        weights: [],
+    };
+    assert has_cycle(g)? == true;
+}
+
+test "has cycle on DAG" {
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 4,
+        directed: true,
+        offsets: [0, 2, 3, 4, 4],
+        targets: [1, 2, 2, 3],
+        names: [],
+        weights: [],
+    };
+    assert has_cycle(g)? == false;
+}
+
+test "reachability on directed path" {
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 6,
+        directed: true,
+        offsets: [0, 1, 2, 3, 3],
+        targets: [1, 2, 3],
+        names: [],
+        weights: [],
+    };
+    let r = reachability_counts(g)?;
+    assert r.get(0)? == 3;
+    assert r.get(1)? == 2;
+    assert r.get(2)? == 1;
+    assert r.get(3)? == 0;
+}

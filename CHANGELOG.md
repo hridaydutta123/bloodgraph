@@ -42,6 +42,12 @@
   from missing unmark. Third rewrite validated on weighted + unweighted
   karate; permanently in the acceptance harness.
 
+## 0.17.0 — 2026-12-28
+
+### Commands
+- `has-cycle`: directed cycle detection (Kahn's algorithm)
+- `reachability`: forward reachability counts per vertex (directed)
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned
