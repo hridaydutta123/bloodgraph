@@ -664,3 +664,98 @@ test "weighted harmonic hand case" {
     assert d < 1.0e-12 && d > -1.0e-12;
     assert h.get(1)? == 0.0;
 }
+
+test "coloring triangle needs three" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 6,
+        directed: false,
+        offsets: [0, 2, 4, 6],
+        targets: [1, 2, 0, 2, 0, 1],
+        names: [],
+        weights: [],
+    };
+    let c = coloring(g)?;
+    assert c.get(0)? != c.get(1)?;
+    assert c.get(1)? != c.get(2)?;
+    assert c.get(0)? != c.get(2)?;
+    // properness must hold on every arc
+    let total: u64 = 0;
+    for v in 0..3 {
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            if c.get(v)? == c.get(w)? {
+                total += 1;
+            }
+            i += 1;
+        }
+    }
+    assert total == 0;
+}
+
+test "independent set on path" {
+    // path 0-1-2: MIS picks 0 and 2
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 4,
+        directed: false,
+        offsets: [0, 1, 3, 4],
+        targets: [1, 0, 2, 1],
+        names: [],
+        weights: [],
+    };
+    let s = independent_set(g)?;
+    assert s.len() == 2;
+}
+
+test "matching on path" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 4,
+        directed: false,
+        offsets: [0, 1, 3, 4],
+        targets: [1, 0, 2, 1],
+        names: [],
+        weights: [],
+    };
+    let p = matching(g)?;
+    assert p.get(0)? == 1;
+    assert p.get(1)? == 0;
+    assert p.get(2)? == std.u64.MAX;
+}
+
+test "vertex cover on path is the hub" {
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 4,
+        directed: false,
+        offsets: [0, 1, 3, 4],
+        targets: [1, 0, 2, 1],
+        names: [],
+        weights: [],
+    };
+    let c = vertex_cover(g)?;
+    assert c.get(1)? == 1;
+    assert c.get(0)? == 0;
+    assert c.get(2)? == 0;
+}
+
+test "weighted betweenness on weighted path" {
+    // 0 -1-> 1 -1-> 2 : vertex 1 lies on the single shortest 0->2 path
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 2,
+        directed: true,
+        offsets: [0, 1, 2, 2],
+        targets: [1, 2],
+        names: [],
+        weights: [1.0, 1.0],
+    };
+    let b = betweenness_weighted_approx(g, 3)?;
+    let b1 = b.get(1)?;
+    let d = b1 - 1.0;
+    assert d < 1.0e-12 && d > -1.0e-12;
+}

@@ -187,6 +187,69 @@ def main():
     if len(sizes) != 3 or any(s < 90 for s in sizes):
         failures.append(f"sbm louvain did not recover 3 blocks: {sizes}")
 
+    # --- weighted betweenness vs NetworkX on a random weighted graph ---
+    import csv as _csv
+    rng2 = _random.Random(31)
+    random = rng2
+    wn = 120
+    wlines = []
+    seen_e = set()
+    for u in range(wn):
+        for _ in range(4):
+            v = random.randrange(wn)
+            if u != v and (min(u, v), max(u, v)) not in seen_e:
+                seen_e.add((min(u, v), max(u, v)))
+                wlines.append(f"{u},{v},{random.randint(1, 9):.1f}")
+    wcsv = os.path.join(tmp, "weighted.csv")
+    with open(wcsv, "w") as f:
+        f.write("\n".join(wlines))
+    wbgraph = os.path.join(tmp, "weighted.bgraph")
+    subprocess.run([BG, "import", wcsv, "-o", wbgraph, "--weighted"],
+                   capture_output=True, text=True, check=True)
+    GW = nx.Graph()
+    with open(wcsv) as f:
+        for row in _csv.reader(f):
+            if len(row) >= 3:
+                GW.add_edge(int(row[0]), int(row[1]), weight=float(row[2]))
+    nxb = nx.betweenness_centrality(GW, weight="weight", normalized=False)
+    bgb = {int(r["vertex"]): float(r["weighted_betweenness"])
+           for r in json.loads(run(["betweenness", wbgraph, "--weighted",
+                                    "--samples", "0", "--format", "json"]))}
+    worst_b = max(abs(bgb[v] - nxb.get(v, 0.0)) for v in GW.nodes)
+    if worst_b > 1e-9:
+        failures.append(f"weighted betweenness worst abs err {worst_b}")
+
+    # --- structure commands: property checks on the main fixture ---
+    def metric(cmd):
+        rows = json.loads(run([cmd, bgraph, "--format", "json"]))
+        return int(rows[0]["value"])
+    ncol = metric("coloring")
+    per_col = {int(r["vertex"]): int(r["coloring"])
+               for r in json.loads(run(["coloring", bgraph, "--membership",
+                                        "--format", "json"]))}
+    bad_col = sum(1 for u, v in G.edges() if per_col[u] == per_col[v])
+    if bad_col:
+        failures.append(f"coloring improper on {bad_col} arcs")
+    mis = metric("independent-set")
+    mis_set = {int(r["vertex"]) for r in json.loads(
+        run(["independent-set", bgraph, "--membership", "--format", "json"]))
+        if str(r.get("independent-set")) == "1"}
+    for u, v in G.edges():
+        if u in mis_set and v in mis_set:
+            failures.append("independent set has an internal arc")
+            break
+    for v in G.nodes:
+        if v not in mis_set and not any(w in mis_set for w in G[v]):
+            failures.append(f"independent set not maximal at {v}")
+            break
+    mm = metric("matching")
+    if mm < 1:
+        failures.append("matching empty")
+    vc = metric("vertex-cover")
+    max_match = len(nx.max_weight_matching(G))
+    if vc > 2 * max_match:
+        failures.append(f"vertex cover {vc} exceeds 2-approx {2 * max_match}")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:
@@ -194,7 +257,8 @@ def main():
         sys.exit(1)
     print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
           f"components, kcore, degree, assortativity, robustness, louvain, "
-          f"triad-census (16 types), SBM recovery all match NetworkX")
+          f"triad-census (16 types), SBM recovery, weighted betweenness, "
+          f"coloring/MIS/matching/cover properties all match NetworkX")
 
 
 if __name__ == "__main__":

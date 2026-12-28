@@ -48,16 +48,16 @@ bloodgraph convert network.graphml -o network.bgraph
 ## Commands
 
 `doctor` · `import` (weighted) · `convert` (GraphML) · `info` · `stats` ·
-`degree --centrality` · `pagerank` · `hits` · `betweenness` · `closeness` ·
+`degree --centrality` · `pagerank` · `hits` · `betweenness` (unweighted / weighted / exact) · `closeness` ·
 `harmonic` · `eigenvector` · `communities` (label-prop + Louvain) ·
 `components` · `scc` · `triangles` · `triad-census` (16 types) · `clustering [--local]` · `kcore` ·
 `shortest-path` · `dijkstra` (weighted) · `mst` (Prim) · `max-flow` ·
-`diameter` · `articulation` · `bridges` · `reciprocity` · `assortativity` ·
+`diameter` · `articulation` · `bridges` · `coloring` · `independent-set` · `matching` · `vertex-cover` · `reciprocity` · `assortativity` ·
 `link-score` (Jaccard / Adamic-Adar / resource allocation / PA) · `robustness` ·
 `filter` · `sample` · `generate` (BA, ER, Watts–Strogatz, SBM,
 complete, star, grid) · `analyze` · `run` · `benchmark` · `plan`
 
-See `bloodgraph --help` for every flag.
+Per-command reference with notes: [`docs/COMMANDS.md`](docs/COMMANDS.md). `bloodgraph --help` lists every flag.
 
 ## Input / output
 
@@ -149,7 +149,7 @@ a recorded run.
 
 ## Correctness & validation
 
-- `scripts/bt.sh blood test` — 72 hand-verified unit tests.
+- `scripts/bt.sh blood test` — 77 hand-verified unit tests.
   (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
 - `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
   families (needs `networkx`, `scipy`).

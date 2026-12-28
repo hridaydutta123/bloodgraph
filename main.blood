@@ -746,12 +746,15 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "closeness")?;
     }
     if p.cmd == "betweenness" {
-        let scores = if p.opts.model == "exact" {
+        let scores = if p.opts.model == "weighted" {
+            bloodgraph.algos.betweenness_weighted_approx(g, p.opts.samples)?
+        } else if p.opts.model == "exact" {
             bloodgraph.algos.betweenness_approx(g, g.n)?
         } else {
             bloodgraph.algos.betweenness_approx(g, p.opts.samples)?
         };
-        return cmd_scored(p, g, scores, "betweenness")?;
+        let name = if p.opts.model == "weighted" { "weighted_betweenness" } else { "betweenness" };
+        return cmd_scored(p, g, scores, name)?;
     }
     if p.cmd == "kcore" {
         let core = bloodgraph.algos.kcore(g)?;
@@ -1218,6 +1221,86 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             rows.push(r);
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "coloring" || p.cmd == "independent-set" || p.cmd == "matching" || p.cmd == "vertex-cover" {
+        let detail: Vec<u64> = if p.cmd == "coloring" {
+            bloodgraph.algos.coloring(g)?
+        } else if p.cmd == "independent-set" {
+            bloodgraph.algos.independent_set(g)?
+        } else if p.cmd == "matching" {
+            bloodgraph.algos.matching(g)?
+        } else {
+            bloodgraph.algos.vertex_cover(g)?
+        };
+        let detail: Vec<u64> = if p.cmd == "independent-set" {
+            // compacted member list -> per-vertex 0/1 membership vector
+            let marks = Vec.filled<u64>(g.n, 0);
+            for m in detail.view_of() {
+                marks.set(m, 1)?;
+            }
+            marks
+        } else {
+            detail
+        };
+        if p.opts.membership {
+            let cols = Vec.new<str>();
+            cols.push("vertex");
+            cols.push("label");
+            cols.push(p.cmd.clone());
+            let rows = Vec.new<Vec<str>>();
+            for v in 0..g.n {
+                let r = Vec.new<str>();
+                r.push(bloodgraph.graph.label(g, v).clone());
+                r.push("${v}");
+                let cell = if p.cmd == "matching" && detail.get(v)? == std.u64.MAX {
+                    "-".clone()
+                } else {
+                    "${detail.get(v)?}".clone()
+                };
+                r.push(cell);
+                rows.push(r);
+            }
+            bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+            return 0;
+        }
+        // summary metrics
+        let list = Vec.new<str>();
+        let cols = metric_cols();
+        if p.cmd == "coloring" {
+            let ncol: u64 = 0;
+            for v in 0..g.n {
+                if detail.get(v)? + 1 > ncol {
+                    ncol = detail.get(v)? + 1;
+                }
+            }
+            list.push("colors");
+            list.push("$ncol");
+        } else if p.cmd == "independent-set" {
+            let msize: u64 = 0;
+            for v in 0..g.n {
+                msize += detail.get(v)?;
+            }
+            list.push("independent_set_size");
+            list.push("$msize");
+        } else if p.cmd == "matching" {
+            let mc: u64 = 0;
+            for v in 0..g.n {
+                if detail.get(v)? != std.u64.MAX {
+                    mc += 1;
+                }
+            }
+            list.push("matched_edges");
+            list.push("${mc / 2}");
+        } else {
+            let vc: u64 = 0;
+            for v in 0..g.n {
+                vc += detail.get(v)?;
+            }
+            list.push("vertex_cover_size");
+            list.push("$vc");
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, metric_rows(list)?)?;
         return 0;
     }
 if p.cmd == "dyad-census" {

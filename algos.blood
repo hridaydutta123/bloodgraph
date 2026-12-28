@@ -3065,3 +3065,286 @@ pub fn triad_census(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
     census.set(0, all3 - counted)?;
     census
 }
+
+// ---- Weighted betweenness: Brandes over Dijkstra shortest paths ----
+pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f64> fails { std.NotFound } {
+    let bc = Vec.filled<f64>(g.n, 0.0);
+    let n = g.n;
+    if n == 0 {
+        return bc;
+    }
+    let s = if samples == 0 || samples > n { n } else { samples };
+    let stride = n / s;
+    let dist = Vec.filled<f64>(n, 0.0);
+    let sigma = Vec.filled<f64>(n, 0.0);
+    let delta = Vec.filled<f64>(n, 0.0);
+    let done = Vec.filled<bool>(n, false);
+    let order = Vec.with_capacity<u64>(n);
+    let si: u64 = 0;
+    while si < s {
+        let src = si * stride;
+        for v in 0..n {
+            dist.set(v, INF_D)?;
+            sigma.set(v, 0.0)?;
+            delta.set(v, 0.0)?;
+            done.set(v, false)?;
+        }
+        order.clear();
+        dist.set(src, 0.0)?;
+        sigma.set(src, 1.0)?;
+        // Dijkstra with path counting; finalization order doubles as the
+        // dependency accumulation order (all predecessors finalize first)
+        let it = Vec.filled<u64>(1, 0);
+        while it.get(0)? < n {
+            let best = Vec.filled<u64>(1, std.u64.MAX);
+            let bv = Vec.filled<f64>(1, INF_D);
+            for v in 0..n {
+                if done.get(v)? {
+                    continue;
+                }
+                if dist.get(v)? < bv.get(0)? {
+                    bv.set(0, dist.get(v)?)?;
+                    best.set(0, v)?;
+                }
+            }
+            let b = best.get(0)?;
+            if b == std.u64.MAX {
+                break;
+            }
+            done.set(b, true)?;
+            order.push(b);
+            let start = g.offsets.get(b)?;
+            let end = g.offsets.get(b + 1)?;
+            let i = start;
+            while i < end {
+                let w = g.targets.get(i)?.to_u64();
+                let nd = dist.get(b)? + arc_weight(g, i);
+                if nd < dist.get(w)? {
+                    let sb = sigma.get(b)?;
+                    dist.set(w, nd)?;
+                    sigma.set(w, sb)?;
+                } else if nd == dist.get(w)? && !done.get(w)? {
+                    let sb2 = sigma.get(b)?;
+                    let sw = sigma.get(w)?;
+                    sigma.set(w, sw + sb2)?;
+                }
+                i += 1;
+            }
+            it.set(0, it.get(0)? + 1)?;
+        }
+        // back-propagate dependencies in reverse finalization order
+        let kc = Vec.filled<u64>(1, order.len());
+        while kc.get(0)? > 0 {
+            kc.set(0, kc.get(0)? - 1)?;
+            let u = order.get(kc.get(0)?)?;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let w = g.targets.get(i)?.to_u64();
+                let du = dist.get(u)?;
+                if du != INF_D && dist.get(w)? != INF_D && du + arc_weight(g, i) == dist.get(w)? && sigma.get(w)? > 0.0 {
+                    let coef: f64 = sigma.get(u)? / sigma.get(w)? * (1.0 + delta.get(w)?);
+                    delta.set(u, delta.get(u)? + coef)?;
+                }
+                i += 1;
+            }
+            if u != src {
+                bc.set(u, bc.get(u)? + delta.get(u)?)?;
+            }
+        }
+        si += 1;
+    }
+    let scale: f64 = n.to_f64() / s.to_f64();
+    let half: f64 = if g.directed { 1.0 } else { 0.5 };
+    for v in 0..n {
+        bc.set(v, bc.get(v)? * scale * half)?;
+    }
+    bc
+}
+
+// ---- Greedy graph coloring (first-fit over descending degree) ----
+pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let colors = Vec.filled<u64>(g.n, std.u64.MAX);
+    // vertex order: degree descending, ties by index
+    let used = Vec.filled<bool>(g.n, false);
+    let order = Vec.with_capacity<u64>(g.n);
+    let cnt = Vec.filled<u64>(1, 0);
+    while cnt.get(0)? < g.n {
+        let best = Vec.filled<u64>(1, std.u64.MAX);
+        let bd = Vec.filled<u64>(1, 0);
+        for v in 0..g.n {
+            if used.get(v)? {
+                continue;
+            }
+            let d = bloodgraph.graph.degree(g, v);
+            if d > bd.get(0)? {
+                bd.set(0, d)?;
+                best.set(0, v)?;
+            }
+        }
+        let b = best.get(0)?;
+        if b == std.u64.MAX {
+            break;
+        }
+        used.set(b, true)?;
+        order.push(b);
+        cnt.set(0, cnt.get(0)? + 1)?;
+    }
+    let ncol = Vec.filled<u64>(1, 0);
+    let oi: u64 = 0;
+    while oi < order.len() {
+        let v = order.get(oi)?;
+        // neighbor color marks
+        let banned = Vec.filled<bool>(ncol.get(0)? + 1, false);
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            let cw = colors.get(w)?;
+            if cw != std.u64.MAX && cw < banned.len() {
+                banned.set(cw, true)?;
+            }
+            i += 1;
+        }
+        let c: u64 = 0;
+        let cc = Vec.filled<u64>(1, 0);
+        while cc.get(0)? < banned.len() && banned.get(cc.get(0)?)? {
+            cc.set(0, cc.get(0)? + 1)?;
+        }
+        let picked = cc.get(0)?;
+        colors.set(v, picked)?;
+        if picked + 1 > ncol.get(0)? {
+            ncol.set(0, picked + 1)?;
+        }
+        oi += 1;
+    }
+    colors
+}
+
+// ---- Maximal independent set (greedy, degree ascending) ----
+pub fn independent_set(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let in_set = Vec.filled<bool>(g.n, false);
+    let decided = Vec.filled<bool>(g.n, false);
+    let cnt = Vec.filled<u64>(1, 0);
+    while cnt.get(0)? < g.n {
+        // pick the smallest-degree undecided vertex
+        let best = Vec.filled<u64>(1, std.u64.MAX);
+        let bd = Vec.filled<u64>(1, std.u64.MAX);
+        for v in 0..g.n {
+            if decided.get(v)? {
+                continue;
+            }
+            let d = bloodgraph.graph.degree(g, v);
+            if d < bd.get(0)? {
+                bd.set(0, d)?;
+                best.set(0, v)?;
+            }
+        }
+        let b = best.get(0)?;
+        if b == std.u64.MAX {
+            break;
+        }
+        in_set.set(b, true)?;
+        decided.set(b, true)?;
+        cnt.set(0, cnt.get(0)? + 1)?;
+        let start = g.offsets.get(b)?;
+        let end = g.offsets.get(b + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            if !decided.get(w)? {
+                decided.set(w, true)?;
+                cnt.set(0, cnt.get(0)? + 1)?;
+            }
+            i += 1;
+        }
+    }
+    // compact: members first
+    let out = Vec.with_capacity<u64>(g.n);
+    for v in 0..g.n {
+        if in_set.get(v)? {
+            out.push(v);
+        }
+    }
+    out
+}
+
+// ---- Maximal matching (greedy, deterministic arc order) ----
+pub fn matching(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    // returns matched partner per vertex (std.u64.MAX if unmatched)
+    let partner = Vec.filled<u64>(g.n, std.u64.MAX);
+    for u in 0..g.n {
+        if partner.get(u)? != std.u64.MAX {
+            continue;
+        }
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if v != u && partner.get(v)? == std.u64.MAX {
+                partner.set(u, v)?;
+                partner.set(v, u)?;
+                break;
+            }
+            i += 1;
+        }
+    }
+    partner
+}
+
+// ---- Vertex cover (greedy max-degree 2-approx) ----
+// returns per-vertex 0/1 membership
+pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+    let in_cover = Vec.filled<bool>(g.n, false);
+    let live_deg = Vec.filled<u64>(g.n, 0);
+    let remaining = Vec.filled<u64>(1, 0);
+    for v in 0..g.n {
+        live_deg.set(v, bloodgraph.graph.degree(g, v))?;
+        if bloodgraph.graph.degree(g, v) > 0 {
+            remaining.set(0, remaining.get(0)? + 1)?;
+        }
+    }
+    while remaining.get(0)? > 0 {
+        let best = Vec.filled<u64>(1, std.u64.MAX);
+        let bd = Vec.filled<u64>(1, 0);
+        for v in 0..g.n {
+            if in_cover.get(v)? || live_deg.get(v)? == 0 {
+                continue;
+            }
+            if live_deg.get(v)? > bd.get(0)? {
+                bd.set(0, live_deg.get(v)?)?;
+                best.set(0, v)?;
+            }
+        }
+        let b = best.get(0)?;
+        if b == std.u64.MAX {
+            break;
+        }
+        in_cover.set(b, true)?;
+        remaining.set(0, remaining.get(0)? - 1)?;
+        let start = g.offsets.get(b)?;
+        let end = g.offsets.get(b + 1)?;
+        let i = start;
+        while i < end {
+            let w = g.targets.get(i)?.to_u64();
+            if live_deg.get(w)? > 0 {
+                live_deg.set(w, live_deg.get(w)? - 1)?;
+                if live_deg.get(w)? == 0 {
+                    remaining.set(0, remaining.get(0)? - 1)?;
+                }
+            }
+            i += 1;
+        }
+        live_deg.set(b, 0)?;
+    }
+    let out = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        if in_cover.get(v)? {
+            out.set(v, 1)?;
+        }
+    }
+    out
+}

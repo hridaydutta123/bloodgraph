@@ -170,6 +170,21 @@
 ### Docs
 - `--help` refreshed for all new commands and flags.
 
+## 0.29.0 — 2026-12-28
+
+### Commands
+- `betweenness --weighted`: Brandes over Dijkstra shortest paths — matches
+  `nx.betweenness_centrality(weight=...)` to 2.8e-14; permanent crosscheck.
+- `coloring`: greedy first-fit over descending degree (properness asserted
+  on every arc in the crosscheck).
+- `independent-set`, `matching`, `vertex-cover`: greedy maximal/2-approx
+  structure commands with `--membership` per-vertex listings.
+- `--help` documents every flag of every command.
+
+### Docs
+- `docs/COMMANDS.md`: full per-command reference with notes, examples of
+  the validation discipline for each family.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

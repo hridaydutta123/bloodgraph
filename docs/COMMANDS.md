@@ -1,0 +1,85 @@
+# Command reference
+
+Every command reads a `.bgraph` graph (or ingests text on the fly) and writes
+to stdout. `--format table|csv|tsv|json|jsonl` works everywhere; diagnostics
+go to stderr. `--top N` truncates per-vertex listings to the N highest
+scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
+
+## Ingest / store
+
+| Command | What it does |
+|---|---|
+| `import <csv> -o out.bgraph [--directed] [--weighted]` | Streams a text edge list (~1 MiB buffer, never fully resident). `src,dst` or space-separated; `#` comments; `-` reads stdin. A 3rd column is the weight with `--weighted`; integer-id files take the dense fast path (no ID table). |
+| `convert <in> -o out.bgraph [--directed]` | GraphML / Pajek `.net` / Graphviz DOT / node-link JSON → `.bgraph`, sniffed by extension. |
+| `export <g.bgraph> -o out` | To GraphML (`.graphml`), Pajek (`.net`), DOT (`.dot`/`.gv`), node-link JSON (default), or weighted CSV (`.csv`). All exports reimport losslessly (verified in the acceptance harness). |
+| `info` | Storage summary: n, m, directedness, bytes. |
+| `doctor` | Environment report. |
+
+## Centrality
+
+| Command | Notes |
+|---|---|
+| `degree [--centrality] [--model in]` | Degree / Freeman centrality / in-degree. |
+| `pagerank [--weighted]` | Power iteration, L1 tol 1e-8. `pagerank_par` used when `--threads > 1`. |
+| `hits` | Hubs & authorities. |
+| `betweenness [--samples N] [--exact] [--weighted]` | Brandes. `--exact` = all sources; `--weighted` = Dijkstra shortest paths (matches `nx.betweenness_centrality(weight=...)` to 1e-14). |
+| `closeness` / `closeness-weighted` | Unweighted / Dijkstra closeness. |
+| `harmonic [--weighted]` | Harmonic centrality, unweighted or weighted. |
+| `eigenvector` | Power iteration. |
+| `katz` | Attenuated walks. |
+| `constraint [--weighted]` | Burt structural holes (matches NetworkX to 1.7e-16). |
+| `strength` | Weighted degree. |
+
+## Structure
+
+| Command | Notes |
+|---|---|
+| `components` / `strongly-connected` | Union-Find / iterative Tarjan. |
+| `triangles [--per-vertex]` | Sorted-adjacency counting. |
+| `clustering [--local]` | Global / per-vertex / weighted. |
+| `kcore` | Batagelj–Zaversnik. |
+| `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
+| `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
+| `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
+| `density`, `diameter --approximate`, `eccentricity`, `average-path-length`, `small-world`, `spectral-radius`, `efficiency`, `efficiency-per-vertex`, `reachability` | Global structure. |
+| `shortest-path --from V --to W`, `dijkstra --from V`, `mst`, `max-flow --from V --to W` | Paths, Prim MST, Edmonds–Karp. |
+| `articulation`, `bridges`, `has-cycle`, `neighbors --from V`, `edges [--weighted]` | Cut structure and adjacency. |
+| `coloring` | Greedy first-fit over descending degree; proper by construction. `--membership` lists per-vertex colors. |
+| `independent-set` | Greedy maximal independent set (min-degree first). |
+| `matching` | Greedy maximal matching. |
+| `vertex-cover` | Greedy max-degree 2-approximation. |
+
+## Communities
+
+| Command | Notes |
+|---|---|
+| `communities [--algorithm label-prop\|louvain] [--membership]` | Partition detection; `--membership` exports vertex→community. |
+| `conductance`, `coverage`, `modularity-score [--per-community]` | Partition quality on the Louvain partition. |
+
+## Link prediction / robustness
+
+`link-score --method jaccard|adamic-adar|resource-allocation|preferential-attachment`,
+`link-prediction`, `robustness`.
+
+## Transform / generate / run
+
+| Command | Notes |
+|---|---|
+| `filter --min-degree K -o out.bgraph` | Induced subgraph on degree ≥ K. |
+| `sample --vertices N -o out.bgraph` | Deterministic stride sample. |
+| `generate --model M --nodes N -o out.bgraph` | `barabasi-albert` (Fenwick linear preferential attachment), `erdos-renyi` (`--probability`), `watts-strogatz` (`--m`, `--probability` = β), `sbm` (`--blocks`, `--probability-in`, `--probability-out`), `complete`, `star`, `grid`, `random-regular`. All seeded via `--seed`. |
+| `visualize [-o out.html] [--svg -o out.svg]` | Interactive self-contained HTML (FR layout, pan/zoom) or publication SVG. >5k vertices fall back to circular layout. |
+| `analyze --algorithms a,b,c` | Batch metrics, one load. |
+| `run <pipeline.toml>` | Declarative batch: graph loaded once. |
+| `benchmark`, `plan --algorithm A` | Timing report / resource estimate. |
+
+## Validation discipline
+
+- 77 unit tests with hand-verified answers: `scripts/bt.sh blood test`.
+- `python3 bench/crosscheck.py` — NetworkX cross-validation: 9 algorithm
+  families + triad census (exact, 16 types) + weighted betweenness +
+  SBM block recovery + structure-command property checks.
+- `python3 bench/karate_check.py` — Karate Club acceptance vs NetworkX AND
+  igraph, including Pajek/DOT export→reimport roundtrips.
+
+No performance claim ships without a recorded run in `bench/`.
