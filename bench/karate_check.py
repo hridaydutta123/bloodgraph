@@ -326,6 +326,21 @@ def main():
     if len(comms_bg) != len(cond_rows):
         failures.append("conductance row count mismatch")
 
+    # -- export -> reimport roundtrips (Pajek + DOT) --
+    base_t = int(kv(["triangles", bgraph])["triangles"])
+    for ext in (".net", ".dot"):
+        exp_path = f"/tmp/karate_rt{ext}"
+        run(["export", bgraph, "-o", exp_path])
+        rt_path = f"/tmp/karate_rt{ext}.bgraph"
+        run(["convert", exp_path, "-o", rt_path])
+        rt_t = int(kv(["triangles", rt_path])["triangles"])
+        if rt_t != base_t:
+            failures.append(f"{ext} roundtrip triangles: {rt_t} != {base_t}")
+        if ext == ".net":
+            Gp = nx.Graph(nx.read_pajek(exp_path))
+            if Gp.number_of_edges() != G.number_of_edges():
+                failures.append(f"pajek export edge count {Gp.number_of_edges()} != {G.number_of_edges()}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:

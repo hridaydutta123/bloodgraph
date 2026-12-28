@@ -14,6 +14,46 @@ pub struct Tokens {
     pub w: f64,
 }
 
+// strip trailing statement terminator and graphviz attribute list
+fn dot_clean(s: str) -> str {
+    let t = s.trim();
+    if t.contains("[") {
+        let idx = try { t.find("[")? } catch { _ => return t };
+        return t[0 .. idx].trim().clone();
+    }
+    if t.ends_with(";") {
+        return t[0 .. t.len() - 1].trim().clone();
+    }
+    t
+}
+
+fn unquote(s: str) -> str {
+    let t = s.trim();
+    if t.len() >= 2 && t.byte(0) == 34 && t.byte(t.len() - 1) == 34 {
+        return t[1 .. t.len() - 1].trim().clone();
+    }
+    t
+}
+
+// find a quoted label inside a line, e.g. pajek vertex lines: 12 "alice"
+fn quoted_label(s: str) -> str {
+    // returns "" when the line has no quoted label
+    let has_q = s.contains("\"");
+    if !has_q {
+        return "";
+    }
+    let q1 = try { s.find("\"")? } catch { _ => return "" };
+    if q1 + 1 >= s.len() {
+        return "";
+    }
+    let rest = s[q1 + 1 .. s.len()].clone();
+    if !rest.contains("\"") {
+        return "";
+    }
+    let q2 = try { rest.find("\"")? } catch { _ => return "" };
+    rest[0 .. q2].clone()
+}
+
 fn edge_tokens(line: str) -> Tokens fails { ImportError, std.NotFound } {
     let parts = if line.contains(",") { line.split(",") } else { line.split(" ") };
     let t = Vec.new<str>();
@@ -527,33 +567,65 @@ pub fn from_pajek_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph 
             continue;
         }
         if s.starts_with("*") {
-            // pajek sections: *Vertices, *Arcs, *Edges (case-insensitive)
             if s.contains("Arcs") || s.contains("arcs") || s.contains("ARCS") || s.contains("Edges") || s.contains("edges") || s.contains("EDGES") {
                 in_edges = true;
             }
             continue;
         }
         if !in_edges {
-            // vertex line: id "label" [extras...]
+            // vertex line: id ["label"] [extras]
             let t = s.split(" ");
             let vid = t.get(0)?.trim().clone();
-            intern(mut ids, mut names, mut deg, vid)?;
+            let id = intern(mut ids, mut names, mut deg, vid)?;
+            let lab = quoted_label(s);
+            if lab.len() > 0 {
+                names.set(id, lab)?;
+            }
         } else {
             // arc/edge line: src dst [weight]
-            let t = s.split(" ");
-            if t.len() < 2 {
-                continue;
-            }
-            let a = intern(mut ids, mut names, mut deg, t.get(0)?.trim().clone())?;
-            let b = intern(mut ids, mut names, mut deg, t.get(1)?.trim().clone())?;
+            let t = edge_tokens(s)?;
+            let a = intern(mut ids, mut names, mut deg, t.a)?;
+            let b = intern(mut ids, mut names, mut deg, t.b)?;
             deg.set(a, deg.get(a)? + 1)?;
-            let directed = directed_opt;
-            if !directed && a != b {
+            if !directed_opt && a != b {
                 deg.set(b, deg.get(b)? + 1)?;
             }
         }
     }
-    weight_graph(names, deg, directed_opt)?
+    let g = weight_graph(names, deg, directed_opt)?;
+    // pass 2: fill CSR targets (+ weights) from the arc/edge section
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    let filling: bool = false;
+    for line in lines.view_of() {
+        let s = line.trim();
+        if s.len() == 0 || s.starts_with("%") {
+            continue;
+        }
+        if s.starts_with("*") {
+            if s.contains("Arcs") || s.contains("arcs") || s.contains("ARCS") || s.contains("Edges") || s.contains("edges") || s.contains("EDGES") {
+                filling = true;
+            }
+            continue;
+        }
+        if !filling {
+            continue;
+        }
+        let t = edge_tokens(s)?;
+        let a = ids.get(t.a)?;
+        let b = ids.get(t.b)?;
+        g.targets.set(cursor.get(a)?, b.to_u32())?;
+        g.weights.set(cursor.get(a)?, t.w)?;
+        cursor.set(a, cursor.get(a)? + 1)?;
+        if !directed_opt && a != b {
+            g.targets.set(cursor.get(b)?, a.to_u32())?;
+            g.weights.set(cursor.get(b)?, t.w)?;
+            cursor.set(b, cursor.get(b)? + 1)?;
+        }
+    }
+    g
 }
 
 pub fn is_pajek(path: str) -> bool {
@@ -573,7 +645,7 @@ pub fn from_dot_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph ne
     let deg = Vec.new<u64>();
     for line in lines.view_of() {
         let s = line.trim();
-        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
+        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("strict") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
             continue;
         }
         let has_arrow = s.contains("->");
@@ -586,24 +658,50 @@ pub fn from_dot_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph ne
         if parts.len() < 2 {
             continue;
         }
-        let src_s = parts.get(0)?.trim().clone();
-        let dst_s = parts.get(1)?.trim().clone();
-        let dst = if dst_s.contains("[") {
-            let idx = dst_s.find("[")?;
-            dst_s[0 .. idx].trim().clone()
-        } else if dst_s.ends_with(";") {
-            dst_s[0 .. dst_s.len() - 1].trim().clone()
-        } else {
-            dst_s.trim().clone()
-        };
+        let src_s = unquote(dot_clean(parts.get(0)?.trim().clone()));
+        let dst_s = unquote(dot_clean(parts.get(1)?.trim().clone()));
         let a = intern(mut ids, mut names, mut deg, src_s)?;
-        let b = intern(mut ids, mut names, mut deg, dst)?;
+        let b = intern(mut ids, mut names, mut deg, dst_s)?;
         deg.set(a, deg.get(a)? + 1)?;
         if !directed && a != b {
             deg.set(b, deg.get(b)? + 1)?;
         }
     }
-    weight_graph(names, deg, directed)?
+    let g = weight_graph(names, deg, directed)?;
+    // pass 2: fill CSR targets from the edge statements
+    let cursor = Vec.with_capacity<u64>(g.n);
+    for off in g.offsets.view_of() {
+        cursor.push(off);
+    }
+    for line in lines.view_of() {
+        let s = line.trim();
+        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("strict") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
+            continue;
+        }
+        let has_arrow = s.contains("->");
+        let has_line = s.contains("--") && !s.contains("->");
+        if !has_arrow && !has_line {
+            continue;
+        }
+        let sep = if has_arrow { "->" } else { "--" };
+        let parts = s.split(sep);
+        if parts.len() < 2 {
+            continue;
+        }
+        let src_s = unquote(dot_clean(parts.get(0)?.trim().clone()));
+        let dst_s = unquote(dot_clean(parts.get(1)?.trim().clone()));
+        let a = ids.get(src_s)?;
+        let b = ids.get(dst_s)?;
+        g.targets.set(cursor.get(a)?, b.to_u32())?;
+        g.weights.set(cursor.get(a)?, 1.0)?;
+        cursor.set(a, cursor.get(a)? + 1)?;
+        if !directed && a != b {
+            g.targets.set(cursor.get(b)?, a.to_u32())?;
+            g.weights.set(cursor.get(b)?, 1.0)?;
+            cursor.set(b, cursor.get(b)? + 1)?;
+        }
+    }
+    g
 }
 
 pub fn is_dot(path: str) -> bool {

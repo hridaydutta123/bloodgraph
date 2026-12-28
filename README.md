@@ -142,7 +142,7 @@ a recorded run.
 
 ## Correctness & validation
 
-- `scripts/bt.sh blood test` — 69 hand-verified unit tests.
+- `scripts/bt.sh blood test` — 71 hand-verified unit tests.
   (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
 - `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
   families (needs `networkx`, `scipy`).

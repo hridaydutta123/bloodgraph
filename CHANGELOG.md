@@ -142,6 +142,24 @@
   "1.2.3" are now quoted instead of emitted as invalid JSON.
 - `AlgoError.NeedsDirected` with a clear message for directed-only commands.
 
+## 0.27.0 — 2026-12-28
+
+### Fixed (critical)
+- **Pajek and DOT import produced corrupt graphs**: the CSR target array was
+  never filled (every arc pointed at vertex 0) since these importers were
+  added. Both now use a two-pass intern+fill and roundtrip exactly — verified
+  against NetworkX (triangles, directed triad census). Unit regression tests
+  added.
+- DOT import now strips quotes and `;`/`[attrs]`; Pajek import reads
+  quoted vertex labels and arc weights.
+
+### Commands
+- `export -o out.net`: Pajek export (reads back in NetworkX `read_pajek`).
+- `export -o out.dot` / `.gv`: Graphviz DOT export.
+- `convert` now sniffs GraphML / Pajek / DOT by extension (was GraphML-only).
+- `modularity-score --per-community`: size, internal arcs and Q contribution
+  per community.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

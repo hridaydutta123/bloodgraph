@@ -281,7 +281,7 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--blocks" {
             opts.blocks = parse_num(next_val(args, i)?)?;
             i += 1;
-        } else if a == "--membership" {
+        } else if a == "--membership" || a == "--per-community" {
             opts.membership = true;
         } else if a == "--threads" {
             opts.threads = parse_num(next_val(args, i)?)?;
@@ -690,8 +690,17 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         if p.opts.out == "" {
             fail CliErr.BadUsage;
         }
-        let text = std.sys.Fs.read_text(p.input)?;
-        let g = bloodgraph.import.from_graphml(text, false)?;
+        let g = if bloodgraph.import.is_graphml(p.input) {
+            let text = std.sys.Fs.read_text(p.input)?;
+            bloodgraph.import.from_graphml(text, p.opts.directed)?
+        } else if bloodgraph.import.is_pajek(p.input) {
+            bloodgraph.import.from_pajek_file(p.input, p.opts.directed)?
+        } else if bloodgraph.import.is_dot(p.input) {
+            bloodgraph.import.from_dot_file(p.input, p.opts.directed)?
+        } else {
+            let text = std.sys.Fs.read_text(p.input)?;
+            bloodgraph.import.from_graphml(text, p.opts.directed)?
+        };
         bloodgraph.graph.save(g, p.opts.out)?;
         std.sys.Stdio.eprintln("converted: n=${g.n} m=${g.m} -> ${p.opts.out}");
         return 0;
@@ -957,6 +966,63 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
     if p.cmd == "export" {
         if p.opts.out == "" {
             fail CliErr.BadUsage;
+        }
+        if p.opts.out.ends_with(".net") {
+            // Pajek: *Vertices + *Edges/*Arcs
+            let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 32 + g.m * 16);
+            buf.push_str("*Vertices ${g.n}\n");
+            for v in 0..g.n {
+                let lab = bloodgraph.graph.label(g, v);
+                let quoted = if lab.byte(0) == 34 { lab } else { "\"${lab}\"" };
+                buf.push_str("${v + 1} ${quoted}\n");
+            }
+            buf.push_str(if g.directed { "*Arcs ${g.m}\n" } else { "*Edges ${g.m / 2}\n" });
+            for u in 0..g.n {
+                let start = g.offsets.get(u)?;
+                let end = g.offsets.get(u + 1)?;
+                let i = start;
+                while i < end {
+                    let v = g.targets.get(i)?.to_u64();
+                    if g.directed || u < v {
+                        buf.push_str("${u + 1} ${v + 1}\n");
+                    }
+                    i += 1;
+                }
+            }
+            std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+            std.sys.Stdio.eprintln("exported Pajek (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
+            return 0;
+        }
+        if p.opts.out.ends_with(".gv") || p.opts.out.ends_with(".dot") {
+            // Graphviz DOT
+            let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 32 + g.m * 20);
+            buf.push_str(if g.directed { "digraph \"bloodgraph_export\" {\n" } else { "graph \"bloodgraph_export\" {\n" });
+            for v in 0..g.n {
+                let lab = bloodgraph.graph.label(g, v);
+                let quoted = if lab.byte(0) == 34 { lab } else { "\"${lab}\"" };
+                buf.push_str("  ${quoted};\n");
+            }
+            let sep = if g.directed { " -> " } else { " -- " };
+            for u in 0..g.n {
+                let start = g.offsets.get(u)?;
+                let end = g.offsets.get(u + 1)?;
+                let i = start;
+                while i < end {
+                    let v = g.targets.get(i)?.to_u64();
+                    if g.directed || u < v {
+                        let lu = bloodgraph.graph.label(g, u);
+                        let lv = bloodgraph.graph.label(g, v);
+                        let qu = if lu.byte(0) == 34 { lu } else { "\"${lu}\"" };
+                        let qv = if lv.byte(0) == 34 { lv } else { "\"${lv}\"" };
+                        buf.push_str("  ${qu}${sep}${qv};\n");
+                    }
+                    i += 1;
+                }
+            }
+            buf.push_str("}\n");
+            std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+            std.sys.Stdio.eprintln("exported DOT (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
+            return 0;
         }
         if p.opts.out.ends_with(".graphml") {
             bloodgraph.viz.write_graphml(g, p.opts.out, "bloodgraph_export")?;
@@ -1225,6 +1291,51 @@ if p.cmd == "dyad-census" {
     }
     if p.cmd == "modularity-score" {
         let labels = bloodgraph.algos.louvain(g)?;
+        if p.opts.membership {
+            // per-community quality report: size, internal arcs, Q contribution
+            let ncom: u64 = 0;
+            for v in 0..g.n {
+                if labels[v] + 1 > ncom {
+                    ncom = labels[v] + 1;
+                }
+            }
+            let size_c = Vec.filled<u64>(ncom, 0);
+            let in_c = Vec.filled<f64>(ncom, 0.0);
+            let deg_c = Vec.filled<f64>(ncom, 0.0);
+            for u in 0..g.n {
+                let cu = labels[u];
+                size_c.set(cu, size_c.get(cu)? + 1)?;
+                deg_c.set(cu, deg_c.get(cu)? + bloodgraph.graph.degree(g, u).to_f64())?;
+                let start = g.offsets.get(u)?;
+                let end = g.offsets.get(u + 1)?;
+                let i = start;
+                while i < end {
+                    let v = g.targets.get(i)?.to_u64();
+                    if labels[v] == cu {
+                        in_c.set(cu, in_c.get(cu)? + 1.0)?;
+                    }
+                    i += 1;
+                }
+            }
+            let m2 = g.m.to_f64();
+            let cols = Vec.new<str>();
+            cols.push("community");
+            cols.push("size");
+            cols.push("internal_arcs");
+            cols.push("q_contribution");
+            let rows = Vec.new<Vec<str>>();
+            for c in 0..ncom {
+                let r = Vec.new<str>();
+                r.push("${c}");
+                r.push("${size_c.get(c)?}");
+                r.push(show_f(in_c.get(c)? / 2.0));
+                let q = in_c.get(c)? / m2 - (deg_c.get(c)? / m2) * (deg_c.get(c)? / m2);
+                r.push(show_f(q));
+                rows.push(r);
+            }
+            bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+            return 0;
+        }
         let in_c = Vec.filled<f64>(g.n, 0.0);
         let deg_c = Vec.filled<f64>(g.n, 0.0);
         for u in 0..g.n {

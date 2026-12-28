@@ -41,3 +41,34 @@ test "import streaming matches in-memory" {
         assert same;
     }
 }
+
+test "pajek import fills csr targets" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/reg.net", "*Vertices 3\n1 \"a\"\n2 \"b\"\n3 \"c\"\n*Edges 2\n1 2\n2 3\n")?
+        let g = from_pajek_file("/reg.net", false)?;
+        assert g.n == 3;
+        assert g.m == 4;
+        // regression: import used to leave every CSR target at 0
+        let total: u64 = 0;
+        for t in g.targets.view_of() {
+            total += t.to_u64();
+        }
+        assert total == 4;
+        assert bloodgraph.graph.label(g, 0) == "a";
+    }
+}
+
+test "dot import fills csr targets" {
+    provide { std.sys.MemFs } {
+        std.sys.write_text("/reg.dot", "graph G {\n  \"x\" -- \"y\";\n  \"y\" -- \"z\";\n}\n")?
+        let g = from_dot_file("/reg.dot", false)?;
+        assert g.n == 3;
+        assert g.m == 4;
+        let total: u64 = 0;
+        for t in g.targets.view_of() {
+            total += t.to_u64();
+        }
+        assert total == 4;
+        assert bloodgraph.graph.label(g, 0) == "x";
+    }
+}
