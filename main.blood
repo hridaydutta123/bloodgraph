@@ -81,7 +81,7 @@ ingest / store:
   convert <network.graphml> -o <out.bgraph>
                                           GraphML / Pajek / DOT / node-link JSON -> .bgraph
   info <g.bgraph>                         storage summary
-  export <g.bgraph> -o <out>              GraphML / node-link JSON / edge list
+  export <g.bgraph> -o <out>              GraphML / Pajek .net / DOT .dot / node-link JSON / edge CSV
 
 centrality:
   degree <g.bgraph> [--top N] [--centrality]
@@ -90,7 +90,7 @@ centrality:
   betweenness <g.bgraph> [--samples N | --exact]
   closeness <g.bgraph> [--top N]          unweighted closeness
   closeness-weighted <g.bgraph> [--top N] Dijkstra closeness (3rd CSV column)
-  harmonic <g.bgraph> [--top N]           harmonic centrality
+  harmonic <g.bgraph> [--top N] [--weighted]  harmonic centrality (Dijkstra distances)
   eigenvector <g.bgraph> [--top N]
   katz <g.bgraph> [--top N]               Katz centrality
   constraint <g.bgraph> [--top N] [--weighted]  Burt structural holes
@@ -106,6 +106,7 @@ structure:
   assortativity <g.bgraph>                degree assortativity
   reciprocity <g.bgraph>                  directed edge reciprocity
   dyad-census <g.bgraph>                  mutual / asymmetric / null dyads
+  triad-census <g.bgraph>                 16-type Davis-Leinhardt census (directed)
   rich-club <g.bgraph>                    rich-club coefficient
   density <g.bgraph>
   diameter <g.bgraph> --approximate       double-sweep lower bound
@@ -131,7 +132,7 @@ communities:
   communities <g.bgraph> [--algorithm label-prop|louvain] [--membership]
   conductance <g.bgraph>                  per-community conductance (Louvain)
   coverage <g.bgraph>                     fraction of arcs within communities
-  modularity-score <g.bgraph>             Louvain modularity Q
+  modularity-score <g.bgraph> [--per-community]   Louvain modularity Q
 
 link prediction / robustness:
   link-score <g.bgraph> --method jaccard|adamic-adar|resource-allocation|preferential-attachment
@@ -142,8 +143,9 @@ link prediction / robustness:
 transform / generate / run:
   filter <g.bgraph> --min-degree K -o <out.bgraph>
   sample <g.bgraph> --vertices N -o <out.bgraph>
-  generate --model barabasi-albert|erdos-renyi|watts-strogatz|complete|star|grid|random-regular --nodes N [--m K] [--probability P] -o <out.bgraph>
+  generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|complete|star|grid|random-regular --nodes N [--m K] [--probability P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
   visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
+  degree-distribution <g.bgraph> --svg -o dist.svg        P(k) histogram + log-log CCDF figure
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
   run <pipeline.toml>                     declarative batch: graph loaded once
   benchmark <g.bgraph>                    timing report
@@ -1391,6 +1393,14 @@ if p.cmd == "dyad-census" {
         return 0;
     }
     if p.cmd == "degree-distribution" {
+        if p.opts.model == "svg" {
+            if p.opts.out == "" {
+                fail CliErr.BadUsage;
+            }
+            bloodgraph.viz.write_dist_svg(g, p.opts.out, 1080, 460)?;
+            std.sys.Stdio.eprintln("wrote degree-distribution figure -> ${p.opts.out}");
+            return 0;
+        }
         let hist = bloodgraph.algos.degree_distribution(g)?;
         let cols = Vec.new<str>();
         cols.push("degree");

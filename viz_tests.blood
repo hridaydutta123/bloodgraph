@@ -43,3 +43,14 @@ test "layout positions stay in unit square" {
     }
 }
 
+
+test "degree distribution figure renders" {
+    provide { std.sys.MemFs } {
+        let g = bloodgraph.generate.barabasi_albert(200, 3, 11)?;
+        bloodgraph.viz.write_dist_svg(g, "/dist.svg", 1080, 460)?;
+        let text = std.sys.Fs.read_text("/dist.svg")?;
+        assert text.contains("<svg");
+        assert text.contains("Degree distribution");
+        assert text.contains("</svg>");
+    }
+}

@@ -160,6 +160,16 @@
 - `modularity-score --per-community`: size, internal arcs and Q contribution
   per community.
 
+## 0.28.0 — 2026-12-28
+
+### Commands
+- `degree-distribution --svg -o dist.svg`: publication-style two-panel
+  figure — P(k) histogram and log–log CCDF — rendered entirely in Blood
+  (white surface, single hue, recessive grid).
+
+### Docs
+- `--help` refreshed for all new commands and flags.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

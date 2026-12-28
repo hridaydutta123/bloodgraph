@@ -84,7 +84,14 @@ a future graphical front-end possible without touching the engine.
 ```sh
 bloodgraph visualize net.bgraph -o net.html        # self-contained interactive viewer
 bloodgraph visualize net.bgraph --svg -o net.svg   # static SVG, force-directed
+bloodgraph degree-distribution net.bgraph --svg -o dist.svg
 ```
+
+![Degree distribution — P(k) histogram and log–log CCDF](docs/degree_distribution.png)
+
+*Publication-style degree-distribution figure: P(k) histogram (left) and
+log–log complementary cumulative distribution (right) — the heavy tail of a
+Barabási–Albert network, rendered entirely in Blood in milliseconds.*
 
 Interactive HTML: Blood-computed Fruchterman–Reingold force-directed layout, node size = degree,
 color = Louvain community, dark theme, hover labels. (Above: the Zachary
@@ -142,7 +149,7 @@ a recorded run.
 
 ## Correctness & validation
 
-- `scripts/bt.sh blood test` — 71 hand-verified unit tests.
+- `scripts/bt.sh blood test` — 72 hand-verified unit tests.
   (`bt.sh` retries around a known flaky Blood 0.0.23 compiler query bug.)
 - `python3 bench/crosscheck.py` — NetworkX cross-validation of 9 algorithm
   families (needs `networkx`, `scipy`).

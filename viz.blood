@@ -195,3 +195,211 @@ pub fn write_graphml(g: view bloodgraph.graph.Graph, path: str, name: str) needs
     buf.push_str("</graph>\n</graphml>\n");
     std.sys.write_text(path, buf.view_of().to_str()?)?
 }
+
+// ---- Degree distribution figure: P(k) histogram + log-log CCDF ----
+// Publication style: white surface, one hue, recessive grid, ink-color text.
+pub fn write_dist_svg(g: view bloodgraph.graph.Graph, path: str, width: u64, height: u64) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, std.Malformed } {
+    let hist = bloodgraph.algos.degree_distribution(g)?;
+    let maxdeg = hist.len();
+    let nf = g.n.to_f64();
+    let buf = std.bytes.Bytes.with_capacity(8192 + maxdeg * 90);
+    buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    buf.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\" viewBox=\"0 0 $width $height\" font-family=\"Helvetica, Arial, sans-serif\">\n");
+    buf.push_str("<rect width=\"$width\" height=\"$height\" fill=\"#ffffff\"/>\n");
+    buf.push_str("<text x=\"24\" y=\"30\" font-size=\"17\" fill=\"#1a1f27\" font-weight=\"600\">Degree distribution</text>\n");
+    let edges = if g.directed { g.m } else { g.m / 2 };
+    buf.push_str("<text x=\"24\" y=\"50\" font-size=\"12\" fill=\"#5a6472\">n = ${g.n}   m = $edges   mean degree = ");
+
+    // mean degree
+    let dsum_cell = Vec.filled<f64>(1, 0.0);
+    for v in 0..g.n {
+        dsum_cell.set(0, dsum_cell.get(0)? + bloodgraph.graph.degree(g, v).to_f64())?;
+    }
+    let mean_d = if g.n > 0 { dsum_cell.get(0)? / nf } else { 0.0 };
+    let md = trim_num(mean_d);
+    buf.push_str("$md</text>\n");
+
+    // panel geometry
+    let ml: u64 = 56;
+    let mt: u64 = 66;
+    let mb: u64 = 46;
+    let gap: u64 = 26;
+    let pw: u64 = (width - 2 * ml - gap) / 2;
+    let ph: u64 = height - mt - mb;
+    let phf = ph.to_f64();
+    let pwf = pw.to_f64();
+    let ink = "#5a6472";
+    let hue = "#2f6fb3";
+
+    // ---- panel L: P(k) histogram ----
+    let lx: u64 = ml;
+    // y scale: tallest bin
+    let ymax_cell = Vec.filled<u64>(1, 0);
+    for k in 0..maxdeg {
+        if hist.get(k)? > ymax_cell.get(0)? {
+            ymax_cell.set(0, hist.get(k)?)?;
+        }
+    }
+    let ymaxf = (ymax_cell.get(0)?.to_f64()) / nf;
+    let ysafe = if ymaxf > 0.0 { ymaxf } else { 1.0 };
+    // gridlines at 0, 1/4.., .. ymax (4 intervals)
+    buf.push_str("<g stroke=\"#e3e7ee\" stroke-width=\"1\">\n");
+    for gi in 1..5 {
+        let gyv = ysafe * (4.0 - gi.to_f64()) / 4.0;
+        let gy = mt + std.f64.to_u64(std.f64.round((1.0 - gyv / ysafe) * phf));
+        buf.push_str("<line x1=\"$lx\" y1=\"$gy\" x2=\"${lx + pw}\" y2=\"$gy\"/>\n");
+        let lbl = trim_num(gyv);
+        let ty = gy + 4;
+        let tx = lx - 8;
+        buf.push_str("</g>\n");
+        buf.push_str("<text x=\"$tx\" y=\"$ty\" font-size=\"11\" fill=\"$ink\" text-anchor=\"end\">$lbl</text>\n");
+        buf.push_str("<g stroke=\"#e3e7ee\" stroke-width=\"1\">\n");
+    }
+    buf.push_str("</g>\n");
+    // bars: 2px surface gap enforced by bar width clamp
+    let bw = if maxdeg > 0 { pwf / maxdeg.to_f64() } else { pwf };
+    let bwu = if bw < 1.0 { 1.0 } else { bw };
+    buf.push_str("<g fill=\"$hue\">\n");
+    for k in 0..maxdeg {
+        let c = hist.get(k)?;
+        if c == 0 {
+            continue;
+        }
+        let hfrac = (c.to_f64() / nf) / ysafe;
+        let bh = std.f64.to_u64(std.f64.round(hfrac * phf));
+        if bh == 0 {
+            continue;
+        }
+        let bx = lx + std.f64.to_u64(std.f64.round(k.to_f64() * bw));
+        let by = mt + ph - bh;
+        let bwid = std.f64.to_u64(std.f64.ceil(bwu)) - 2;
+        let bwid2 = if bwid < 1 { 1 } else { bwid };
+        buf.push_str("<rect x=\"$bx\" y=\"$by\" width=\"$bwid2\" height=\"$bh\"/>\n");
+    }
+    buf.push_str("</g>\n");
+    // axes
+    let ly0 = mt + ph;
+    buf.push_str("<line x1=\"$lx\" y1=\"$ly0\" x2=\"${lx + pw}\" y2=\"$ly0\" stroke=\"#9aa3af\" stroke-width=\"1\"/>\n");
+    buf.push_str("<line x1=\"$lx\" y1=\"$mt\" x2=\"$lx\" y2=\"$ly0\" stroke=\"#9aa3af\" stroke-width=\"1\"/>\n");
+    let kt = mt + ph + 18;
+    let kx = lx + pw / 2;
+    buf.push_str("<text x=\"$kx\" y=\"${mt + ph + 34}\" font-size=\"12\" fill=\"$ink\" text-anchor=\"middle\">degree k</text>\n");
+    let ty2 = mt + ph / 2;
+    buf.push_str("<text x=\"16\" y=\"$ty2\" font-size=\"12\" fill=\"$ink\" text-anchor=\"middle\" transform=\"rotate(-90 16 $ty2)\">P(k)</text>\n");
+    let lmax = "${maxdeg - 1}";
+    buf.push_str("<text x=\"${lx + pw}\" y=\"${ly0 + 14}\" font-size=\"10\" fill=\"$ink\" text-anchor=\"end\">$lmax</text>\n");
+    buf.push_str("<text x=\"$lx\" y=\"${ly0 + 14}\" font-size=\"10\" fill=\"$ink\" text-anchor=\"middle\">0</text>\n");
+
+    // ---- panel R: log-log CCDF ----
+    let rx: u64 = ml + pw + gap;
+    // CCDF values: S(k) for k = 1..maxdeg-1
+    // tail[k] = sum_{j >= k} hist[j]
+    let tail = Vec.filled<u64>(maxdeg + 1, 0);
+    let acc: u64 = 0;
+    let ki: u64 = maxdeg;
+    while ki > 0 {
+        acc += hist.get(ki - 1)?;
+        tail.set(ki - 1, acc)?;
+        ki -= 1;
+    }
+    // log scales
+    let lmaxk = if maxdeg > 1 { (maxdeg - 1).to_f64().log10() } else { 1.0 };
+    let lsafe = if lmaxk > 0.0 { lmaxk } else { 1.0 };
+    // find smallest positive S for y range
+    let smin_cell = Vec.filled<f64>(1, 1.0);
+    for k in 1..maxdeg {
+        let sv = tail.get(k)?.to_f64() / nf;
+        if sv > 0.0 && sv < smin_cell.get(0)? {
+            smin_cell.set(0, sv)?;
+        }
+    }
+    let lsmin = smin_cell.get(0)?.log10();
+    let lsy = if lsmin < 0.0 { lsmin } else { -1.0 };
+    // decade gridlines + labels
+    buf.push_str("<g stroke=\"#e3e7ee\" stroke-width=\"1\">\n");
+    let mut_dec: u64 = 1;
+    let mut_dec2: u64 = 1;
+    let dec: u64 = 1;
+    let dcell = Vec.filled<u64>(1, 1);
+    while dcell.get(0)? < maxdeg {
+        let dv = dcell.get(0)?.to_f64();
+        let gxv = dv.log10() / lsafe;
+        let gx = rx + std.f64.to_u64(std.f64.round(gxv * pwf));
+        let gyv = dv.log10();
+        let gyy = (dv.log10()) / lsy;
+        if gyy >= 0.0 && gyy <= 1.0 {
+            let gy = mt + std.f64.to_u64(std.f64.round(gyy * phf));
+            buf.push_str("<line x1=\"$rx\" y1=\"$gy\" x2=\"${rx + pw}\" y2=\"$gy\"/>\n");
+            let dlab = "$dv";
+            let dtx = rx - 8;
+            let dty = gy + 4;
+            buf.push_str("</g>\n");
+            buf.push_str("<text x=\"$dtx\" y=\"$dty\" font-size=\"11\" fill=\"$ink\" text-anchor=\"end\">$dlab</text>\n");
+            buf.push_str("<g stroke=\"#e3e7ee\" stroke-width=\"1\">\n");
+        }
+        dcell.set(0, dcell.get(0)? * 10)?;
+    }
+    buf.push_str("</g>\n");
+    // points
+    buf.push_str("<g fill=\"$hue\">\n");
+    let mutk = 1;
+    while mutk < maxdeg {
+        let sv = tail.get(mutk)?.to_f64() / nf;
+        if sv > 0.0 {
+            let lxv = mutk.to_f64().log10() / lsafe;
+            let lyv = sv.log10() / lsy;
+            if lyv >= -0.05 && lyv <= 1.05 {
+                let px = rx + std.f64.to_u64(std.f64.round(lxv * pwf));
+                let py = mt + std.f64.to_u64(std.f64.round(lyv * phf));
+                buf.push_str("<circle cx=\"$px\" cy=\"$py\" r=\"3\"/>\n");
+            }
+        }
+        mutk += 1;
+    }
+    buf.push_str("</g>\n");
+    let ry0 = mt + ph;
+    buf.push_str("<line x1=\"$rx\" y1=\"$ry0\" x2=\"${rx + pw}\" y2=\"$ry0\" stroke=\"#9aa3af\" stroke-width=\"1\"/>\n");
+    buf.push_str("<line x1=\"$rx\" y1=\"$mt\" x2=\"$rx\" y2=\"$ry0\" stroke=\"#9aa3af\" stroke-width=\"1\"/>\n");
+    let rxm = rx + pw / 2;
+    buf.push_str("<text x=\"$rxm\" y=\"${mt + ph + 34}\" font-size=\"12\" fill=\"$ink\" text-anchor=\"middle\">degree k (log)</text>\n");
+    let rty = mt + ph / 2;
+    let rylx = rx - 16;
+    buf.push_str("<text x=\"$rylx\" y=\"$rty\" font-size=\"12\" fill=\"$ink\" text-anchor=\"middle\" transform=\"rotate(-90 $rylx $rty)\">P(K &#8805; k)</text>\n");
+    // decade ticks on x
+    let xcell = Vec.filled<u64>(1, 1);
+    while xcell.get(0)? < maxdeg {
+        let dv = xcell.get(0)?.to_f64();
+        let gxv = dv.log10() / lsafe;
+        let gx = rx + std.f64.to_u64(std.f64.round(gxv * pwf));
+        let gyy0 = ry0 + 14;
+        let dlab = "$dv";
+        buf.push_str("<text x=\"$gx\" y=\"$gyy0\" font-size=\"10\" fill=\"$ink\" text-anchor=\"middle\">$dlab</text>\n");
+        xcell.set(0, xcell.get(0)? * 10)?;
+    }
+    buf.push_str("</svg>\n");
+    std.sys.write_text(path, buf.view_of().to_str()?)?
+}
+
+// compact float text: up to 3 significant decimals, no trailing zeros
+fn trim_num(x: f64) -> str {
+    if x >= 1000.0 || (x > 0.0 && x < 0.001) || x < -1000.0 {
+        // scientific-ish fallback via integer scaling
+        let scaled = std.f64.to_u64(x * 100000.0);
+        return "$scaled / 1e5";
+    }
+    let whole = std.f64.to_u64(x);
+    let frac = std.f64.to_u64(std.f64.round((x - whole.to_f64()) * 1000.0));
+    if frac == 0 {
+        return "$whole";
+    }
+    let f1 = frac / 100;
+    let f2 = (frac / 10) % 10;
+    let f3 = frac % 10;
+    if f3 == 0 {
+        if f2 == 0 {
+            return "${whole}.${f1}";
+        }
+        return "${whole}.${f1}${f2}";
+    }
+    "${whole}.${f1}${f2}${f3}"
+}
