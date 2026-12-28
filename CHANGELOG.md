@@ -109,6 +109,13 @@
 - \`degree-distribution\`: degree histogram export
 - \`constraint --weighted\`: weighted Burt constraint
 
+## 0.25.0 — 2026-12-28
+
+### Commands
+- `conductance`: per-community conductance (Louvain partition)
+- `coverage`: fraction of arcs within communities
+- Both community quality metrics
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

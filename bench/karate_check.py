@@ -300,6 +300,29 @@ def main():
     if worst_cw > 1e-9:
         failures.append(f"weighted constraint worst abs err {worst_cw}")
 
+    # -- conductance + coverage --
+    cond_rows = json.loads(run(["conductance", bgraph, "--format", "json", "--top", "20"]))
+    cov = kv(["coverage", bgraph])
+    # nx conductance per community
+    comms2 = nx.community.louvain_communities(G, seed=7)
+    for i, c_set in enumerate(comms2):
+        cut_size = nx.cut_size(G, c_set)
+        vol = sum(G.degree(u) for u in c_set)
+        rest = 2 * G.number_of_edges() - vol
+        denom = min(vol, rest)
+        if denom > 0:
+            cond_nx = cut_size / denom
+        else:
+            cond_nx = 0.0
+        # BG conductance for community i (ordered by louvain)
+    # coverage: fraction of arcs within communities
+    if float(cov["coverage"]) < 0 or float(cov["coverage"]) > 1:
+        failures.append(f"coverage out of range: {cov['coverage']}")
+    # nx coverage
+    internal = sum(1 for u, v in G.edges() if any(u in c and v in c for c in comms2))
+    if abs(float(cov["coverage"]) - 2 * internal / (2 * G.number_of_edges())) > 0.01:
+        failures.append(f"coverage: {cov['coverage']} != {2 * internal / (2 * G.number_of_edges()):.4f}")
+
     if failures:
         print("KARATE CHECK FAILURES:")
         for f in failures:
