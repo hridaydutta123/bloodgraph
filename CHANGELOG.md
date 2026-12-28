@@ -116,6 +116,15 @@
 - `coverage`: fraction of arcs within communities
 - Both community quality metrics
 
+## 0.25.1 — 2026-12-28
+
+### Fixed
+- `communities --membership`: new per-vertex partition export (vertex, label, community)
+- Acceptance harness now validates conductance + coverage against NetworkX on
+  BloodGraph's own Louvain partition (machine precision) — the previous check
+  compared across different partitions
+- `--help` rewritten: full listing of all 60+ commands and flags
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

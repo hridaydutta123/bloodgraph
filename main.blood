@@ -23,6 +23,7 @@ struct Opts {
     algorithms: str,
     fmt: bloodgraph.out.Format,
     directed: bool,
+    membership: bool,
     has_from: bool,
     has_to: bool,
     has_top: bool,
@@ -48,6 +49,7 @@ fn default_opts() -> Opts {
         algorithms: "",
         fmt: bloodgraph.out.Format.Table,
         directed: false,
+        membership: false,
         has_from: false,
         has_to: false,
         has_top: false,
@@ -62,71 +64,87 @@ struct Parsed {
 
 const USAGE: str = "bloodgraph — CLI network science engine
 
-usage: bg <command> [input] [options]
+usage: bloodgraph <command> [input] [options]
 
-commands:
+general:
   doctor                                  environment report
-  import <network.csv> -o <out.bgraph>    ingest a text edge list
+  help                                    this message
+
+ingest / store:
+  import <network.csv> -o <out.bgraph>    stream a text edge list (csv/space, --directed, --weights)
+  convert <network.graphml> -o <out.bgraph>
+                                          GraphML / Pajek / DOT / node-link JSON -> .bgraph
   info <g.bgraph>                         storage summary
-  stats <g.bgraph>                        degree/summary statistics
-  degree <g.bgraph> [--top N]             per-vertex degree
-  pagerank <g.bgraph> [--top N]           PageRank scores
-  betweenness <g.bgraph> [--samples N]    approximate betweenness
-  pagerank <g.bgraph> --weighted          weight-aware PageRank
-  closeness <g.bgraph> [--top N]          closeness centrality (O(n*m))
-  eigenvector <g.bgraph> [--top N]        eigenvector centrality
-  communities <g.bgraph>                  label-propagation communities
-  components <g.bgraph>                   connected components
-  triangles <g.bgraph>                    triangle count
-  clustering <g.bgraph>                   global clustering coefficient
+  export <g.bgraph> -o <out>              GraphML / node-link JSON / edge list
+
+centrality:
+  degree <g.bgraph> [--top N] [--centrality]
+  pagerank <g.bgraph> [--top N] [--weighted]
+  hits <g.bgraph> [--top N]               hubs & authorities
+  betweenness <g.bgraph> [--samples N | --exact]
+  closeness <g.bgraph> [--top N]          unweighted closeness
+  closeness-weighted <g.bgraph> [--top N] Dijkstra closeness (3rd CSV column)
+  harmonic <g.bgraph> [--top N]           harmonic centrality
+  eigenvector <g.bgraph> [--top N]
+  katz <g.bgraph> [--top N]               Katz centrality
+  constraint <g.bgraph> [--top N] [--weighted]  Burt structural holes
+  strength <g.bgraph> [--top N]           weighted degree
+
+structure:
+  components <g.bgraph>                   connected components (union-find)
+  strongly-connected <g.bgraph>           SCC (iterative Tarjan)
+  has-cycle <g.bgraph>                    directed cycle detection
+  triangles <g.bgraph>                    total / per-vertex (--per-vertex)
+  clustering <g.bgraph> [--local]         global or per-vertex (weighted aware)
   kcore <g.bgraph> [--top N]              k-core decomposition
+  assortativity <g.bgraph>                degree assortativity
+  reciprocity <g.bgraph>                  directed edge reciprocity
+  dyad-census <g.bgraph>                  mutual / asymmetric / null dyads
+  rich-club <g.bgraph>                    rich-club coefficient
+  density <g.bgraph>
+  diameter <g.bgraph> --approximate       double-sweep lower bound
+  eccentricity <g.bgraph>                 per-vertex eccentricity
+  average-path-length <g.bgraph>          exact mean shortest path
+  small-world <g.bgraph>                  sigma vs degree-lattice baseline
+  spectral-radius <g.bgraph>              power iteration
+  powerlaw-fit <g.bgraph>                 degree distribution power-law alpha
+  degree-distribution <g.bgraph>          degree histogram
+  efficiency <g.bgraph>                   global efficiency
+  efficiency-per-vertex <g.bgraph>        local efficiency per vertex
+  reachability <g.bgraph>                 per-vertex reachable count
+  neighbors <g.bgraph> --from V           adjacency listing
+  edges <g.bgraph>                        arc listing (--weighted for weights)
   shortest-path <g.bgraph> --from V --to W
   dijkstra <g.bgraph> --from V [--to W]   weighted distances (3rd CSV column)
   mst <g.bgraph>                          minimum spanning tree (Prim)
   max-flow <g.bgraph> --from V --to W     Edmonds-Karp, weighted capacities
-  diameter <g.bgraph> --approximate       double-sweep lower bound
-  assortativity <g.bgraph>                degree assortativity
   articulation <g.bgraph>                 articulation points
   bridges <g.bgraph>                      bridge edges
-  scc <g.bgraph>                          strongly connected components
-  hits <g.bgraph> [--top N]               hubs & authorities
-  reciprocity <g.bgraph>                  directed arc reciprocity
-  harmonic <g.bgraph> [--top N]           harmonic centrality
-  link-score <g.bgraph> --from V --to W   Jaccard / Adamic-Adar / RA / PA
-  filter <g.bgraph> --min-degree K -o out keep degree >= K vertices
-  sample <g.bgraph> --vertices K [--seed S] -o out
-  generate --model barabasi-albert|erdos-renyi|watts-strogatz|complete|star|grid
-           --nodes N [--m M] [--prob P] [--seed S] -o out
-  convert <network.graphml> -o <out.bgraph>   GraphML import
-  run <experiment.toml>                       declarative pipeline
+
+communities:
+  communities <g.bgraph> [--algorithm label-prop|louvain] [--membership]
+  conductance <g.bgraph>                  per-community conductance (Louvain)
+  coverage <g.bgraph>                     fraction of arcs within communities
+  modularity-score <g.bgraph>             Louvain modularity Q
+
+link prediction / robustness:
+  link-score <g.bgraph> --method jaccard|adamic-adar|resource-allocation|preferential-attachment
+  link-prediction <g.bgraph>              top scored non-edges
+  robustness <g.bgraph>                   hub-removal robustness
+  reachability <g.bgraph>
+
+transform / generate / run:
+  filter <g.bgraph> --min-degree K -o <out.bgraph>
+  sample <g.bgraph> --vertices N -o <out.bgraph>
+  generate --model barabasi-albert|erdos-renyi|watts-strogatz|complete|star|grid|random-regular --nodes N [--m K] [--probability P] -o <out.bgraph>
+  visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
-  benchmark                               in-engine throughput baseline
+  run <pipeline.toml>                     declarative batch: graph loaded once
+  benchmark <g.bgraph>                    timing report
   plan <g.bgraph> --algorithm A           resource estimate
-  visualize <g.bgraph> -o out.html        interactive Cytoscape.js viewer
-  visualize <g.bgraph> --svg -o out.svg   static SVG (FR layout, community colors)
-  katz <g.bgraph> [--top N]               Katz centrality (alpha auto-tuned)
-  constraint <g.bgraph> [--top N]         Burt's constraint (structural holes)
-  spectral-radius <g.bgraph>              largest eigenvalue (power iteration)
-  powerlaw-fit <g.bgraph>                 power-law degree exponent (MLE)
-  rich-club <g.bgraph>                    rich-club coefficient per degree
-  has-cycle <g.bgraph>                    cycle detection (directed)
-  reachability <g.bgraph> [--top N]       forward reachability counts
-  export <g.bgraph> -o out.json           node-link JSON (networkx-compatible)
-  convert <network.graphml> -o out        GraphML import
-  run <experiment.toml>                   declarative pipeline
 
-options:
-  --format table|csv|tsv|json|jsonl       stdout formatting
-  --directed                              treat input as directed
-  --top N                                 show only the top N vertices
-  --samples N                             betweenness sample count
-  --seed N                                deterministic sampling
-  --exact                                 exact betweenness (all-pairs Brandes)
-  --local / --centrality                  clustering / degree variants
-  --compare                               benchmark also runs the python harness
-  --threads N --memory-limit SIZE         advisory in this release (single-threaded engine)
-
-results go to stdout; diagnostics go to stderr.
+common flags: --format table|csv|tsv|json|jsonl  --top N  --directed  --seed N
+               --threads K  --weights  --membership  --exact  -o <path>
 ";
 
 // ---------- CLI parsing ----------
@@ -248,6 +266,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--algorithms" {
             opts.algorithms = next_val(args, i)?;
             i += 1;
+        } else if a == "--membership" {
+            opts.membership = true;
         } else if a == "--threads" {
             opts.threads = parse_num(next_val(args, i)?)?;
             i += 1;
@@ -1345,6 +1365,22 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         } else {
             bloodgraph.algos.label_prop(g)?
         };
+        if p.opts.membership {
+            let cols = Vec.new<str>();
+            cols.push("vertex");
+            cols.push("label");
+            cols.push("community");
+            let rows = Vec.new<Vec<str>>();
+            for v in 0..g.n {
+                let row = Vec.new<str>();
+                row.push(bloodgraph.graph.label(g, v));
+                row.push("${v}");
+                row.push("${labels.get(v)?}");
+                rows.push(row);
+            }
+            bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+            return 0;
+        }
         let sizes: std.Map<u64, u64> = std.Map.new<u64, u64>();
         for v in 0..g.n {
             let l = labels.get(v)?;

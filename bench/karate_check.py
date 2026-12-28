@@ -300,28 +300,31 @@ def main():
     if worst_cw > 1e-9:
         failures.append(f"weighted constraint worst abs err {worst_cw}")
 
-    # -- conductance + coverage --
-    cond_rows = json.loads(run(["conductance", bgraph, "--format", "json", "--top", "20"]))
+    # -- conductance + coverage (vs nx on BloodGraph's OWN Louvain partition) --
+    memb = json.loads(run(["communities", bgraph, "--algorithm", "louvain",
+                           "--membership", "--format", "json"]))
+    part = {}
+    for r in memb:
+        part.setdefault(int(r["community"]), set()).add(int(r["vertex"]))
+    comms_bg = [c for _, c in sorted(part.items())]
+    cond_rows = json.loads(run(["conductance", bgraph, "--format", "json"]))
     cov = kv(["coverage", bgraph])
-    # nx conductance per community
-    comms2 = nx.community.louvain_communities(G, seed=7)
-    for i, c_set in enumerate(comms2):
+    worst_cond = 0.0
+    for i, c_set in enumerate(comms_bg):
         cut_size = nx.cut_size(G, c_set)
         vol = sum(G.degree(u) for u in c_set)
         rest = 2 * G.number_of_edges() - vol
         denom = min(vol, rest)
-        if denom > 0:
-            cond_nx = cut_size / denom
-        else:
-            cond_nx = 0.0
-        # BG conductance for community i (ordered by louvain)
-    # coverage: fraction of arcs within communities
-    if float(cov["coverage"]) < 0 or float(cov["coverage"]) > 1:
-        failures.append(f"coverage out of range: {cov['coverage']}")
-    # nx coverage
-    internal = sum(1 for u, v in G.edges() if any(u in c and v in c for c in comms2))
-    if abs(float(cov["coverage"]) - 2 * internal / (2 * G.number_of_edges())) > 0.01:
-        failures.append(f"coverage: {cov['coverage']} != {2 * internal / (2 * G.number_of_edges()):.4f}")
+        cond_nx = cut_size / denom if denom > 0 else 0.0
+        worst_cond = max(worst_cond, abs(cond_nx - cond_rows[i]["conductance"]))
+    if worst_cond > 1e-9:
+        failures.append(f"conductance worst abs err {worst_cond}")
+    internal = sum(1 for c in comms_bg for u, v in G.edges() if u in c and v in c)
+    cov_nx = internal / G.number_of_edges()
+    if abs(float(cov["coverage"]) - cov_nx) > 1e-9:
+        failures.append(f"coverage: {cov['coverage']} != {cov_nx:.6f}")
+    if len(comms_bg) != len(cond_rows):
+        failures.append("conductance row count mismatch")
 
     if failures:
         print("KARATE CHECK FAILURES:")
