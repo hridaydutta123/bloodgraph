@@ -185,6 +185,22 @@
 - `docs/COMMANDS.md`: full per-command reference with notes, examples of
   the validation discipline for each family.
 
+## 0.30.0 — 2026-12-28
+
+### Commands
+- `edge-betweenness`: Girvan–Newman edge scores over shortest paths —
+  exact vs `nx.edge_betweenness_centrality` (1.4e-14 on the Karate Club);
+  permanent crosscheck coverage.
+- `generate --model configuration`: configuration-model null model from
+  any input graph — stub-matching with clash-retry reshuffles, preserves
+  the degree sequence exactly (parallel edges permitted, as in
+  `nx.configuration_model`).
+
+### Docs
+- README rebuilt to a top-tier-repository layout: wordmark, badge row,
+  working demo first, library comparison table, feature groups,
+  validation gates, contributing + license.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

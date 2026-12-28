@@ -250,6 +250,30 @@ def main():
     if vc > 2 * max_match:
         failures.append(f"vertex cover {vc} exceeds 2-approx {2 * max_match}")
 
+    # --- edge betweenness vs NetworkX on the two-cliques fixture ---
+    twoD = nx.Graph(nx.read_edgelist(two, delimiter=",", nodetype=int))
+    nxb_e = nx.edge_betweenness_centrality(twoD, normalized=False)
+    eb_rows = json.loads(run(["edge-betweenness", two_bg, "--top", "100", "--format", "json"]))
+    eb_bg = {(int(r["src"]), int(r["dst"])): float(r["score"]) for r in eb_rows}
+    for e, v in nxb_e.items():
+        got = eb_bg.get(e, eb_bg.get((e[1], e[0]), None))
+        if got is None or abs(got - v) > 1e-9:
+            failures.append(f"edge betweenness {e}: {got} != {v}")
+            break
+
+    # --- configuration model preserves the degree sequence ---
+    cfg_bg = os.path.join(tmp, "cfg.bgraph")
+    two_bg2 = os.path.join(tmp, "two_src.bgraph")
+    subprocess.run([BG, "import", two, "-o", two_bg2], capture_output=True, text=True, check=True)
+    subprocess.run([BG, "generate", "--model", "configuration", two_bg2,
+                    "--seed", "7", "-o", cfg_bg],
+                   capture_output=True, text=True, check=True)
+    deg_rows = json.loads(run(["degree", cfg_bg, "--format", "json"]))
+    d_cfg = sorted(int(r["degree"]) for r in deg_rows)
+    d_src = sorted(dict(twoD.degree()).values())
+    if d_cfg != d_src:
+        failures.append("configuration model did not preserve the degree sequence")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:
@@ -258,6 +282,7 @@ def main():
     print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
           f"components, kcore, degree, assortativity, robustness, louvain, "
           f"triad-census (16 types), SBM recovery, weighted betweenness, "
+          f"edge betweenness, configuration model, "
           f"coloring/MIS/matching/cover properties all match NetworkX")
 
 

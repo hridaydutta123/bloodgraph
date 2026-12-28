@@ -759,3 +759,23 @@ test "weighted betweenness on weighted path" {
     let d = b1 - 1.0;
     assert d < 1.0e-12 && d > -1.0e-12;
 }
+
+test "edge betweenness on star centers the spokes" {
+    // star: every shortest path between leaves passes the hub-spoke arcs
+    let g = bloodgraph.graph.Graph {
+        n: 4,
+        m: 6,
+        directed: false,
+        offsets: [0, 3, 4, 5, 6],
+        targets: [1, 2, 3, 0, 0, 0],
+        names: [],
+        weights: [],
+    };
+    let eb = edge_betweenness_approx(g, 4)?;
+    // the 6 arcs all carry equal (complete) traffic: C(4,2) leaf pairs = 3 paths each
+    for i in 0..6 {
+        let v = eb.get(i)?;
+        let d = v - 3.0;
+        assert d < 1.0e-9 && d > -1.0e-9;
+    }
+}

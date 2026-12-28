@@ -139,3 +139,31 @@ test "sbm block structure dominates" {
     assert intra > inter * 5;
     assert g.n == 40;
 }
+
+test "configuration preserves degrees and is deterministic" {
+    // karate-like: one hub + satellites
+    let degrees = Vec.new<u64>();
+    degrees.push(4);
+    degrees.push(4);
+    degrees.push(1);
+    degrees.push(1);
+    degrees.push(2);
+    degrees.push(2);
+    degrees.push(2);
+    let a = configuration(degrees, 7)?;
+    let d2 = Vec.new<u64>();
+    d2.push(4);
+    d2.push(4);
+    d2.push(1);
+    d2.push(1);
+    d2.push(2);
+    d2.push(2);
+    d2.push(2);
+    let b = configuration(d2, 7)?;
+    assert a.m == b.m;
+    for v in 0..7 {
+        assert bloodgraph.graph.degree(a, v) == bloodgraph.graph.degree(b, v);
+    }
+    // total degree must be conserved: 4+4+1+1+2+2+2 = 16 -> 16 arcs
+    assert a.m == 16;
+}

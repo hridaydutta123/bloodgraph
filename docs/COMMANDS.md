@@ -23,6 +23,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `pagerank [--weighted]` | Power iteration, L1 tol 1e-8. `pagerank_par` used when `--threads > 1`. |
 | `hits` | Hubs & authorities. |
 | `betweenness [--samples N] [--exact] [--weighted]` | Brandes. `--exact` = all sources; `--weighted` = Dijkstra shortest paths (matches `nx.betweenness_centrality(weight=...)` to 1e-14). |
+| `edge-betweenness [--top N]` | Girvan–Newman edge scores over shortest paths (exact vs `nx.edge_betweenness_centrality`). |
 | `closeness` / `closeness-weighted` | Unweighted / Dijkstra closeness. |
 | `harmonic [--weighted]` | Harmonic centrality, unweighted or weighted. |
 | `eigenvector` | Power iteration. |

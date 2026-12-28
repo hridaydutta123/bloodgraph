@@ -10,7 +10,7 @@ zero dependencies.
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-77%2F77-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-79%2F79-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)

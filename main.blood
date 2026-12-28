@@ -87,7 +87,8 @@ centrality:
   degree <g.bgraph> [--top N] [--centrality]
   pagerank <g.bgraph> [--top N] [--weighted]
   hits <g.bgraph> [--top N]               hubs & authorities
-  betweenness <g.bgraph> [--samples N | --exact]
+  betweenness <g.bgraph> [--samples N | --exact | --weighted]
+  edge-betweenness <g.bgraph> [--top N]   Girvan-Newman edge scores
   closeness <g.bgraph> [--top N]          unweighted closeness
   closeness-weighted <g.bgraph> [--top N] Dijkstra closeness (3rd CSV column)
   harmonic <g.bgraph> [--top N] [--weighted]  harmonic centrality (Dijkstra distances)
@@ -143,7 +144,7 @@ link prediction / robustness:
 transform / generate / run:
   filter <g.bgraph> --min-degree K -o <out.bgraph>
   sample <g.bgraph> --vertices N -o <out.bgraph>
-  generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|complete|star|grid|random-regular --nodes N [--m K] [--probability P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
+  generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|configuration|complete|star|grid|random-regular --nodes N [--m K] [--probability P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
   visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
   degree-distribution <g.bgraph> --svg -o dist.svg        P(k) histogram + log-log CCDF figure
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
@@ -474,7 +475,7 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
     0
 }
 
-fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound } {
+fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed } {
     let out = if p.opts.out == "" { "graph.bgraph" } else { p.opts.out };
     let t = std.time.Timer.start();
     let g = if p.opts.model == "watts-strogatz" {
@@ -502,6 +503,16 @@ fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Cloc
             fail CliErr.BadInput;
         }
         bloodgraph.generate.erdos_renyi(p.opts.nodes, p.opts.prob, p.opts.seed)?
+    } else if p.opts.model == "configuration" {
+        if p.input == "" {
+            fail CliErr.BadInput;
+        }
+        let g = load_graph(p.input)?;
+        let degrees = Vec.filled<u64>(g.n, 0);
+        for v in 0..g.n {
+            degrees.set(v, bloodgraph.graph.degree(g, v))?;
+        }
+        bloodgraph.generate.configuration(degrees, p.opts.seed)?
     } else if p.opts.model == "sbm" {
         if p.opts.nodes == 0 || p.opts.blocks == 0 {
             fail CliErr.BadInput;
@@ -1223,7 +1234,68 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
     }
-    if p.cmd == "coloring" || p.cmd == "independent-set" || p.cmd == "matching" || p.cmd == "vertex-cover" {
+        if p.cmd == "edge-betweenness" {
+        let eb = bloodgraph.algos.edge_betweenness_approx(g, p.opts.samples)?;
+        // top arcs by score, reported as vertex pairs
+        let k = if p.opts.has_top { p.opts.top } else { 20 };
+        let cols = Vec.new<str>();
+        cols.push("src");
+        cols.push("dst");
+        cols.push("score");
+        let rows = Vec.new<Vec<str>>();
+        let picked = Vec.filled<bool>(g.m, false);
+        let kk = if k > g.m { g.m } else { k };
+        let c = Vec.filled<u64>(1, 0);
+        while c.get(0)? < kk {
+            c.set(0, c.get(0)? + 1)?;
+            let best = Vec.filled<u64>(1, std.u64.MAX);
+            let bs = Vec.filled<f64>(1, -1.0);
+            for i in 0..g.m {
+                if picked.get(i)? {
+                    continue;
+                }
+                if eb.get(i)? > bs.get(0)? {
+                    bs.set(0, eb.get(i)?)?;
+                    best.set(0, i)?;
+                }
+            }
+            let bi = best.get(0)?;
+            if bi == std.u64.MAX {
+                break;
+            }
+            picked.set(bi, true)?;
+            // undirected: list each pair once (skip the reversed arc)
+            if !g.directed {
+                let src = Vec.filled<u64>(1, 0);
+                for u in 0..g.n {
+                    if g.offsets.get(u)? <= bi && bi < g.offsets.get(u + 1)? {
+                        src.set(0, u)?;
+                        break;
+                    }
+                }
+                if g.targets.get(bi)?.to_u64() < src.get(0)? {
+                    c.set(0, c.get(0)? - 1)?;
+                    continue;
+                }
+            }
+            // locate the arc's source vertex
+            let src = Vec.filled<u64>(1, 0);
+            for u in 0..g.n {
+                if g.offsets.get(u)? <= bi && bi < g.offsets.get(u + 1)? {
+                    src.set(0, u)?;
+                    break;
+                }
+            }
+            let r = Vec.new<str>();
+            r.push(bloodgraph.graph.label(g, src.get(0)?).clone());
+            r.push(bloodgraph.graph.label(g, g.targets.get(bi)?.to_u64()).clone());
+            r.push(show_f(eb.get(bi)?));
+            rows.push(r);
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+if p.cmd == "coloring" || p.cmd == "independent-set" || p.cmd == "matching" || p.cmd == "vertex-cover" {
         let detail: Vec<u64> = if p.cmd == "coloring" {
             bloodgraph.algos.coloring(g)?
         } else if p.cmd == "independent-set" {
