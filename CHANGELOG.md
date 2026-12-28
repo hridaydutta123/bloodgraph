@@ -57,6 +57,14 @@
 - `has-cycle`: directed cycle detection
 - `reachability`: forward reachability counts
 
+## 0.19.0 — 2026-12-28
+
+### Interoperability
+- GraphML export: `export -o out.graphml` writes standard GraphML for
+  Cytoscape/Gephi/igraph
+- GraphML import: `import in.graphml -o out.bgraph` reads standard
+  GraphML files; roundtrip verified (34 vertices, 78 edges preserved)
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

@@ -156,3 +156,42 @@ fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, s
     buf.push_str("</g>\n</svg>\n");
     buf.view_of().to_str()?
 }
+
+// ---- GraphML export: writes standard .graphml for Cytoscape/Gephi ----
+pub fn write_graphml(g: view bloodgraph.graph.Graph, path: str, name: str) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, std.Malformed } {
+    let t = esc(name);
+    let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 100 + g.m * 80);
+    buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
+    buf.push_str("<graphml xmlns=\"http://graphml.graphdrawing.org/xmlns\">\n");
+    buf.push_str("<key id=\"d0\" for=\"node\" attr.name=\"label\" attr.type=\"string\"/>\n");
+    buf.push_str("<key id=\"d1\" for=\"edge\" attr.name=\"weight\" attr.type=\"double\"/>\n");
+    let dir_attr = if g.directed { "directed" } else { "undirected" };
+    buf.push_str("<graph id=\"G\" edgedefault=\"");
+    buf.push_str(dir_attr);
+    buf.push_str("\">\n");
+    for v in 0..g.n {
+        let lbl = esc(bloodgraph.graph.label(g, v));
+        buf.push_str("  <node id=\"${v}\"><data key=\"d0\">${lbl}</data></node>\n");
+    }
+    let weighted = g.weights.len() == g.m;
+    let eid: u64 = 0;
+    for u in 0..g.n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if !g.directed && u > v {
+                i += 1;
+                continue;
+            }
+            let w = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
+            buf.push_str("  <edge id=\"e${eid}\" source=\"${u}\" target=\"${v}\">");
+            buf.push_str("<data key=\"d1\">${w}</data></edge>\n");
+            eid += 1;
+            i += 1;
+        }
+    }
+    buf.push_str("</graph>\n</graphml>\n");
+    std.sys.write_text(path, buf.view_of().to_str()?)?
+}

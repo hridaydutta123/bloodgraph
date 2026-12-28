@@ -374,6 +374,14 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
         fail CliErr.BadUsage;
     }
     let t = std.time.Timer.start();
+    if bloodgraph.import.is_graphml(p.input) {
+        let text = std.sys.Fs.read_text(p.input)?;
+        let g = bloodgraph.import.from_graphml(text, p.opts.directed)?;
+        let t2 = t.elapsed_ms();
+        bloodgraph.graph.save(g, p.opts.out)?;
+        std.sys.Stdio.eprintln("imported GraphML: n=${g.n} m=${g.m} in ${t2} ms -> ${p.opts.out}");
+        return 0;
+    }
     if bloodgraph.import.is_nodelink(p.input) {
         let g = bloodgraph.import.from_nodelink_file(p.input, p.opts.directed)?;
         let t2 = t.elapsed_ms();
@@ -883,6 +891,11 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
     if p.cmd == "export" {
         if p.opts.out == "" {
             fail CliErr.BadUsage;
+        }
+        if p.opts.out.ends_with(".graphml") {
+            bloodgraph.viz.write_graphml(g, p.opts.out, "bloodgraph_export")?;
+            std.sys.Stdio.eprintln("exported GraphML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
+            return 0;
         }
         if p.opts.out.ends_with(".csv") {
             // weighted edge list CSV: src,dst,weight (undirected emits u<v)
