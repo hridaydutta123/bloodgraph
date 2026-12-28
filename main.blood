@@ -894,6 +894,10 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         std.sys.Stdio.eprintln("wrote interactive viewer HTML (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
         return 0;
     }
+    if p.cmd == "closeness-weighted" {
+        let scores = bloodgraph.algos.closeness_weighted(g)?;
+        return cmd_scored(p, g, scores, "weighted_closeness")?;
+    }
     if p.cmd == "constraint" {
         let scores = bloodgraph.algos.constraint(g)?;
         return cmd_scored(p, g, scores, "constraint")?;

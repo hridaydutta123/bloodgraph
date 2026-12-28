@@ -2586,3 +2586,51 @@ pub fn local_efficiency_per_vertex(g: view bloodgraph.graph.Graph) -> Vec<f64> f
     let le = local_efficiency(g)?;
     le
 }
+
+// ---- Weighted closeness centrality (Dijkstra-based) ----
+// Uses arc weights as distances. Falls back to 1.0 per arc when unweighted.
+pub fn closeness_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let n = g.n;
+    let out = Vec.filled<f64>(n, 0.0);
+    let INF_D: f64 = 1.0e308;
+    let weighted = g.weights.len() == g.m;
+    for v in 0..n {
+        let dist = Vec.filled<f64>(n, INF_D);
+        let done = Vec.filled<bool>(n, false);
+        dist[v] = 0.0;
+        let total: f64 = 0.0;
+        let reach: u64 = 0;
+        let it: u64 = 0;
+        while it < n {
+            let best: u64 = std.u64.MAX;
+            let best = best;
+            let bv: f64 = INF_D;
+            for u in 0..n {
+                if done[u] { continue; }
+                let d = dist[u];
+                if d < bv { bv = d; best = u; }
+            }
+            if best == std.u64.MAX { break; }
+            done[best] = true;
+            if bv > 0.0 {
+                total += bv;
+                reach += 1;
+            }
+            let start = g.offsets.get(best)?;
+            let end = g.offsets.get(best + 1)?;
+            let i = start;
+            while i < end {
+                let w = g.targets.get(i)?.to_u64();
+                let wt = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
+                let nd = bv + wt;
+                if nd < dist[w] { dist[w] = nd; }
+                i += 1;
+            }
+            it += 1;
+        }
+        if total > 0.0 && reach > 0 {
+            out[v] = (reach.to_f64()) / total;
+        }
+    }
+    out
+}

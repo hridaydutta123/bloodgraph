@@ -95,6 +95,11 @@
 - `efficiency-per-vertex`: per-vertex local efficiency
 - `efficiency` also reports mean local efficiency
 
+## 0.23.0 — 2026-12-28
+
+### Commands
+- `closeness-weighted`: Dijkstra-based closeness using arc weights as distances
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned
