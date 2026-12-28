@@ -201,6 +201,20 @@
   working demo first, library comparison table, feature groups,
   validation gates, contributing + license.
 
+## 0.31.0 — 2026-12-28
+
+### Fixed
+- **Header-row CSVs silently corrupted graphs**: a `src,dst` header became
+  two fake vertices plus a fake edge. All import paths (dense, string-ID,
+  weighted) now auto-detect and skip conservative header rows
+  (both columns non-numeric *and* named src/dst/source/target/from/to/
+  node/tail/head — never misfires on real data).
+
+### Commands
+- \`average-neighbor-degree\`: knn(v), exact vs NetworkX.
+- \`bipartite [--membership]\`: BFS 2-coloring check with odd-cycle conflict
+  vertex; \`--membership\` lists the two sides.
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

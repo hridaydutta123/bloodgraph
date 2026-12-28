@@ -78,6 +78,30 @@ fn edge_tokens(line: str) -> Tokens fails { ImportError, std.NotFound } {
     Tokens { a: t.get(0)?.clone(), b: t.get(1)?.clone(), w: w }
 }
 
+fn token_numeric(s: str) -> bool {
+    let n = try { std.num.parse_u64(s)? } catch { _ => std.u64.MAX };
+    n != std.u64.MAX
+}
+
+fn header_word(s: str) -> bool {
+    // multi-letter column names only: single letters ("a", "u") are far too
+    // common as real vertex ids to be safe
+    s == "src" || s == "dst" || s == "source" || s == "target" ||
+    s == "from" || s == "to" || s == "node" || s == "tail" || s == "head"
+}
+
+// Conservative header detection: BOTH columns non-numeric AND both are
+// well-known edge-list column names, e.g. "src,dst". Never fires on real
+// data unless a graph literally connects vertices named src<->dst.
+fn looks_like_header(line: str) -> bool {
+    let s = line.trim();
+    if s.len() == 0 || s.starts_with("#") {
+        return false;
+    }
+    let t = try { edge_tokens(s)? } catch { _ => return false };
+    !token_numeric(t.a) && !token_numeric(t.b) && header_word(t.a) && header_word(t.b)
+}
+
 fn skipped(line: str) -> bool {
     let s = line.trim();
     s.len() == 0 || s.starts_with("#")
@@ -143,7 +167,7 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
     let names = Vec.new<str>();
     let deg = Vec.new<u64>();
     for line in lines.view_of() {
-        if skipped(line) {
+        if skipped(line) || looks_like_header(line) {
             continue;
         }
         pass1(mut ids, mut names, mut deg, line, directed)?;
@@ -154,7 +178,7 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
         cursor.push(off);
     }
     for line in lines.view_of() {
-        if skipped(line) {
+        if skipped(line) || looks_like_header(line) {
             continue;
         }
         pass2(ids, mut cursor, mut g.targets, line, directed)?;
@@ -176,7 +200,7 @@ pub fn from_edge_list_file(path: str, directed: bool) -> bloodgraph.graph.Graph 
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
-        if skipped(s) {
+        if skipped(s) || looks_like_header(s) {
             continue;
         }
         pass1(mut ids, mut names, mut deg, s, directed)?;
@@ -194,7 +218,7 @@ pub fn from_edge_list_file(path: str, directed: bool) -> bloodgraph.graph.Graph 
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
-        if skipped(s) {
+        if skipped(s) || looks_like_header(s) {
             continue;
         }
         pass2(ids, mut cursor, mut g.targets, s, directed)?;
@@ -216,6 +240,9 @@ pub fn from_edge_list_file_dense(path: str, directed: bool) -> Option<bloodgraph
         let line = r.next_line()?;
         let .Some(s) = line else { break };
         if skipped(s) {
+            continue;
+        }
+        if looks_like_header(s) {
             continue;
         }
         let t = edge_tokens(s.trim())?;
@@ -269,6 +296,9 @@ pub fn from_edge_list_file_dense(path: str, directed: bool) -> Option<bloodgraph
         let line = r.next_line()?;
         let .Some(s) = line else { break };
         if skipped(s) {
+            continue;
+        }
+        if looks_like_header(s) {
             continue;
         }
         let t = edge_tokens(s.trim())?;
@@ -420,6 +450,9 @@ pub fn from_edge_list_weighted(text: str, directed: bool) -> bloodgraph.graph.Gr
         if skipped(line) {
             continue;
         }
+        if looks_like_header(line) {
+            continue;
+        }
         weight_pass1(mut ids, mut names, mut deg, line, directed)?;
     }
     let g = weight_graph(names, deg, directed)?;
@@ -429,6 +462,9 @@ pub fn from_edge_list_weighted(text: str, directed: bool) -> bloodgraph.graph.Gr
     }
     for line in lines.view_of() {
         if skipped(line) {
+            continue;
+        }
+        if looks_like_header(line) {
             continue;
         }
         weight_fill(ids, mut cursor, mut g.targets, mut g.weights, line, directed)?;
@@ -446,7 +482,7 @@ pub fn from_edge_list_weighted_file(path: str, directed: bool) -> bloodgraph.gra
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
-        if skipped(s) {
+        if skipped(s) || looks_like_header(s) {
             continue;
         }
         weight_pass1(mut ids, mut names, mut deg, s, directed)?;
@@ -462,7 +498,7 @@ pub fn from_edge_list_weighted_file(path: str, directed: bool) -> bloodgraph.gra
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
-        if skipped(s) {
+        if skipped(s) || looks_like_header(s) {
             continue;
         }
         weight_fill(ids, mut cursor, mut g.targets, mut g.weights, s, directed)?;

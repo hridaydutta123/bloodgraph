@@ -72,3 +72,13 @@ test "dot import fills csr targets" {
         assert bloodgraph.graph.label(g, 0) == "x";
     }
 }
+
+test "header rows are skipped" {
+    // regression: "src,dst" used to become two fake vertices + a fake edge
+    assert roundtrip("src,dst\n0,1\n1,2\n", false)? == 4;
+    assert roundtrip("source,target\na,b\nb,c\n", false)? == 4;
+    // non-header words stay data
+    assert roundtrip("alice,bob\nbob,carol\n", false)? == 4;
+    // weighted-style header with a weight column
+    assert roundtrip("src,dst,weight\n0,1,2.5\n1,2,1\n", false)? == 4;
+}

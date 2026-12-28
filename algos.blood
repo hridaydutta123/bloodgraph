@@ -3443,3 +3443,63 @@ pub fn edge_betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> 
     }
     eb
 }
+
+// ---- Average neighbor degree (knn) ----
+// knn(v) = (1/deg(v)) * sum of neighbor degrees
+pub fn avg_neighbor_degree(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let out = Vec.filled<f64>(g.n, 0.0);
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d == 0 {
+            continue;
+        }
+        let sum: f64 = 0.0;
+        let start = g.offsets.get(v)?;
+        let end = g.offsets.get(v + 1)?;
+        let i = start;
+        while i < end {
+            sum += bloodgraph.graph.degree(g, g.targets.get(i)?.to_u64()).to_f64();
+            i += 1;
+        }
+        out.set(v, sum / d.to_f64())?;
+    }
+    out
+}
+
+// ---- Bipartite check via BFS 2-coloring ----
+// Returns per-vertex color (0/1); std.u64.MAX marks unvisited. Empty vector
+// length n means the graph IS bipartite; use bipartite_conflict() to report
+// it. (Blood has no out-params; colors carry the answer.)
+pub fn bipartite_colors(g: view bloodgraph.graph.Graph, mut conflict: Vec<u64>) -> Vec<u64> fails { std.NotFound } {
+    let color = Vec.filled<u64>(g.n, std.u64.MAX);
+    for root in 0..g.n {
+        if color.get(root)? != std.u64.MAX {
+            continue;
+        }
+        color.set(root, 0)?;
+        let queue = Vec.with_capacity<u64>(g.n);
+        queue.push(root);
+        let head: u64 = 0;
+        while head < queue.len() {
+            let u = queue.get(head)?;
+            head += 1;
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if color.get(v)? == std.u64.MAX {
+                    color.set(v, 1 - color.get(u)?)?;
+                    queue.push(v);
+                } else if color.get(v)? == color.get(u)? {
+                    // odd cycle: record one conflicting vertex
+                    if conflict.len() > 0 && conflict.get(0)? == std.u64.MAX {
+                        conflict.set(0, u)?;
+                    }
+                }
+                i += 1;
+            }
+        }
+    }
+    color
+}

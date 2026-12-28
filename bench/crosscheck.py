@@ -274,6 +274,26 @@ def main():
     if d_cfg != d_src:
         failures.append("configuration model did not preserve the degree sequence")
 
+    # --- knn + header handling on the karate-style fixture (G is karate) ---
+    nxa = nx.average_neighbor_degree(G)
+    bga = {int(r["vertex"]): float(r["avg_neighbor_degree"])
+           for r in json.loads(run(["average-neighbor-degree", bgraph,
+                                    "--format", "json"]))}
+    worst_a = max(abs(bga[v] - nxa[v]) for v in G.nodes)
+    if worst_a > 1e-9:
+        failures.append(f"average neighbor degree worst abs err {worst_a}")
+
+    hdr = os.path.join(tmp, "header.csv")
+    with open(hdr, "w") as f:
+        f.write("src,dst\n0,1\n1,2\n2,0\n3,4\n4,5\n5,3\n2,3\n")
+    hdr_bg = os.path.join(tmp, "header.bgraph")
+    subprocess.run([BG, "import", hdr, "-o", hdr_bg],
+                   capture_output=True, text=True, check=True)
+    info = json.loads(run(["info", hdr_bg, "--format", "json"]))
+    info_d = {r["metric"]: r["value"] for r in info}
+    if int(info_d["vertices"]) != 6:
+        failures.append(f"header CSV produced {info_d['vertices']} vertices, want 6")
+
     if failures:
         print("CROSS-CHECK FAILURES:")
         for f in failures:
@@ -282,8 +302,8 @@ def main():
     print(f"cross-check OK: n={nv} m={narcs} — triangles, clustering, pagerank, "
           f"components, kcore, degree, assortativity, robustness, louvain, "
           f"triad-census (16 types), SBM recovery, weighted betweenness, "
-          f"edge betweenness, configuration model, "
-          f"coloring/MIS/matching/cover properties all match NetworkX")
+          f"edge betweenness, configuration model, avg-neighbor-degree, "
+          f"header CSV, coloring/MIS/matching/cover properties all match NetworkX")
 
 
 if __name__ == "__main__":

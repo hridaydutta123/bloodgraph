@@ -9,7 +9,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 
 | Command | What it does |
 |---|---|
-| `import <csv> -o out.bgraph [--directed] [--weighted]` | Streams a text edge list (~1 MiB buffer, never fully resident). `src,dst` or space-separated; `#` comments; `-` reads stdin. A 3rd column is the weight with `--weighted`; integer-id files take the dense fast path (no ID table). |
+| `import <csv> -o out.bgraph [--directed] [--weighted]` | Streams a text edge list (~1 MiB buffer, never fully resident). `src,dst` or space-separated; `#` comments; `-` reads stdin. A 3rd column is the weight with `--weighted`; integer-id files take the dense fast path (no ID table). Header rows like `src,dst` are auto-detected and skipped (conservative: both columns must be non-numeric and named src/dst/source/target/from/to/node/tail/head). |
 | `convert <in> -o out.bgraph [--directed]` | GraphML / Pajek `.net` / Graphviz DOT / node-link JSON → `.bgraph`, sniffed by extension. |
 | `export <g.bgraph> -o out` | To GraphML (`.graphml`), Pajek (`.net`), DOT (`.dot`/`.gv`), node-link JSON (default), or weighted CSV (`.csv`). All exports reimport losslessly (verified in the acceptance harness). |
 | `info` | Storage summary: n, m, directedness, bytes. |
@@ -40,6 +40,8 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `clustering [--local]` | Global / per-vertex / weighted. |
 | `kcore` | Batagelj–Zaversnik. |
 | `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
+| `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
+| `bipartite [--membership]` | BFS 2-coloring check; reports an odd-cycle conflict vertex when not bipartite. |
 | `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
 | `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
 | `density`, `diameter --approximate`, `eccentricity`, `average-path-length`, `small-world`, `spectral-radius`, `efficiency`, `efficiency-per-vertex`, `reachability` | Global structure. |

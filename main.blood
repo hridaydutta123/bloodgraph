@@ -122,6 +122,8 @@ structure:
   reachability <g.bgraph>                 per-vertex reachable count
   neighbors <g.bgraph> --from V           adjacency listing
   edges <g.bgraph>                        arc listing (--weighted for weights)
+  average-neighbor-degree <g.bgraph> [--top N]   knn(v)
+  bipartite <g.bgraph> [--membership]            2-coloring check (+ odd-cycle conflict)
   shortest-path <g.bgraph> --from V --to W
   dijkstra <g.bgraph> --from V [--to W]   weighted distances (3rd CSV column)
   mst <g.bgraph>                          minimum spanning tree (Prim)
@@ -1234,7 +1236,41 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
     }
-        if p.cmd == "edge-betweenness" {
+            if p.cmd == "average-neighbor-degree" {
+        let knn = bloodgraph.algos.avg_neighbor_degree(g)?;
+        return cmd_scored(p, g, knn, "avg_neighbor_degree")?;
+    }
+    if p.cmd == "bipartite" {
+        let conflict = Vec.filled<u64>(1, std.u64.MAX);
+        let colors = bloodgraph.algos.bipartite_colors(g, mut conflict)?;
+        let bad = conflict.get(0)? != std.u64.MAX;
+        let list = Vec.new<str>();
+        list.push("bipartite");
+        list.push(if bad { "no" } else { "yes" });
+        if bad {
+            list.push("conflict_vertex");
+            list.push("${conflict.get(0)?}");
+        }
+        if p.opts.membership && !bad {
+            let cols = Vec.new<str>();
+            cols.push("vertex");
+            cols.push("label");
+            cols.push("side");
+            let rows = Vec.new<Vec<str>>();
+            for v in 0..g.n {
+                let r = Vec.new<str>();
+                r.push(bloodgraph.graph.label(g, v).clone());
+                r.push("${v}");
+                r.push("${colors.get(v)?}");
+                rows.push(r);
+            }
+            bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+            return 0;
+        }
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+if p.cmd == "edge-betweenness" {
         let eb = bloodgraph.algos.edge_betweenness_approx(g, p.opts.samples)?;
         // top arcs by score, reported as vertex pairs
         let k = if p.opts.has_top { p.opts.top } else { 20 };
