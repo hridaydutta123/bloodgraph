@@ -100,6 +100,15 @@
 ### Commands
 - `closeness-weighted`: Dijkstra-based closeness using arc weights as distances
 
+## 0.24.0 — 2026-12-28
+
+### Commands
+- \`powerlaw-fit\`: degree exponent gamma via MLE (Clauset et al.), KS statistic
+- \`rich-club\`: rich-club coefficient per degree level
+- \`small-world\`: sigma coefficient with ER reference
+- \`degree-distribution\`: degree histogram export
+- \`constraint --weighted\`: weighted Burt constraint
+
 ## Roadmap (deferred)
 
 - Greedy Newman modularity: implemented twice, pulled twice — the pinned

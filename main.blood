@@ -107,6 +107,8 @@ commands:
   katz <g.bgraph> [--top N]               Katz centrality (alpha auto-tuned)
   constraint <g.bgraph> [--top N]         Burt's constraint (structural holes)
   spectral-radius <g.bgraph>              largest eigenvalue (power iteration)
+  powerlaw-fit <g.bgraph>                 power-law degree exponent (MLE)
+  rich-club <g.bgraph>                    rich-club coefficient per degree
   has-cycle <g.bgraph>                    cycle detection (directed)
   reachability <g.bgraph> [--top N]       forward reachability counts
   export <g.bgraph> -o out.json           node-link JSON (networkx-compatible)
@@ -1189,6 +1191,35 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
                 row.push("${hist[d]}");
                 rows.push(row);
             }
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "powerlaw-fit" {
+        let fit = bloodgraph.algos.powerlaw_fit(g, 1)?;
+        let list = Vec.new<str>();
+        list.push("gamma");
+        list.push(show_f(fit.gamma));
+        list.push("d_min");
+        list.push("${fit.d_min}");
+        list.push("n_tail");
+        list.push("${fit.n_tail}");
+        list.push("ks_stat");
+        list.push(show_f(fit.ks_stat));
+        bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+        return 0;
+    }
+    if p.cmd == "rich-club" {
+        let rc = bloodgraph.algos.rich_club(g)?;
+        let cols = Vec.new<str>();
+        cols.push("k");
+        cols.push("phi");
+        let rows = Vec.new<Vec<str>>();
+        for pair in rc.view_of() {
+            let row = Vec.new<str>();
+            row.push("${pair.0}");
+            row.push(show_f(pair.1.to_f64() / 1000.0));
+            rows.push(row);
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;

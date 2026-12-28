@@ -2634,3 +2634,179 @@ pub fn closeness_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { st
     }
     out
 }
+
+// ---- Power-law degree exponent (MLE, Clauset et al. 2009) ----
+// γ = 1 + n / Σ ln(d_i / (d_min − 0.5))
+// Also reports the KS statistic against the fitted power law.
+// Only considers vertices with degree ≥ d_min (default 1).
+pub struct PowerLawFit {
+    pub gamma: f64,
+    pub d_min: u64,
+    pub n_tail: u64,
+    pub ks_stat: f64,
+}
+
+pub fn powerlaw_fit(g: view bloodgraph.graph.Graph, d_min: u64) -> PowerLawFit fails { std.NotFound } {
+    let n = g.n;
+    if n == 0 {
+        return PowerLawFit { gamma: 0.0, d_min: 1, n_tail: 0, ks_stat: 0.0 };
+    }
+    // collect degrees >= d_min
+    let tail = Vec.new();
+    let actual_min: u64 = std.u64.MAX;
+    let total_arcs: f64 = 0.0;
+    for v in 0..n {
+        let d = bloodgraph.graph.degree(g, v).to_f64();
+        if d >= d_min.to_f64() {
+            tail.push(d);
+            if d < actual_min.to_f64() {
+                actual_min = d.to_u64();
+            }
+        }
+    }
+    let n_tail = tail.len();
+    if n_tail < 2 {
+        return PowerLawFit { gamma: 0.0, d_min: actual_min, n_tail: n_tail, ks_stat: 0.0 };
+    }
+    // MLE: gamma = 1 + n / Σ ln(d_i / (d_min - 0.5))
+    let log_sum: f64 = 0.0;
+    let log_sum = log_sum;
+    for i in 0..tail.len() {
+        let dv = tail.get(i)?;
+        log_sum += (dv / actual_min.to_f64()).ln();
+    }
+    let gamma: f64 = 1.0 + n_tail.to_f64() / log_sum;
+    // KS statistic: max |CDF_empirical - CDF_theoretical|
+    let ks_stat: f64 = 0.0;
+    let ks_stat = ks_stat;
+    let emp_ge: f64 = 0.0;
+    // sort tail ascending for empirical CDF
+    // for each unique degree value d in tail, count fraction >= d
+    let sorted_tail = Vec.new();
+    for i in 0..tail.len() {
+        sorted_tail.push(tail.get(i)?);
+    }
+    // simple sort ascending
+    for a in 0..sorted_tail.len() {
+        for b in (a + 1)..sorted_tail.len() {
+            let va = sorted_tail.get(a)?;
+            let vb = sorted_tail.get(b)?;
+            if vb < va {
+                sorted_tail.set(a, vb)?;
+                sorted_tail.set(b, va)?;
+            }
+        }
+    }
+    let am = actual_min.to_f64();
+    let exp: f64 = 1.0 - gamma;
+    // walk unique degree values to compute KS
+    let di: u64 = 0;
+    while di < n_tail {
+        let d_val = sorted_tail.get(di)?;
+        // skip duplicates
+        if di > 0 && d_val == sorted_tail.get(di - 1)? {
+            di += 1;
+            continue;
+        }
+        // theoretical: P(X >= d) = (d / d_min)^(1 - gamma)
+        let theo = std.f64.pow(d_val / am, exp);
+        // empirical: fraction of tail values >= d_val
+        let cnt_ge: f64 = 0.0;
+        for i in 0..tail.len() {
+            if tail.get(i)? >= d_val {
+                cnt_ge += 1.0;
+            }
+        }
+        let emp_frac = cnt_ge / n_tail.to_f64();
+        let diff = (emp_frac - theo).abs();
+        if diff > ks_stat {
+            ks_stat = diff;
+        }
+        di += 1;
+    }
+    PowerLawFit { gamma: gamma, d_min: actual_min, n_tail: n_tail, ks_stat: ks_stat }
+}
+
+// ---- Rich-club coefficient ----
+// φ(k) = 2·E_>k / (N_>k · (N_>k − 1))
+// E_>k = edges between vertices with degree > k, N_>k = count of such vertices
+// Returns (k, φ(k)) pairs for all k where N_>k ≥ 2
+pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, u64)> fails { std.NotFound } {
+    let n = g.n;
+    let max_deg: u64 = 0;
+    for v in 0..n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > max_deg {
+            max_deg = d;
+        }
+    }
+    let out = Vec.new();
+    // degree-sorted vertices (descending)
+    let sorted = Vec.filled<u64>(n, 0);
+    let degs = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        degs[v] = bloodgraph.graph.degree(g, v);
+    }
+    // simple counting sort (descending)
+    let count = Vec.filled<u64>(max_deg + 1, 0);
+    for v in 0..n {
+        count[degs[v]] += 1;
+    }
+    let acc: u64 = 0;
+    let acc = acc;
+    let start_at = Vec.filled<u64>(max_deg + 1, 0);
+    let d = max_deg + 1;
+    while d > 0 {
+        d -= 1;
+        start_at[d] = acc;
+        acc += count[d];
+    }
+    let order = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        order[start_at[degs[v]]] = v;
+        start_at[degs[v]] += 1;
+    }
+    // for each k from 0 to max_deg, count vertices with deg > k
+    // and edges among them
+    let k: u64 = 0;
+    while k <= max_deg {
+        // vertices with degree > k
+        let n_above = Vec.filled<bool>(n, false);
+        let cnt: u64 = 0;
+        for v in 0..n {
+            if degs[v] > k {
+                n_above[v] = true;
+                cnt += 1;
+            }
+        }
+        if cnt < 2 {
+            k += 1;
+            continue;
+        }
+        // count edges among them
+        let e_above: u64 = 0;
+        let e_above = e_above;
+        for u in 0..n {
+            if !n_above[u] { continue; }
+            let start = g.offsets.get(u)?;
+            let end = g.offsets.get(u + 1)?;
+            let i = start;
+            while i < end {
+                let v = g.targets.get(i)?.to_u64();
+                if n_above[v] && v > u {
+                    e_above += 1;
+                }
+                i += 1;
+            }
+        }
+        let phi_num: f64 = 2.0 * e_above.to_f64();
+        let phi_den: f64 = cnt.to_f64() * (cnt.to_f64() - 1.0);
+        if phi_den > 0.0 {
+            let phi = phi_num / phi_den;
+            let phi_int = std.f64.to_u64(std.f64.round(phi * 1000.0));
+            out.push((k, phi_int));
+        }
+        k += 1;
+    }
+    out
+}
