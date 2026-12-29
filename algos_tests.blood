@@ -772,6 +772,38 @@ test "vertex cover on path is the hub" {
     assert c.get(2)? == 0;
 }
 
+test "vertex cover survives self-loops" {
+    // found by the degenerate-input sweep: the selection step must not
+    // count a picked vertex's own self-loop against `remaining` twice
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 3,
+        directed: false,
+        offsets: [0, 1, 2, 3],
+        targets: [0, 1, 2],
+        names: [],
+        weights: [],
+    };
+    let c = vertex_cover(g)?;
+    assert c.len() == 3;
+}
+
+test "coloring colors a single vertex" {
+    // found by the degenerate-input sweep: an all-degree-0 graph must not
+    // leave vertices uncolored (strict max-degree selection never fires)
+    let g = bloodgraph.graph.Graph {
+        n: 1,
+        m: 0,
+        directed: false,
+        offsets: [0, 0],
+        targets: [],
+        names: [],
+        weights: [],
+    };
+    let col = coloring(g)?;
+    assert col.get(0)? == 0;
+}
+
 test "weighted betweenness on weighted path" {
     // 0 -1-> 1 -1-> 2 : vertex 1 lies on the single shortest 0->2 path
     let g = bloodgraph.graph.Graph {

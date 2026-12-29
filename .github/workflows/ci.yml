@@ -68,6 +68,21 @@ jobs:
           ./bloodgraph pagerank /tmp/net.bgraph --top 5 --format json
           ./bloodgraph triangles /tmp/net.bgraph
 
+      - name: Degenerate-input sweep
+        run: |
+          mkdir -p /tmp/degen
+          printf '' > /tmp/degen/empty.csv
+          printf '0,1\n' > /tmp/degen/two.csv
+          printf '0,0\n1,1\n2,2\n' > /tmp/degen/loops.csv
+          printf '0,1\n1,0\n2,3\n3,2\n4,5\n' > /tmp/degen/disc.csv
+          ./bloodgraph import /tmp/degen/empty.csv -o /tmp/degen/empty.bgraph
+          ./bloodgraph import /tmp/degen/two.csv -o /tmp/degen/two.bgraph
+          ./bloodgraph import /tmp/degen/loops.csv -o /tmp/degen/loops.bgraph
+          ./bloodgraph import /tmp/degen/disc.csv -o /tmp/degen/disc.bgraph
+          ./bloodgraph sample /tmp/degen/two.bgraph --vertices 1 -o /tmp/degen/one.bgraph
+          head -c 40 /tmp/degen/disc.bgraph > /tmp/degen/trunc.bgraph
+          BG=./bloodgraph bash scripts/degenerate_sweep.sh /tmp/degen
+
       - name: Cross-check vs NetworkX
         run: |
           pip install networkx scipy numpy python-igraph

@@ -104,7 +104,9 @@ pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoErr
 
 pub fn load(path: str) -> Graph needs { std.sys.Fs } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
     let raw = std.sys.Fs.read(path)?;
-    if raw.len() < 24 {
+    // 25 = magic[8] + n + m + flags byte; the flags byte at raw[24] is the
+    // last fixed-field read before every later read is length-validated
+    if raw.len() < 25 {
         fail IoError.TooShort;
     }
     loop (i: u64 = 0) {
@@ -114,11 +116,21 @@ pub fn load(path: str) -> Graph needs { std.sys.Fs } fails { std.sys.IoError, bl
         }
         continue(i + 1);
     }
+    // n and m are untrusted here: on a truncated store they are garbage,
+    // possibly huge, so validate every table against the real file length
+    // using divisions (never (n+1)*8 / m*4 arithmetic, which overflows)
     let n = load_u64(raw.view_of(), 8);
     let m = load_u64(raw.view_of(), 16);
     let flags = raw[24];
     let directed = (flags & 1) != 0;
     let has_names = (flags & 2) != 0;
+    if raw.len() < 32 {
+        fail IoError.TooShort;
+    }
+    let avail: u64 = raw.len() - 32;
+    if n >= avail / 8 {
+        fail IoError.TooShort;
+    }
     let offsets = Vec.with_capacity<u64>(n + 1);
     let off_base: u64 = 32;
     loop (i: u64 = 0) {
@@ -127,10 +139,11 @@ pub fn load(path: str) -> Graph needs { std.sys.Fs } fails { std.sys.IoError, bl
         continue(i + 1);
     }
     let tgt_base: u64 = off_base + (n + 1) * 8;
-    let need: u64 = tgt_base + m * 4;
-    if raw.len() < need {
+    let tsz: u64 = raw.len() - tgt_base;
+    if m > tsz / 4 {
         fail IoError.TooShort;
     }
+    let need: u64 = tgt_base + m * 4;
     let targets = Vec.with_capacity<u32>(m);
     loop (i: u64 = 0) {
         if i >= m { break; }

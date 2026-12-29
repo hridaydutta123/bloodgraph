@@ -3185,7 +3185,10 @@ pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound
                 continue;
             }
             let d = bloodgraph.graph.degree(g, v);
-            if d > bd.get(0)? {
+            if best.get(0)? == std.u64.MAX || d > bd.get(0)? {
+                // the MAX clause matters on all-degree-0 graphs (single
+                // vertex, no edges): a strict `>` alone never selects and
+                // every vertex would stay uncolored
                 bd.set(0, d)?;
                 best.set(0, v)?;
             }
@@ -3337,6 +3340,12 @@ pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
         let i = start;
         while i < end {
             let w = g.targets.get(i)?.to_u64();
+            if w == b {
+                // self-loop: b is already out of `remaining`; counting it
+                // again here would underflow the counter
+                i += 1;
+                continue;
+            }
             if live_deg.get(w)? > 0 {
                 live_deg.set(w, live_deg.get(w)? - 1)?;
                 if live_deg.get(w)? == 0 {
