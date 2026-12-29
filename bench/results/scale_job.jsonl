@@ -10,7 +10,6 @@
 {"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "components", "lib": "cugraph", "threads": 1, "wall_s": 1.7684286420007993, "rss_mib": 933.98046875, "status": "ok"}
 {"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "igraph", "threads": 1, "wall_s": 1.4153270360002352, "rss_mib": 686.1015625, "status": "ok"}
 {"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "networkit", "threads": 28, "wall_s": 1.738390778999019, "rss_mib": 393.51171875, "status": "ok"}
-{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "rustworkx", "threads": 1, "wall_s": 2.7860560059998534, "rss_mib": 677.02734375, "status": "ok"}
 {"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "networkx", "threads": 1, "wall_s": 150.0748615420016, "rss_mib": 1232.53515625, "status": "ok"}
 {"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "cugraph", "threads": 1, "wall_s": 1.809655400000338, "rss_mib": 963.25390625, "status": "ok"}
 {"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "pagerank", "lib": "igraph", "threads": 1, "wall_s": 25.267424871999538, "rss_mib": 6733.75390625, "status": "ok"}
@@ -28,9 +27,15 @@
 {"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "pagerank", "lib": "graph-tool", "threads": 28, "wall_s": 7.890336299002229, "rss_mib": 1928.015625, "status": "ok"}
 {"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "components", "lib": "graph-tool", "threads": 28, "wall_s": 3.8682706260005943, "rss_mib": 1928.19921875, "status": "ok"}
 {"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "triangles", "lib": "graph-tool", "threads": 28, "wall_s": 7.117225548001443, "rss_mib": 6680.85546875, "status": "ok"}
-{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "wall_s": 0.21179175499855774, "rss_mib": 123.08203125, "rerun_s": 0.08989198199924431, "status": "ok"}
-{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "components", "lib": "bloodgraph", "threads": 28, "wall_s": 0.16919039500135113, "rss_mib": 125.546875, "rerun_s": 0.0516135010002472, "status": "ok"}
-{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "wall_s": 0.18879231400205754, "rss_mib": 123.4296875, "rerun_s": 0.0644734060006158, "status": "ok"}
-{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "wall_s": 1.8672630859946366, "rss_mib": 880.5859375, "rerun_s": 0.9737274599974626, "status": "ok"}
-{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "components", "lib": "bloodgraph", "threads": 28, "wall_s": 1.2930981339995924, "rss_mib": 880.40625, "rerun_s": 0.3626865070000349, "status": "ok"}
-{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "wall_s": 1.5492441809983575, "rss_mib": 880.40625, "rerun_s": 0.6573356189983315, "status": "ok"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "wall_s": 3.764327652999782, "rss_mib": 928.45703125, "status": "ok"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "components", "lib": "rustworkx", "threads": 28, "wall_s": 1.1830749369983096, "rss_mib": 676.9140625, "status": "ok"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "rustworkx", "threads": 28, "wall_s": 2.8147823290055385, "rss_mib": 677.203125, "status": "ok"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "components", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "triangles", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "wall_s": 0.2105486810032744, "rss_mib": 122.6484375, "rerun_s": 0.09199622100277338, "status": "ok"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "components", "lib": "bloodgraph", "threads": 28, "wall_s": 0.1677614420041209, "rss_mib": 122.55859375, "rerun_s": 0.05022252700291574, "status": "ok"}
+{"mode": "job", "graph": "youtube", "n": 1157828, "edges": 2987624, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "wall_s": 0.20733949500572635, "rss_mib": 128.03125, "rerun_s": 0.07263607400091132, "status": "ok"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "wall_s": 1.8567321000082302, "rss_mib": 880.15625, "rerun_s": 0.9265335340023739, "status": "ok"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "components", "lib": "bloodgraph", "threads": 28, "wall_s": 1.2868906069998047, "rss_mib": 878.96484375, "rerun_s": 0.3632865010004025, "status": "ok"}
+{"mode": "job", "graph": "livejournal", "n": 4036538, "edges": 34681189, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "wall_s": 1.5905849150003633, "rss_mib": 875.9609375, "rerun_s": 0.6631508700011182, "status": "ok"}

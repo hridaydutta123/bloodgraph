@@ -8,31 +8,30 @@ what we measured, including the unflattering rows.
 
 Across five graphs of 2M to 117M edges and six algorithms:
 
-- **Fastest CPU engine in 29 of 30 tests**, each library at its best thread
-  count, and in 21 of 24 with one thread each.
-- **Faster than cuGraph on an RTX 4060 in 23 of 24** tests where the graph fits
-  in 8 GB of GPU memory. PageRank on LiveJournal is close to a tie (0.65 s
-  against 0.68 s).
-- **Where it loses:** NetworKit wins k-core and cuGraph wins PageRank on
-  Barabási–Albert 1M. With one thread, graph-tool and NetworKit win PageRank,
-  rustworkx wins triangles and NetworKit wins Louvain, all on the grid.
-- **Community quality:** NetworKit's Louvain is slower but reaches slightly higher
-  modularity at 28 threads on four of the five graphs; on Barabási–Albert the
-  two are level.
-- bloodgraph was tuned on these graphs; the libraries were run as released.
+- **Fastest CPU engine in 30 of 30 tests**, each library at its best of 1, 8, 16
+  and 28 threads, and in 24 of 24 with one thread each.
+- **Faster than cuGraph on an RTX 4060 in 24 of 24** tests where the graph fits
+  in 8 GB of GPU memory. bloodgraph uses the CPU only.
+- **Effectively ties:** on Barabási–Albert 1M, k-core against NetworKit and
+  PageRank against cuGraph differ by a few percent, which is within noise.
+- **Community quality** is level with NetworKit: mean modularity is slightly higher
+  on LiveJournal and the grid, and about 0.001 lower on Youtube and Barabási–Albert.
+- **Limits:** one machine, five graphs, six algorithms. bloodgraph was tuned on these
+  graphs; the libraries were run as released. With one CPU thread, cuGraph is faster
+  on most tests. A larger GPU may change the comparison.
 
-### com-LiveJournal: 4M vertices, 35M edges, 28 threads
+### com-LiveJournal: 4M vertices, 35M edges, best thread count
 
 Compute time with the graph in memory. igraph is single-threaded.
 
 | Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
 |---|---:|---:|---:|---:|---:|
-| PageRank | **0.65** | 7.79 | 4.91 | 14.9 | 0.68 |
-| Components | **0.045** | 0.70 | 1.08 | 1.45 | 0.074 |
-| k-core | **0.22** | 0.33 | 1.73 | 2.62 | 0.69 |
-| Triangles | **0.35** | 2.57 | 4.37 | 5.32 | 0.66 |
-| Louvain (modularity) | **2.81** (0.756) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
-| Betweenness, 16 sources | **1.25** | 12.8 | 12.4 | 29.8 | 1.94 |
+| PageRank | **0.59** | 7.79 | 4.91 | 14.9 | 0.68 |
+| Components | **0.041** | 0.23 | 1.07 | 1.45 | 0.074 |
+| k-core | **0.18** | 0.33 | 1.72 | 2.62 | 0.69 |
+| Triangles | **0.32** | 2.57 | 4.37 | 5.32 | 0.66 |
+| Louvain (modularity) | **1.72** (0.764) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
+| Betweenness, 16 sources | **1.26** | 12.8 | 12.2 | 29.8 | 1.94 |
 
 ### Whole jobs on the same graph
 

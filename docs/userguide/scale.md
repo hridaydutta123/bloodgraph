@@ -11,7 +11,7 @@ Compute time at 1M vertices / 10M arcs on one core of an i7-14700 (see
 | Workload | Time |
 |---|---|
 | import (streaming) | seconds, ~1 MiB buffer |
-| pagerank | 0.20 s (0.03 s with 28 threads) |
+| pagerank | 0.22 s (0.03 s with 28 threads) |
 | k-core | 0.10 s |
 | components | 0.02 s |
 | peak RAM (generate BA) | ~104 MiB |

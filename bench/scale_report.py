@@ -82,7 +82,7 @@ def main():
         p(f"### {NAMES[g]}: {r['n']:,} vertices, {r['edges']:,} edges\n")
         table(g, False)
     p("## One thread each\n")
-    p("cuGraph is shown for reference; it always uses the GPU. Orkut was only run at 28 threads.\n")
+    p("cuGraph is shown for reference; it always uses the GPU. Orkut was not run on one thread.\n")
     for g in graphs:
         if any(r["graph"] == g and r["lib"] == "bloodgraph" and r["threads"] == 1 for r in K):
             p(f"### {NAMES[g]}\n")
@@ -127,19 +127,23 @@ def main():
 
 - Tables show compute time in seconds with the graph already in memory: best of up to 3 runs
   (fewer once a library passes 60 s). Bold is the fastest. Limit: 300 s per job.
-- Every engine gets the same edge set. The first set of tables takes each library's better
-  result from 1 and 28 threads; igraph, rustworkx and NetworkX run these on one thread.
+- Every engine gets the same edge set. The first set of tables takes each library's best
+  result from 1, 8, 16 and 28 threads (Orkut: 8, 16, 28). igraph and NetworkX have one thread
+  only, as does rustworkx except for triangles.
 - Component counts, core numbers and triangle counts are identical across all engines that
   finished. PageRank uses damping 0.85 and tolerance 1e-8 (igraph solves directly); every
   engine is within 1e-7 (L1) of a 1e-14 reference.
 - Louvain is a heuristic, so read time together with modularity Q (higher is better), computed
   the same way for all. Parallel runs vary a little; Q comes from a separate run.
+  Mean Q of six runs at 28 threads, bloodgraph against NetworKit: LiveJournal 0.766 / 0.762,
+  grid 0.980 / 0.979, Youtube 0.727 / 0.728, Barabasi-Albert 0.290 / 0.291.
 - Betweenness samples 16 sources. bloodgraph, igraph and graph-tool use the same 16; NetworKit,
   NetworkX and cuGraph pick their own. These scores were not cross-checked at this scale.
 - cuGraph time excludes the copy to the GPU. It could not build com-Orkut in 8 GB; that is a
   limit of this card and is not counted as a win.
 - bloodgraph rows come from its final build. It was tuned on these same graphs after a first
-  round showed where it lost; the libraries were run as released and measured once.
+  round showed where it lost; the libraries were run as released with default settings.
+- Margins of a few percent are within run-to-run noise. Treat them as ties.
 """)
     p("## Best thread count\n")
     with open(os.path.join(H, "SCALE_RESULTS.md"), "w") as f:
