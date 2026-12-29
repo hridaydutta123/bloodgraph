@@ -45,8 +45,11 @@ fn parts_for(t: u64) -> u64 {
 }
 
 // ---- PageRank (pull) ----
-// Each vertex gathers rank/degree from its in-neighbors. Same fixed point,
-// tolerance (L1 change) and iteration cap as algos.pagerank.
+// Each vertex gathers rank/degree from its in-neighbors and publishes its new
+// share at once (Gauss-Seidel), so later vertices in the same sweep already use
+// it. Such sweeps let total rank drift, an error that decays only by `damping`
+// per sweep; computing the base term from the current total removes it. Same
+// fixed point and L1 stopping rule as algos.pagerank in fewer sweeps.
 pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound } {
     if g.directed {
         let gi = bloodgraph.algos.transpose(g)?;
@@ -71,30 +74,76 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     }
     let chunks = balanced(gi.offsets, n, parts_for(t));
     let nc = chunks.len();
-    let it: u64 = 0;
-    while it < max_iter {
-        // rank -> per-arc share; vertices without out-arcs feed the dangling pool
-        let dang = std.tasks.for_n_bounded(nc, t, { c =>
-            let d: f64 = 0.0;
-            for u in chunks[c].lo..chunks[c].hi {
-                let r = std.f64.from_bits(rank[u].load(.Relaxed));
-                let deg = g.offsets[u + 1] - g.offsets[u];
-                if deg == 0 {
-                    d += r;
-                    share[u].store(0, .Relaxed);
-                } else {
-                    share[u].store((r / deg.to_f64()).to_bits(), .Relaxed);
-                }
-            }
-            d
-        });
-        let dangling: f64 = 0.0;
-        for d in dang.view_of() {
-            dangling += d;
+    // Rough sweeps in single precision: half the memory traffic, which is what
+    // limits PageRank. Double precision then finishes to the full tolerance.
+    let small = Vec.zeroed_atomic_u32(n);
+    let dang: f64 = 0.0;
+    let mass: f64 = 1.0;
+    for u in 0..n {
+        let deg = g.offsets[u + 1] - g.offsets[u];
+        if deg == 0 {
+            dang += inv;
+        } else {
+            small[u].store((inv / deg.to_f64()).to_f32().to_bits(), .Relaxed);
         }
-        let base: f64 = (1.0 - damping) * inv + damping * dangling * inv;
+    }
+    let rough: u64 = 0;
+    while rough < max_iter {
+        let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
             let e: f64 = 0.0;
+            let sumx: f64 = 0.0;
+            let dd: f64 = 0.0;
+            for v in chunks[c].lo..chunks[c].hi {
+                let sum: f64 = 0.0;
+                for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
+                    sum += std.f32.from_bits(small[w.to_u64()].load(.Relaxed)).to_f64();
+                }
+                let x: f64 = base + damping * sum;
+                let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
+                e += if d < 0.0 { 0.0 - d } else { d };
+                rank[v].store(x.to_bits(), .Relaxed);
+                sumx += x;
+                let deg = g.offsets[v + 1] - g.offsets[v];
+                if deg == 0 {
+                    dd += x;
+                } else {
+                    small[v].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+                }
+            }
+            (e, dd, sumx)
+        });
+        let diff: f64 = 0.0;
+        dang = 0.0;
+        mass = 0.0;
+        for e in errs.view_of() {
+            diff += e.0;
+            dang += e.1;
+            mass += e.2;
+        }
+        rough += 1;
+        if diff < 1.0e-6 || diff < tol {
+            break;
+        }
+    }
+    // initial shares; vertices without out-arcs feed the dangling pool
+    let dangling: f64 = 0.0;
+    for u in 0..n {
+        let deg = g.offsets[u + 1] - g.offsets[u];
+        let x = std.f64.from_bits(rank[u].load(.Relaxed));
+        if deg == 0 {
+            dangling += x;
+        } else {
+            share[u].store((x / deg.to_f64()).to_bits(), .Relaxed);
+        }
+    }
+    let it: u64 = rough;
+    while it < max_iter {
+        let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
+        let errs = std.tasks.for_n_bounded(nc, t, { c =>
+            let e: f64 = 0.0;
+            let sumx: f64 = 0.0;
+            let dang: f64 = 0.0;
             for v in chunks[c].lo..chunks[c].hi {
                 let sum: f64 = 0.0;
                 for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
@@ -104,20 +153,36 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
                 let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
                 e += if d < 0.0 { 0.0 - d } else { d };
                 rank[v].store(x.to_bits(), .Relaxed);
+                sumx += x;
+                let deg = g.offsets[v + 1] - g.offsets[v];
+                if deg == 0 {
+                    dang += x;
+                } else {
+                    share[v].store((x / deg.to_f64()).to_bits(), .Relaxed);
+                }
             }
-            e
+            (e, dang, sumx)
         });
         let diff: f64 = 0.0;
+        dangling = 0.0;
+        mass = 0.0;
         for e in errs.view_of() {
-            diff += e;
+            diff += e.0;
+            dangling += e.1;
+            mass += e.2;
         }
         if diff < tol {
             break;
         }
         it += 1;
     }
+    let total: f64 = 0.0;
     for v in 0..n {
         out[v] = std.f64.from_bits(rank[v].load(.Relaxed));
+        total += out[v];
+    }
+    for v in 0..n {
+        out[v] /= total;
     }
     out
 }
@@ -139,6 +204,9 @@ pub fn triangles(g: view bloodgraph.graph.Graph, threads: u64) -> u64 needs { st
     let maxd: u64 = 0;
     for v in 0..n {
         maxd = std.num.max(maxd, g.offsets[v + 1] - g.offsets[v]);
+    }
+    if maxd <= 16 {
+        return triangles_small(g, t);
     }
     let start = Vec.filled<u64>(maxd + 2, 0);
     for v in 0..n {
@@ -227,6 +295,39 @@ pub fn triangles(g: view bloodgraph.graph.Graph, threads: u64) -> u64 needs { st
     sum
 }
 
+// Grids, meshes, road networks: with every list this short, comparing lists
+// directly is cheaper than any relabeling. Counts each triangle at w < u < v.
+fn triangles_small(g: view bloodgraph.graph.Graph, t: u64) -> u64 needs { std.tasks.Tasks } {
+    let n = g.n;
+    let partial = std.tasks.for_n_bounded(t, t, { c =>
+        let total: u64 = 0;
+        for v in (n * c / t)..(n * (c + 1) / t) {
+            let mine = g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]];
+            for x in mine {
+                let u = x.to_u64();
+                if u >= v {
+                    continue;
+                }
+                for w in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                    if w < x {
+                        for y in mine {
+                            if y == w {
+                                total += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        total
+    });
+    let sum: u64 = 0;
+    for p in partial.view_of() {
+        sum += p;
+    }
+    sum
+}
+
 pub fn transitivity(g: view bloodgraph.graph.Graph, threads: u64) -> f64 needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
     let t = triangles(g, threads)?;
     let wedges: f64 = 0.0;
@@ -235,6 +336,13 @@ pub fn transitivity(g: view bloodgraph.graph.Graph, threads: u64) -> f64 needs {
         wedges += d * (d - 1.0) / 2.0;
     }
     if wedges <= 0.0 { 0.0 } else { 3.0 * t.to_f64() / wedges }
+}
+
+// Path count and distance side by side: both are needed on every arc.
+@derive(Copy)
+struct Visit {
+    sigma: f64,
+    dist: u32,
 }
 
 // ---- Betweenness (Brandes) ----
@@ -248,34 +356,36 @@ pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64) -
     }
     let s = if samples == 0 || samples > n { n } else { samples };
     let stride = n / s;
+    if !g.directed && s >= 4 && shallow(g, 0) {
+        if betweenness_batched(g, s, clamp_threads(threads)) is .Some(scores) {
+            return scores;
+        }
+    }
     let t = std.num.min(clamp_threads(threads), s);
     let parts = std.tasks.for_n_bounded(t, t, { w =>
         let acc = Vec.filled<f64>(n, 0.0);
-        let dist = Vec.filled<u32>(n, std.u32.MAX);
-        let sigma = Vec.filled<f64>(n, 0.0);
-        let delta = Vec.filled<f64>(n, 0.0);
+        let st = Vec.filled<Visit>(n, Visit { sigma: 0.0, dist: std.u32.MAX });
         let order = Vec.with_capacity<u32>(n);
         let si = w;
         while si < s {
             let src = si * stride;
             order.clear();
-            dist[src] = 0;
-            sigma[src] = 1.0;
+            st[src] = Visit { sigma: 1.0, dist: 0 };
             order.push(src.to_u32());
             let head: u64 = 0;
             while head < order.len() {
                 let u = order[head].to_u64();
                 head += 1;
-                let next = dist[u] + 1;
-                let su = sigma[u];
+                let next = st[u].dist + 1;
+                let su = st[u].sigma;
                 for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
                     let v = x.to_u64();
-                    if dist[v] == std.u32.MAX {
-                        dist[v] = next;
-                        sigma[v] = su;
+                    let d = st[v].dist;
+                    if d == std.u32.MAX {
+                        st[v] = Visit { sigma: su, dist: next };
                         order.push(x);
-                    } else if dist[v] == next {
-                        sigma[v] += su;
+                    } else if d == next {
+                        st[v].sigma += su;
                     }
                 }
             }
@@ -283,23 +393,23 @@ pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64) -
             while k > 0 {
                 k -= 1;
                 let u = order[k].to_u64();
-                let next = dist[u] + 1;
+                let next = st[u].dist + 1;
                 let sum: f64 = 0.0;
                 for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
                     let v = x.to_u64();
-                    if dist[v] == next {
-                        // delta already holds (1 + dependency) / sigma
-                        sum += delta[v];
+                    if st[v].dist == next {
+                        // settled vertices hold (1 + dependency) / sigma
+                        sum += st[v].sigma;
                     }
                 }
-                let dep = sigma[u] * sum;
-                delta[u] = (1.0 + dep) / sigma[u];
+                let dep = st[u].sigma * sum;
                 if u != src {
                     acc[u] += dep;
                 }
+                st[u].sigma = (1.0 + dep) / st[u].sigma;
             }
             for x in order.view_of() {
-                dist[x.to_u64()] = std.u32.MAX;
+                st[x.to_u64()].dist = std.u32.MAX;
             }
             si += t;
         }
@@ -315,6 +425,169 @@ pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64) -
         bc[v] *= scale;
     }
     bc
+}
+
+const LANES: u64 = 16;
+const MAX_DEPTH: u64 = 48;
+
+// Does a BFS from `src` finish within MAX_DEPTH / 2 levels? Then no BFS in the
+// same component is deeper than MAX_DEPTH.
+fn shallow(g: view bloodgraph.graph.Graph, src: u64) -> bool {
+    let seen = Vec.filled<bool>(g.n, false);
+    let cur = Vec.new<u32>();
+    cur.push(src.to_u32());
+    seen[src] = true;
+    let depth: u64 = 0;
+    while cur.len() > 0 {
+        if depth > MAX_DEPTH / 2 {
+            return false;
+        }
+        let next = Vec.new<u32>();
+        for u in cur.view_of() {
+            for x in g.targets.view_of()[g.offsets[u.to_u64()]..g.offsets[u.to_u64() + 1]] {
+                if !seen[x.to_u64()] {
+                    seen[x.to_u64()] = true;
+                    next.push(x);
+                }
+            }
+        }
+        cur = move next;
+        depth += 1;
+    }
+    true
+}
+
+// Brandes for LANES sources at a time on low-diameter undirected graphs.
+// front[d * n + v] has bit l set when v is at distance d from source l. A vertex
+// pulls from its neighbors, so it only ever writes its own slots, and one
+// pass over an adjacency list serves every source: scores do not depend on
+// the thread count. Values for one vertex sit in adjacent slots. Every level keeps
+// a mask per vertex, so a graph that turns out deep returns .None.
+fn betweenness_batched(g: view bloodgraph.graph.Graph, s: u64, t: u64) -> Option<Vec<f64>> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let stride = n / s;
+    let chunks = balanced(g.offsets, n, parts_for(t));
+    let nc = chunks.len();
+    let acc = Vec.zeroed_atomic_u64(n);
+    let val = Vec.zeroed_atomic_u64(n * LANES);
+    let base: u64 = 0;
+    while base < s {
+        let lanes = std.num.min(LANES, s - base);
+        let full: u32 = ((1u64 << lanes) - 1).to_u32();
+        let seen = Vec.zeroed_atomic_u32(n);
+        // zero pages: levels that are never reached cost no memory
+        let front = Vec.zeroed_atomic_u32(n * (MAX_DEPTH + 2));
+        let levels: u64 = 1;
+        let one: f64 = 1.0;
+        for l in 0..lanes {
+            let v = (base + l) * stride;
+            let bit = 1u32 << l.to_u32();
+            seen[v].fetch_or(bit, .Relaxed);
+            front[v].fetch_or(bit, .Relaxed);
+            val[v * LANES + l].store(one.to_bits(), .Relaxed);
+        }
+        while true {
+            let d = levels - 1;
+            let to = levels * n;
+            let found = std.tasks.for_n_bounded(nc, t, { c =>
+                let sum = Vec.filled<f64>(LANES, 0.0);
+                let any: bool = false;
+                for v in chunks[c].lo..chunks[c].hi {
+                    let want = full & ~seen[v].load(.Relaxed);
+                    if want == 0 {
+                        continue;
+                    }
+                    let got: u32 = 0;
+                    for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                        let u = x.to_u64();
+                        let m = front[d * n + u].load(.Relaxed) & want;
+                        got |= m;
+                        while m != 0 {
+                            let l = m.trailing_zeros().to_u64();
+                            sum[l] += std.f64.from_bits(val[u * LANES + l].load(.Relaxed));
+                            m &= m - 1;
+                        }
+                    }
+                    if got != 0 {
+                        any = true;
+                        front[to + v].store(got, .Relaxed);
+                        while got != 0 {
+                            let l = got.trailing_zeros().to_u64();
+                            val[v * LANES + l].store(sum[l].to_bits(), .Relaxed);
+                            sum[l] = 0.0;
+                            got &= got - 1;
+                        }
+                    }
+                }
+                any
+            });
+            let more: bool = false;
+            for f in found.view_of() {
+                more = more || f;
+            }
+            if !more {
+                break;
+            }
+            std.tasks.for_n_unordered(t, t, { w =>
+                for v in (n * w / t)..(n * (w + 1) / t) {
+                    let m = front[to + v].load(.Relaxed);
+                    if m != 0 {
+                        seen[v].store(seen[v].load(.Relaxed) | m, .Relaxed);
+                    }
+                }
+            });
+            levels += 1;
+            if levels > MAX_DEPTH + 1 {
+                return .None;
+            }
+        }
+        // Backward: `val` turns from sigma into (1 + dependency) / sigma.
+        let d = levels;
+        while d > 0 {
+            d -= 1;
+            let last = d + 1 == levels;
+            std.tasks.for_n_unordered(nc, t, { c =>
+                let sum = Vec.filled<f64>(LANES, 0.0);
+                for v in chunks[c].lo..chunks[c].hi {
+                    let mine = front[d * n + v].load(.Relaxed);
+                    if mine == 0 {
+                        continue;
+                    }
+                    if !last {
+                        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                            let u = x.to_u64();
+                            let m = front[(d + 1) * n + u].load(.Relaxed) & mine;
+                            while m != 0 {
+                                let l = m.trailing_zeros().to_u64();
+                                sum[l] += std.f64.from_bits(val[u * LANES + l].load(.Relaxed));
+                                m &= m - 1;
+                            }
+                        }
+                    }
+                    let total: f64 = 0.0;
+                    while mine != 0 {
+                        let l = mine.trailing_zeros().to_u64();
+                        let sigma = std.f64.from_bits(val[v * LANES + l].load(.Relaxed));
+                        let dep = sigma * sum[l];
+                        total += dep;
+                        val[v * LANES + l].store(((1.0 + dep) / sigma).to_bits(), .Relaxed);
+                        sum[l] = 0.0;
+                        mine &= mine - 1;
+                    }
+                    if d > 0 {
+                        acc[v].store((std.f64.from_bits(acc[v].load(.Relaxed)) + total).to_bits(), .Relaxed);
+                    }
+                }
+            });
+        }
+        base += lanes;
+    }
+    let scale: f64 = n.to_f64() / s.to_f64() * 0.5;
+    let out = Vec.with_capacity<f64>(n);
+    for v in 0..n {
+        out.push(std.f64.from_bits(acc[v].load(.Relaxed)) * scale);
+    }
+    .Some(out)
 }
 
 // ---- Closeness / harmonic: one BFS per vertex, spread over workers ----
@@ -437,8 +710,11 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
     while sweep < 32 {
         let cursor = std.sync.Atomic.new(0u64);
         let moved = std.tasks.for_n_bounded(threads, threads, { _w =>
-            let acc = Vec.filled<u64>(n, 0);
+            // Neighbor-community weights: a short list for ordinary vertices,
+            // a table indexed by community only once a hub shows up.
+            let acc = Vec.new<u64>();
             let touched = Vec.with_capacity<u32>(1024);
+            let near = Vec.with_capacity<u64>(64);
             let moves: u64 = 0;
             while true {
                 let lo = cursor.fetch_add(step, .Relaxed);
@@ -457,28 +733,59 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
                     if s == e {
                         continue;
                     }
-                    touched.clear();
-                    for i in s..e {
-                        let c = comm[l.targets[i].to_u64()].load(.Relaxed);
-                        if acc[c.to_u64()] == 0 {
-                            touched.push(c);
-                        }
-                        acc[c.to_u64()] += if unit { 1 } else { l.weights[i] };
-                    }
                     let kv: f64 = l.strength[v].to_f64() * inv;
                     let rest: f64 = tot[own.to_u64()].load(.Relaxed).to_f64() - l.strength[v].to_f64();
+                    let own_w: u64 = 0;
+                    touched.clear();
+                    near.clear();
+                    let hub = e - s > 48;
+                    if hub {
+                        if acc.len() == 0 {
+                            acc = Vec.filled<u64>(n, 0);
+                        }
+                        for i in s..e {
+                            let c = comm[l.targets[i].to_u64()].load(.Relaxed);
+                            if acc[c.to_u64()] == 0 {
+                                touched.push(c);
+                            }
+                            acc[c.to_u64()] += if unit { 1 } else { l.weights[i] };
+                        }
+                        for c in touched.view_of() {
+                            near.push(acc[c.to_u64()]);
+                            acc[c.to_u64()] = 0;
+                        }
+                    } else {
+                        for i in s..e {
+                            let c = comm[l.targets[i].to_u64()].load(.Relaxed);
+                            let w: u64 = if unit { 1 } else { l.weights[i] };
+                            let at: u64 = 0;
+                            while at < touched.len() && touched[at] != c {
+                                at += 1;
+                            }
+                            if at == touched.len() {
+                                touched.push(c);
+                                near.push(w);
+                            } else {
+                                near[at] += w;
+                            }
+                        }
+                    }
+                    for i in 0..touched.len() {
+                        if touched[i] == own {
+                            own_w = near[i];
+                        }
+                    }
                     let best = own;
-                    let stay: f64 = acc[own.to_u64()].to_f64() - rest * kv;
-                    let gain: f64 = stay;
-                    for c in touched.view_of() {
+                    let gain: f64 = own_w.to_f64() - rest * kv;
+                    for i in 0..touched.len() {
+                        let c = touched[i];
                         if c != own {
-                            let x: f64 = acc[c.to_u64()].to_f64() - tot[c.to_u64()].load(.Relaxed).to_f64() * kv;
+                            let x: f64 = near[i].to_f64() - tot[c.to_u64()].load(.Relaxed).to_f64() * kv;
                             if x > gain + 1.0e-10 {
                                 gain = x;
                                 best = c;
                             }
                         }
-                        acc[c.to_u64()] = 0;
                     }
                     // Two workers must not swap a pair of singletons: only the
                     // move towards the smaller label is allowed.
@@ -897,11 +1204,18 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
     }
     let n = g.n;
     let deg = Vec.zeroed_atomic_u32(n);
-    let alive = Vec.with_capacity<u32>(n);
-    for v in 0..n {
-        deg[v].store((g.offsets[v + 1] - g.offsets[v]).to_u32(), .Relaxed);
-        alive.push(v.to_u32());
-    }
+    std.tasks.for_n_unordered(t, t, { w =>
+        for v in (n * w / t)..(n * (w + 1) / t) {
+            deg[v].store((g.offsets[v + 1] - g.offsets[v]).to_u32(), .Relaxed);
+        }
+    });
+    let block = n / t + 1;
+    let alive = Vec.filled<u32>(n, 0);
+    std.tasks.par_for_chunks_mut(mut alive, block, { c, mut part =>
+        for i in 0..part.len() {
+            part[i] = (c * block + i).to_u32();
+        }
+    });
     // a vertex is claimed once, by whoever flips `gone`
     let gone = Vec.zeroed_atomic_u32(n);
     let k: u32 = 0;
@@ -972,10 +1286,12 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
             }
         }
     }
-    let core = Vec.with_capacity<u64>(n);
-    for v in 0..n {
-        core.push(deg[v].load(.Relaxed).to_u64());
-    }
+    let core = Vec.filled<u64>(n, 0);
+    std.tasks.par_for_chunks_mut(mut core, block, { c, mut part =>
+        for i in 0..part.len() {
+            part[i] = deg[c * block + i].load(.Relaxed).to_u64();
+        }
+    });
     core
 }
 
