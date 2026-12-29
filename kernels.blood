@@ -155,7 +155,10 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         if diff < 5.0e-8 || diff < tol || diff < 1.0e-6 && diff > 0.9 * prev {
             break;
         }
-        if src == dst && !g.directed && diff > (PUSH - 1.0) * prev {
+        // Alternating halves go in place too once their head start is used up.
+        let slow: f64 = if src == dst { PUSH - 1.0 } else { 0.76 };
+        if !g.directed && diff > slow * prev {
+            into = from;
             push = PUSH;
         }
         prev = diff;
@@ -172,6 +175,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     let dangling = dang;
     let it: u64 = rough;
     let last: f64 = 2.0;
+    let goal = tol;
     while it < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
@@ -206,12 +210,15 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
             dangling += e.1;
             mass += e.2;
         }
-        if diff < tol {
+        // Threads racing on a hub can stall over-relaxed sweeps, or make one look
+        // smaller than the error left. Then finish with plain sweeps, which always
+        // converge, and hold them to a tighter step.
+        if diff < goal && (push == 1.0 || diff < 0.6 * last) {
             break;
         }
-        // Threads racing on a hub can stall over-relaxed sweeps. Plain ones always converge.
-        if diff > 0.9 * last {
+        if push > 1.0 && (diff < tol || diff > 0.9 * last) {
             push = 1.0;
+            goal = 0.3 * tol;
         }
         last = diff;
         it += 1;
