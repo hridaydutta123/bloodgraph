@@ -773,56 +773,17 @@ struct RankEntry {
 }
 
 // Descending by key, ties broken by ascending vertex id.
-fn entry_before(a: RankEntry, b: RankEntry) -> bool {
-    if a.key != b.key {
-        return a.key > b.key;
+fn sort_entries(move v: Vec<RankEntry>) -> Vec<RankEntry> {
+    let keys = Vec.with_capacity<(u64, u64)>(v.len());
+    for e in v.view_of() {
+        keys.push((std.u64.MAX - e.key, e.v));
     }
-    a.v < b.v
-}
-
-fn merge_sorted(move a: Vec<RankEntry>, move b: Vec<RankEntry>) -> Vec<RankEntry> fails { std.NotFound } {
-    let out = Vec.with_capacity<RankEntry>(a.len() + b.len());
-    let i: u64 = 0;
-    let j: u64 = 0;
-    while i < a.len() && j < b.len() {
-        if entry_before(a.get(i)?, b.get(j)?) {
-            out.push(a.get(i)?);
-            i += 1;
-        } else {
-            out.push(b.get(j)?);
-            j += 1;
-        }
-    }
-    while i < a.len() {
-        out.push(a.get(i)?);
-        i += 1;
-    }
-    while j < b.len() {
-        out.push(b.get(j)?);
-        j += 1;
+    keys.sort();
+    let out = Vec.with_capacity<RankEntry>(keys.len());
+    for k in keys.view_of() {
+        out.push(RankEntry { key: std.u64.MAX - k.0, v: k.1 });
     }
     out
-}
-
-fn merge_sort_entries(move v: Vec<RankEntry>) -> Vec<RankEntry> fails { std.NotFound } {
-    // selection sort, O(n^2): ranking feeds robustness/betweenness where n
-    // is modest; stable and simple beats clever here.
-    let i: u64 = 0;
-    while i < v.len() {
-        let best: u64 = i;
-        let j = i + 1;
-        while j < v.len() {
-            if entry_before(v.get(j)?, v.get(best)?) {
-                best = j;
-            }
-            j += 1;
-        }
-        let tmp = v.get(i)?;
-        v.set(i, v.get(best)?)?;
-        v.set(best, tmp)?;
-        i += 1;
-    }
-    v
 }
 
 // Vertices ordered by degree, highest first (ties by ascending id).
@@ -831,7 +792,7 @@ pub fn rank_by_degree(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.No
     for v in 0..g.n {
         entries.push(RankEntry { key: bloodgraph.graph.degree(g, v), v: v });
     }
-    let sorted = merge_sort_entries(entries)?;
+    let sorted = sort_entries(entries);
     let order = Vec.with_capacity<u64>(g.n);
     for e in sorted.view_of() {
         order.push(e.v);
@@ -854,7 +815,7 @@ pub fn rank_by_betweenness(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<
     for v in 0..g.n {
         entries.push(RankEntry { key: (bc.get(v)? * scale).to_u64(), v: v });
     }
-    let sorted = merge_sort_entries(entries)?;
+    let sorted = sort_entries(entries);
     let order = Vec.with_capacity<u64>(g.n);
     for e in sorted.view_of() {
         order.push(e.v);

@@ -342,9 +342,32 @@ fn show_f(x: f64) -> str {
     "$x"
 }
 
-// top-k indices by f64 score, descending; O(n*k) selection (k is small).
+// Beyond this many rows, sorting beats repeated selection scans.
+const SELECT_MAX: u64 = 32;
+
+// Vertex ids ordered by descending key, ties by ascending id.
+fn ranked(move keys: Vec<(u64, u64)>, k: u64) -> Vec<u64> {
+    keys.sort();
+    let order = Vec.with_capacity<u64>(std.num.min(k, keys.len()));
+    for e in keys.view_of()[0..std.num.min(k, keys.len())] {
+        order.push(e.1);
+    }
+    order
+}
+
+// top-k indices by f64 score, descending.
 fn top_f64(vals: Vec<f64>, k: u64) -> Vec<u64> fails { std.NotFound } {
     let n = vals.len();
+    if k > SELECT_MAX {
+        let keys = Vec.with_capacity<(u64, u64)>(n);
+        for v in 0..n {
+            // map to a u64 whose ascending order is descending score
+            let b = (vals[v] + 0.0).to_bits();
+            let sign: u64 = 0x8000_0000_0000_0000;
+            keys.push((if b >= sign { b } else { sign - 1 - b }, v));
+        }
+        return ranked(keys, k);
+    }
     let order = Vec.with_capacity<u64>(k);
     if k == 0 || n == 0 {
         return order;
@@ -377,6 +400,13 @@ fn top_f64(vals: Vec<f64>, k: u64) -> Vec<u64> fails { std.NotFound } {
 // top-k indices by u64 value, descending.
 fn top_u64(vals: Vec<u64>, k: u64) -> Vec<u64> fails { std.NotFound } {
     let n = vals.len();
+    if k > SELECT_MAX {
+        let keys = Vec.with_capacity<(u64, u64)>(n);
+        for v in 0..n {
+            keys.push((std.u64.MAX - vals[v], v));
+        }
+        return ranked(keys, k);
+    }
     let order = Vec.with_capacity<u64>(k);
     if k == 0 || n == 0 {
         return order;
@@ -435,7 +465,7 @@ fn metric_cols() -> Vec<str> {
 
 // ---------- commands ----------
 
-fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
+fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
     if p.input == "" || p.opts.out == "" {
         fail CliErr.BadUsage;
     }
@@ -487,7 +517,7 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
         if weighted {
             bloodgraph.import.from_edge_list_weighted_file(p.input, p.opts.directed)?
         } else {
-            let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed)?;
+            let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed, p.opts.threads)?;
             let g = match dense {
                 .Some(x) => x,
                 .None => bloodgraph.import.from_edge_list_file(p.input, p.opts.directed)?,
