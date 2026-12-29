@@ -55,6 +55,11 @@ fn parts_for(t: u64) -> u64 {
 // it. Such sweeps let total rank drift, an error that decays only by `damping`
 // per sweep; computing the base term from the current total removes it. Same
 // fixed point and L1 stopping rule as algos.pagerank in fewer sweeps.
+// On undirected graphs the system is symmetric up to scaling, so each step may
+// also be stretched by PUSH (successive over-relaxation). Its error shrinks by
+// PUSH - 1 per sweep at best, so it starts once plain sweeps do worse than that.
+const PUSH: f64 = 1.3;
+
 pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound } {
     if g.directed {
         let gi = bloodgraph.algos.transpose(g)?;
@@ -105,6 +110,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     let into: u64 = n;
     let rough: u64 = 0;
     let prev: f64 = 2.0;
+    let push: f64 = 1.0;
     while rough < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
         let src = from;
@@ -118,8 +124,9 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
                 for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
                     sum += std.f32.from_bits(small[src + w.to_u64()].load(.Relaxed)).to_f64();
                 }
-                let x: f64 = base + damping * sum;
-                let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
+                let old = std.f64.from_bits(rank[v].load(.Relaxed));
+                let d = push * (base + damping * sum - old);
+                let x: f64 = old + d;
                 e += if d < 0.0 { 0.0 - d } else { d };
                 rank[v].store(x.to_bits(), .Relaxed);
                 sumx += x;
@@ -148,6 +155,9 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         if diff < 5.0e-8 || diff < tol || diff < 1.0e-6 && diff > 0.9 * prev {
             break;
         }
+        if src == dst && !g.directed && diff > (PUSH - 1.0) * prev {
+            push = PUSH;
+        }
         prev = diff;
     }
     // initial shares; vertices without out-arcs feed the dangling pool
@@ -161,6 +171,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     });
     let dangling = dang;
     let it: u64 = rough;
+    let last: f64 = 2.0;
     while it < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
@@ -172,8 +183,9 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
                 for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
                     sum += std.f64.from_bits(share[w.to_u64()].load(.Relaxed));
                 }
-                let x: f64 = base + damping * sum;
-                let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
+                let old = std.f64.from_bits(rank[v].load(.Relaxed));
+                let d = push * (base + damping * sum - old);
+                let x: f64 = old + d;
                 e += if d < 0.0 { 0.0 - d } else { d };
                 rank[v].store(x.to_bits(), .Relaxed);
                 sumx += x;
@@ -197,6 +209,11 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         if diff < tol {
             break;
         }
+        // Threads racing on a hub can stall over-relaxed sweeps. Plain ones always converge.
+        if diff > 0.9 * last {
+            push = 1.0;
+        }
+        last = diff;
         it += 1;
     }
     let total = mass;
@@ -1296,7 +1313,10 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
         for v in (n * w / t)..(n * (w + 1) / t) {
             let d = (g.offsets[v + 1] - g.offsets[v]).to_u32();
             deg[v].store(d, .Relaxed);
-            lo = std.num.min(lo, d);
+            // isolated vertices are finished already: core 0
+            if d > 0 {
+                lo = std.num.min(lo, d);
+            }
         }
         lo
     });
@@ -1312,7 +1332,7 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
     // most `top`, and peeling adds the ones that drop into the window later.
     let alive = Vec.new<u32>();
     let round: u64 = 0;
-    let na = n;
+    let na = if next == std.u32.MAX { 0 } else { n };
     let width: u32 = 1;
     let done: u32 = 0;
     while na > 0 {
@@ -1328,7 +1348,7 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
             for i in (na * w / p)..(na * (w + 1) / p) {
                 let v = if all { i.to_u32() } else { alive[i] };
                 let d = deg[v.to_u64()].load(.Relaxed);
-                if initial || d > floor {
+                if d > floor {
                     if d <= top {
                         hit.push(v);
                     } else {

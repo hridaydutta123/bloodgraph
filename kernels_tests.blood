@@ -201,3 +201,39 @@ test "kernels: repeated edges are counted and dropped" {
         }
     }
 }
+
+test "kernels: over-relaxed pagerank converges on hubs and bipartite graphs" {
+    provide { std.tasks.PoolTasks } {
+        let star = "";
+        for v in 1..400 {
+            star = "${star}0 ${v}\n";
+        }
+        let hubs = "${star}";
+        for v in 400..900 {
+            hubs = "${hubs}${v % 3} ${v}\n";
+        }
+        let bip = "";
+        for a in 0..20 {
+            for b in 20..60 {
+                bip = "${bip}${a} ${b}\n";
+            }
+        }
+        let path = "";
+        for v in 0..500 {
+            path = "${path}${v} ${v + 1}\n";
+        }
+        for text in [star, hubs, bip, path] {
+            let g = bloodgraph.import.from_edge_list(text, false)?;
+            let want = bloodgraph.algos.pagerank(g, 0.85, 1.0e-13, 1000)?;
+            for t in [1u64, 2, 8] {
+                let got = pagerank(g, 0.85, 1.0e-8, 100, t)?;
+                let err: f64 = 0.0;
+                for v in 0..g.n {
+                    let d = got[v] - want[v];
+                    err += if d < 0.0 { 0.0 - d } else { d };
+                }
+                assert err < 1.0e-7;
+            }
+        }
+    }
+}
