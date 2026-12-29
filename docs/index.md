@@ -1,7 +1,7 @@
 ---
 title: BloodGraph
 template: home.html
-description: "Network science from the terminal: one self-contained binary, zero dependencies."
+description: "Fast network analysis in a single download. Find influencers, communities and weak points in graphs with millions of connections."
 hide:
   - navigation
   - toc
@@ -9,95 +9,93 @@ hide:
 ---
 
 <div class="stats">
-<div class="stat"><span class="n">82</span><span class="l">commands</span></div>
-<div class="stat"><span class="n">30/30</span><span class="l">fastest CPU engine</span></div>
-<div class="stat"><span class="n">117M</span><span class="l">edges, largest test</span></div>
-<div class="stat"><span class="n">100</span><span class="l">unit tests</span></div>
-<div class="stat"><span class="n">0</span><span class="l">dependencies</span></div>
+<div class="stat"><span class="n">30/30</span><span class="l">CPU speed tests won</span></div>
+<div class="stat"><span class="n">117M</span><span class="l">edges on a desktop PC</span></div>
+<div class="stat"><span class="n">&lt; 2 s</span><span class="l">35M-edge file to PageRank</span></div>
+<div class="stat"><span class="n">82</span><span class="l">commands built in</span></div>
+<div class="stat"><span class="n">0</span><span class="l">packages to install</span></div>
 </div>
 
-## Measured, not promised
+## Beats a GPU. Runs on a CPU.
 
-<p class="lead">com-LiveJournal: 4M vertices, 35M edges. Compute time, shorter is better. Each engine at its best thread count.</p>
+<p class="lead">On a social network with 35 million connections, BloodGraph finished all six analyses ahead of every engine we tested, including NVIDIA cuGraph on an RTX 4060.</p>
 
 <!-- bench-chart -->
 
-<p class="more" markdown>Each panel has its own scale. i7-14700; cuGraph on an RTX 4060. [All graphs, ties and limits](benchmarks.md)</p>
+<p class="more" markdown>Time to finish; shorter is better. Bars are scaled per analysis. Intel i7-14700, com-LiveJournal. [See every result](benchmarks.md)</p>
 
-## Everything a network analysis needs
+## From raw data to finished figure
 
-<p class="lead">One tool from raw edge list to finished figure.</p>
+<p class="lead">One tool replaces the scripts, notebooks and converters in between.</p>
 
 <div class="grid cards" markdown>
 
--   :material-database-import:{ .lg .middle } **Ingest & store**
+-   :material-database-import:{ .lg .middle } **Bring any network**
 
     ---
 
-    Stream CSV edge lists (~1 MiB buffer); read GraphML,
-    Pajek, DOT, node-link JSON; export them all back, verified lossless.
+    Load CSV, GraphML, Pajek, DOT or JSON, and export to the tools your
+    team already uses.
 
--   :material-chart-line:{ .lg .middle } **Analyze**
-
-    ---
-
-    80+ commands: centralities, structure, communities, distances, flows,
-    robustness, triad census, power-law fits. Core algorithms are
-    cross-checked against NetworkX.
-
--   :material-shape-plus:{ .lg .middle } **Generate**
+-   :material-chart-line:{ .lg .middle } **Find what matters**
 
     ---
 
-    Barabási–Albert, Erdős–Rényi, Watts–Strogatz, SBM, configuration model
-    and more. The same `--seed` gives the same graph, bit for bit.
+    Influencers, communities, bottlenecks, shortest paths and weak points,
+    each one command away.
 
--   :material-vector-circle:{ .lg .middle } **Visualize**
-
-    ---
-
-    Interactive HTML viewer or publication-ready SVG, community-colored with
-    an Okabe–Ito palette, plus the P(k) / log-log CCDF figure.
-
--   :material-speedometer:{ .lg .middle } **Scale**
+-   :material-vector-circle:{ .lg .middle } **Show the result**
 
     ---
 
-    1M vertices / 10M arcs in ~100 MiB; PageRank in
-    0.03 s on 28 threads, 0.22 s on one. Declarative
-    `run` pipelines load the graph once.
+    Interactive HTML to explore, and clean SVG for papers and slides, in
+    colorblind-safe colors.
 
--   :material-check-decagram:{ .lg .middle } **Correctness**
+-   :material-speedometer:{ .lg .middle } **Grow without rewriting**
 
     ---
 
-    100 unit tests plus a NetworkX
-    crosscheck on every push. Karate modularity matches NetworkX exactly.
+    The same commands work on 34 vertices or 4 million. No cluster, no GPU,
+    no new code.
+
+-   :material-shape-plus:{ .lg .middle } **Test your ideas**
+
+    ---
+
+    Generate realistic networks from classic models. The same seed gives the
+    same network every time.
+
+-   :material-check-decagram:{ .lg .middle } **Trust the numbers**
+
+    ---
+
+    Core algorithms are checked against NetworkX on every change, and the
+    [checks are public](correctness.md).
 
 </div>
 
-## Built for the command line
+## Fits the way you work
 
 <div class="trio" markdown>
 <div markdown>
-### Composable
-Every command writes `table`, `csv`, `tsv`, `json` or `jsonl` to stdout, ready for `jq`, `awk`, `gnuplot` and cron.
+### Ready in a minute
+Download one file and run it. No Python environment, no packages, no version conflicts.
 </div>
 <div markdown>
-### Reproducible
-Generators are seeded, and every cross-check against NetworkX pins its tolerance.
+### Plays well with others
+Results come out as tables, CSV or JSON, ready for Python, R, spreadsheets or your pipeline.
 </div>
 <div markdown>
-### Interactive speed
-PageRank, components, k-core and triangles each take under 0.1 s on a graph with a million vertices, on 28 threads.
+### Free and open
+MIT licensed. Use it in research, in products and at work.
 </div>
 </div>
 
-## Start here
+## Analyze your first network today
 
 <div class="paths" markdown>
-[**Getting started** Install it and analyze a first graph in 60 seconds.](getting-started.md)
-[**Quickstart tour** A guided walk through a 100k-node scale-free network.](tutorials/quickstart.md)
-[**User guide** Task by task, from ingest to visualization.](userguide/ingest.md)
-[**Gallery** Figures, and the commands that made them.](gallery.md)
+[**Get started** Install it and get your first results in 60 seconds.](getting-started.md)
+[**Take the tour** Explore a 100,000-node network step by step.](tutorials/quickstart.md)
+[**Read the guide** Learn which analysis answers your question.](userguide/ingest.md)
+[**See the gallery** Figures you can make with a single command.](gallery.md)
 </div>

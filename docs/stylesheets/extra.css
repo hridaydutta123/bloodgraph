@@ -304,7 +304,7 @@
 .stat .l { display: block; margin-top: .15rem; font-size: .64rem; line-height: 1.35; color: var(--md-default-fg-color--light); }
 
 .md-typeset .stats ~ h2 { margin: 3.6rem 0 .3rem; font-size: 1.6rem; text-align: center; letter-spacing: -.03em; }
-.md-typeset .stats ~ h2 .headerlink { position: absolute; }
+.md-typeset .stats ~ h2 .headerlink { display: none; }
 .md-typeset .stats ~ .lead { max-width: 36rem; margin: 0 auto 1.6rem; text-align: center; color: var(--md-default-fg-color--light); }
 .md-typeset .more { text-align: center; font-size: .7rem; color: var(--md-default-fg-color--light); }
 

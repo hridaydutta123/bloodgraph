@@ -1,5 +1,5 @@
 ---
-description: "Six algorithms on graphs of up to 117M edges, against six other engines on CPU and GPU."
+description: "How BloodGraph compares with six other engines, on graphs of up to 117 million edges."
 hide:
   - navigation
 ---

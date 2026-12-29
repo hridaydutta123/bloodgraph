@@ -1,5 +1,5 @@
 ---
-description: "Pictures first: figures made by the commands shown."
+description: "Figures you can make yourself, with the command behind each one."
 hide:
   - navigation
 ---
