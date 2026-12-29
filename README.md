@@ -1,11 +1,10 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="BloodGraph" width="440">
+<img src="docs/img/readme-hero.svg" alt="BloodGraph: understand huge networks in seconds" width="100%">
 
-**Network science at wire speed.**
-A CLI-first graph analytics engine written in [Blood](https://blood-lang.org) —
-40+ algorithms, publication-grade figures, and a single 1.4 MB binary with
-zero dependencies.
+Find the influencers, communities and weak points in networks with millions of
+connections. **82 commands in a single 1.4 MB file**, written in
+[Blood](https://blood-lang.org), with nothing else to install.
 
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
@@ -19,27 +18,38 @@ zero dependencies.
 
 ---
 
-## Why BloodGraph?
+## What it can do on one desktop PC
 
-NetworkX needs a Python process, a 170 MB heap, and a second of startup to
-page-rank a graph you already have on disk. **BloodGraph does it in
-milliseconds** — the whole engine is one self-contained binary that streams your
-edges, computes in CSR layout, and writes machine-readable output any
-script can consume.
+- **PageRank over 117 million connections in 1.4 seconds.** That is the Orkut social
+  network, once loaded, on the CPU. The same graph does not fit on our 8 GB GPU.
+- **Every connected group in that network in 39 milliseconds.**
+- **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
+  memory.
+- **Win all 30 speed tests against five CPU libraries**, and all 24 against NVIDIA
+  cuGraph on an RTX 4060.
 
-On com-LiveJournal (4M vertices, 35M edges), each at its best thread count:
+### Beats a GPU. Runs on a CPU.
 
-| Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
-|---|---:|---:|---:|---:|---:|
-| PageRank | **0.59** | 7.79 | 4.91 | 14.9 | 0.68 |
-| Components | **0.041** | 0.23 | 1.07 | 1.45 | 0.074 |
-| k-core | **0.18** | 0.33 | 1.72 | 2.62 | 0.69 |
-| Triangles | **0.32** | 2.57 | 4.37 | 5.32 | 0.66 |
-| Louvain (modularity) | **1.72** (0.764) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
-| Betweenness, 16 sources | **1.26** | 12.8 | 12.2 | 29.8 | 1.94 |
+Time to analyze LiveJournal, a social network with 4 million people and 35 million
+friendships. Shorter is better.
 
-*Compute time, i7-14700. bloodgraph is the fastest CPU engine in all 30 tests
-across five graphs; [Benchmarks](#benchmarks) lists the ties and limits.*
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-speed-dark.svg">
+  <img src="docs/img/readme-speed-light.svg" alt="Bar charts of compute time on LiveJournal. BloodGraph is fastest in PageRank, components, k-core, triangles, Louvain and betweenness." width="100%">
+</picture>
+
+### From raw file to answer
+
+PageRank on the same network, starting from a text file: load it, analyze it, exit.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-job-dark.svg">
+  <img src="docs/img/readme-job-light.svg" alt="PageRank from a text file. BloodGraph takes 1.86 s and 0.9 GiB; the next fastest takes 6.60 s and 1.5 GiB." width="100%">
+</picture>
+
+<sub>Intel i7-14700, NVIDIA RTX 4060 8 GB. Each engine at its best thread count. cuGraph also uses
+GPU memory, which is not shown. [Interactive results](https://hridaydutta123.github.io/bloodgraph/benchmarks/) ·
+[ties and limits](#benchmarks)</sub>
 
 ## Quick start
 
@@ -147,7 +157,14 @@ fully offline, drops straight into a paper or a slide deck.
 
 ## Benchmarks
 
-Across five graphs of 2M to 117M edges and six algorithms:
+How many times faster BloodGraph is, across five networks of 2 to 117 million edges.
+Explore every engine and dataset on the
+**[benchmarks page](https://hridaydutta123.github.io/bloodgraph/benchmarks/)**.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-grid-dark.svg">
+  <img src="docs/img/readme-grid-light.svg" alt="Speedup grids by dataset and algorithm, against the best CPU library and against cuGraph." width="100%">
+</picture>
 
 - **Fastest CPU engine in 30 of 30 tests**, each library at its best of 1, 8, 16
   and 28 threads, and in 24 of 24 with one thread each.
@@ -161,6 +178,18 @@ Across five graphs of 2M to 117M edges and six algorithms:
   graphs; the libraries were run as released. With one CPU thread, cuGraph is faster
   on most tests. A larger GPU may change the comparison.
 
+<details>
+<summary><b>Exact times on LiveJournal</b></summary>
+
+| Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
+|---|---:|---:|---:|---:|---:|
+| PageRank | **0.59** | 7.79 | 4.91 | 14.9 | 0.68 |
+| Components | **0.041** | 0.23 | 1.07 | 1.45 | 0.074 |
+| k-core | **0.18** | 0.33 | 1.72 | 2.62 | 0.69 |
+| Triangles | **0.32** | 2.57 | 4.37 | 5.32 | 0.66 |
+| Louvain (modularity) | **1.72** (0.764) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
+| Betweenness, 16 sources | **1.26** | 12.8 | 12.2 | 29.8 | 1.94 |
+
 Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 
 | Text file in, answer out | bloodgraph | graph-tool | cuGraph | NetworKit | igraph |
@@ -168,6 +197,8 @@ Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 | PageRank | **1.9 s / 0.9 GiB** | 7.9 s / 1.9 GiB | 6.6 s / 1.5 GiB | 19.0 s / 1.8 GiB | 25.3 s / 6.6 GiB |
 | Components | **1.3 s / 0.9 GiB** | 3.9 s / 1.9 GiB | 5.4 s / 1.4 GiB | 11.3 s / 1.8 GiB | 11.8 s / 6.6 GiB |
 | Triangles | **1.6 s / 0.9 GiB** | 7.1 s / 6.5 GiB | 6.0 s / 1.4 GiB | 15.3 s / 2.4 GiB | 15.9 s / 6.6 GiB |
+
+</details>
 
 Every table, every loss and the method: **[bench/SCALE_RESULTS.md](bench/SCALE_RESULTS.md)**.
 Raw data: [bench/results/](bench/results/). Component, core and triangle counts are
