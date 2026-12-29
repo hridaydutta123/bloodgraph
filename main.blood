@@ -28,6 +28,7 @@ struct Opts {
     algorithms: str,
     fmt: bloodgraph.out.Format,
     directed: bool,
+    simple: bool,
     membership: bool,
     has_from: bool,
     has_to: bool,
@@ -59,6 +60,7 @@ fn default_opts() -> Opts {
         algorithms: "",
         fmt: bloodgraph.out.Format.Table,
         directed: false,
+        simple: false,
         membership: false,
         has_from: false,
         has_to: false,
@@ -81,7 +83,7 @@ general:
   help                                    this message
 
 ingest / store:
-  import <network.csv> -o <out.bgraph>    stream a text edge list (csv/space, --directed, --weights)
+  import <network.csv> -o <out.bgraph>    stream a text edge list (csv/space, --directed, --weights, --simple)
   convert <network.graphml> -o <out.bgraph>
                                           GraphML / Pajek / DOT / node-link JSON -> .bgraph
   info <g.bgraph>                         storage summary
@@ -213,6 +215,10 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             fail CliErr.Exited;
         } else if a == "--directed" {
             opts.directed = true;
+        } else if a == "--weights" {
+            opts.model = "weights";
+        } else if a == "--simple" {
+            opts.simple = true;
         } else if a == "--local" {
             opts.model = "local";
         } else if a == "--centrality" {
@@ -470,6 +476,11 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
         fail CliErr.BadUsage;
     }
     let t = std.time.Timer.start();
+    let listed = p.input == "-" || !(bloodgraph.import.is_graphml(p.input) || bloodgraph.import.is_dot(p.input) || bloodgraph.import.is_pajek(p.input) || bloodgraph.import.is_nodelink(p.input));
+    if p.opts.simple && !listed {
+        std.sys.Stdio.eprintln("--simple works on text edge lists only");
+        fail CliErr.BadUsage;
+    }
     if bloodgraph.import.is_graphml(p.input) {
         let text = std.sys.Fs.read_text(p.input)?;
         let g = bloodgraph.import.from_graphml(text, p.opts.directed)?;
@@ -506,6 +517,10 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
     } else {
         bloodgraph.import.has_weight_column(p.input)?
     };
+    if p.opts.simple && weighted {
+        std.sys.Stdio.eprintln("--simple cannot merge weighted edges");
+        fail CliErr.BadUsage;
+    }
     let g = if p.input == "-" {
         let text = std.sys.Stdio.read_all_bytes(std.u64.MAX)?.to_str()?;
         if weighted {
@@ -525,6 +540,14 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
             g
         }
     };
+    if !weighted {
+        let extra = bloodgraph.kernels.repeats(g, p.opts.threads);
+        if p.opts.simple {
+            g = bloodgraph.kernels.simplify(g, p.opts.threads);
+        } else if extra > 0 {
+            std.sys.Stdio.eprintln("note: ${extra} repeated edges kept; they count towards degrees and triangles. Use --simple to drop them");
+        }
+    }
     let ms = t.elapsed_ms();
     bloodgraph.graph.save(g, p.opts.out)?;
     std.sys.Stdio.eprintln("imported: n=${g.n} m=${g.m} in ${ms} ms -> ${p.opts.out}");

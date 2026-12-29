@@ -180,3 +180,24 @@ test "kernels: batched betweenness matches reference" {
         }
     }
 }
+
+test "kernels: repeated edges are counted and dropped" {
+    provide { std.tasks.PoolTasks } {
+        // 0-1 three times (once reversed), 1-2 once, a repeated self-loop on 2
+        let text = "0 1\n1 0\n0 1\n1 2\n2 2\n2 2\n";
+        for t in 1..=3 {
+            let g = bloodgraph.import.from_edge_list(text, false)?;
+            assert repeats(g, t) == 3;
+            let s = simplify(g, t);
+            assert s.n == 3;
+            assert s.m == 4;
+            assert s.offsets[1] == 1;
+            assert s.offsets[2] == 3;
+            assert repeats(s, t) == 0;
+            // direction matters: "0 1" twice is a repeat, "1 0" is not
+            let d = bloodgraph.import.from_edge_list(text, true)?;
+            assert repeats(d, t) == 2;
+            assert simplify(d, t).m == 3;
+        }
+    }
+}

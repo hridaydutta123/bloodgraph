@@ -1529,3 +1529,90 @@ fn kcore_seq(g: view bloodgraph.graph.Graph) -> Vec<u64> {
     }
     out
 }
+
+// ---- Repeated edges ----
+// A list that names an edge twice ("a b" and "b a", say) yields parallel arcs,
+// which count towards degrees and triangles. `repeats` counts the extra edges;
+// `simplify` drops them together with self-loops. Unweighted graphs only.
+fn neighbors_sorted(g: view bloodgraph.graph.Graph, v: u64, mut tmp: Vec<u32>) {
+    tmp.clear();
+    let sorted = true;
+    let last: u32 = 0;
+    for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+        if w < last {
+            sorted = false;
+        }
+        last = w;
+        tmp.push(w);
+    }
+    if !sorted {
+        tmp.sort();
+    }
+}
+
+pub fn repeats(g: view bloodgraph.graph.Graph, threads: u64) -> u64 needs { std.tasks.Tasks } {
+    let t = clamp_threads(threads);
+    let chunks = balanced(g.offsets, g.n, parts_for(t));
+    let found = std.tasks.for_n_bounded(chunks.len(), t, { c =>
+        let tmp = Vec.new<u32>();
+        let extra: u64 = 0;
+        for v in chunks[c].lo..chunks[c].hi {
+            neighbors_sorted(g, v, mut tmp);
+            for i in 1..tmp.len() {
+                // an undirected edge is stored at both ends: count it at one
+                if tmp[i] == tmp[i - 1] && (g.directed || tmp[i].to_u64() >= v) {
+                    extra += 1;
+                }
+            }
+        }
+        extra
+    });
+    let total: u64 = 0;
+    for x in found.view_of() {
+        total += x;
+    }
+    total
+}
+
+pub fn simplify(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.graph.Graph needs { std.tasks.Tasks } {
+    let t = clamp_threads(threads);
+    let chunks = balanced(g.offsets, g.n, parts_for(t));
+    let runs = std.tasks.for_n_bounded(chunks.len(), t, { c =>
+        let tmp = Vec.new<u32>();
+        let kept = Vec.new<u32>();
+        let sizes = Vec.new<u64>();
+        for v in chunks[c].lo..chunks[c].hi {
+            neighbors_sorted(g, v, mut tmp);
+            let before = kept.len();
+            for i in 0..tmp.len() {
+                if tmp[i].to_u64() != v && (i == 0 || tmp[i] != tmp[i - 1]) {
+                    kept.push(tmp[i]);
+                }
+            }
+            sizes.push(kept.len() - before);
+        }
+        (kept, sizes)
+    });
+    let offsets = Vec.with_capacity<u64>(g.n + 1);
+    let targets = Vec.with_capacity<u32>(g.m);
+    let at: u64 = 0;
+    offsets.push(0);
+    for r in runs.view_of() {
+        for s in r.1.view_of() {
+            at += s;
+            offsets.push(at);
+        }
+        for x in r.0.view_of() {
+            targets.push(x);
+        }
+    }
+    bloodgraph.graph.Graph {
+        n: g.n,
+        m: at,
+        directed: g.directed,
+        offsets: offsets,
+        targets: targets,
+        names: g.names.clone(),
+        weights: Vec.new<f64>(),
+    }
+}

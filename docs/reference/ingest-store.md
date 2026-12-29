@@ -10,7 +10,7 @@ All examples use the Karate Club fixture (`bench/fixtures/karate.csv`,
 ## `import`
 
 ```
-import <network.csv> -o <out.bgraph> [--directed] [--weights]
+import <network.csv> -o <out.bgraph> [--directed] [--weights] [--simple]
 ```
 
 Streams a text edge list into the native store. ~1 MiB read buffer, so the
@@ -21,10 +21,15 @@ file is never fully resident; constant memory regardless of input size.
 | `-o FILE` | output store (required) |
 | `--directed` | treat edges as directed arcs |
 | `--weights` | third CSV column = weight (f64, default 1.0) |
+| `--simple` | drop repeated edges and self-loops (unweighted lists) |
 
 Accepted text: `,` / whitespace / tab separators; `#` comments; `-` =
 stdin; header rows auto-skipped when both columns are non-numeric and
 named src/dst/source/target/from/to/node/tail/head.
+
+An undirected list may name the same edge twice, as `a b` and `b a`. Both copies are kept and
+count towards degrees and triangles; the importer prints a note when it finds any. Add
+`--simple` to keep one.
 
 Integer-ID files (dense 0..n-1) take a fast path that skips the ID-name
 table. Cost: one pass, O(m). Streams.
