@@ -35,6 +35,48 @@ NetworkX does not complete pagerank on this fixture in reasonable
 time/memory on this box (pure-Python graph build alone exceeds several
 minutes); we do not record numbers we could not measure fairly.
 
+## Job-level benchmarks — 2026-12-29
+
+Whole tasks as a user runs them: process startup, graph build, analysis,
+output. Harness: `bench/job_bench.py` (each competitor is a cold process,
+including Python startup and imports; peak RSS via `/usr/bin/time -v`).
+Same box as above (AMD EPYC 4 vCPU / 7.8 GiB, Debian 13). BloodGraph runs
+from its native `.bgraph` store — import once, analyze many times; the
+libraries re-parse the same CSV edge list on every run.
+
+| job | bloodgraph | python-igraph | NetworkX |
+|---|---:|---:|---:|
+| cold start | **~3 ms** | 0.66 s | 0.25 s |
+| import 1M-edge CSV | **0.55 s / 29 MiB** | 1.00 s / 265 MiB | 3.41 s / 352 MiB |
+| analyze job @ BA 100k* | **0.54 s / 101 MiB** | 25.4 s / 165 MiB | 257.5 s / 488 MiB |
+| pagerank @ BA 1M** | **0.52 s / 94 MiB** | 4.26 s / 1009 MiB | 31.5 s / 2740 MiB |
+
+\* analyze job = top-5 pagerank + Louvain communities + GraphML export.
+BloodGraph also re-exports (3 cold invocations total, peak shown); the
+libraries export JSON in-process.
+
+\** pagerank @ 1M: libraries include the graph build from the 10M-arc CSV;
+bloodgraph loads the pre-imported store (the 0.55 s import above is the
+one-time cost). Memory: bloodgraph 29× and igraph 11× below NetworkX here.
+
+Scale ladder, bloodgraph single-threaded (BA m=5, from native store):
+
+| n | pagerank | k-core | components | peak RSS |
+|---|---:|---:|---:|---:|
+| 100k | 0.07 s | 0.01 s | 0.00 s | 12 MiB |
+| 500k | 0.21 s | 0.13 s | 0.05 s | 49 MiB |
+| 1M | 0.52 s | 0.34 s | 0.11 s | 94 MiB |
+
+Reading (the honest version):
+
+- igraph is the strong library competitor; bloodgraph's whole-job margin
+  over it is dominated by graph construction and process setup, not the
+  C-core analyses themselves.
+- The 2026-12-26 note below said NetworkX could not complete pagerank at
+  1M on this box. Measured now: it completes in 31.5 s using 2740 MiB —
+  the old note was too pessimistic and is superseded. The gap that
+  remains is memory (29×) and total job time (60×).
+
 ## Parallel (P8) status — honest
 
 `--threads 4` currently shows **no net speedup at 1M scale**

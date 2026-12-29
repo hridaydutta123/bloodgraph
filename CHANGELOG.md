@@ -235,6 +235,19 @@
   (matches nx.wiener_index). Permanent acceptance coverage on the Karate
   fixture.
 
+## 0.35.0 — 2026-12-29
+
+### Benchmarks
+- Job-level benchmark suite (`bench/job_bench.py`) measuring whole tasks,
+  cold process: startup + graph build + analysis + output, with peak RSS.
+  Recorded on the same box: bloodgraph completes "top-5 pagerank +
+  Louvain + export" on a 100k-node scale-free network in 0.54 s vs 25.4 s
+  (igraph) and 257.5 s (NetworkX); pagerank at 1M vertices / 10M arcs runs
+  in 0.52 s from a 94 MiB resident graph vs 31.5 s / 2740 MiB (NetworkX).
+  The 2026-12-26 note claiming NetworkX could not complete pagerank at 1M
+  is superseded by measurement. Companion figure `docs/img/job_bench.png`;
+  results recorded in bench/RESULTS.md, docs/benchmarks.md, README.
+
 ## 0.34.1 — 2026-12-29
 
 ### Fixed

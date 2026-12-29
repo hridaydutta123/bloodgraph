@@ -155,10 +155,20 @@ fully offline, drops straight into a paper or a slide deck.
 | load + k-core | 0.82 s | 94 MiB |
 | load + components | 0.32 s | 94 MiB |
 
+**Whole jobs, cold process** (2026-12-29, see [docs/benchmarks.md](docs/benchmarks.md)):
+
+| Job | bloodgraph | python-igraph | NetworkX |
+|---|---:|---:|---:|
+| cold start | **~3 ms** | 0.66 s | 0.25 s |
+| import 1M-edge CSV | **0.55 s / 29 MiB** | 1.00 s / 265 MiB | 3.41 s / 352 MiB |
+| top-5 pagerank + Louvain + export @ BA 100k | **0.54 s / 101 MiB** | 25.4 s | 257.5 s |
+| pagerank @ 1M vertices / 10M arcs | **0.52 s / 94 MiB** | 4.26 s / 1009 MiB | 31.5 s / 2740 MiB |
+
 **Footprint:** 867 KB static binary · 48 MB on disk for 1M nodes / 10M arcs
 (zero overhead over raw CSR) · ~3 ms process launch.
 
-Reproduce everything: `python3 bench/compare_networkx.py` (head-to-head),
+Reproduce everything: `python3 bench/job_bench.py` (whole-job), 
+`python3 bench/compare_networkx.py` (head-to-head),
 `python3 bench/full_compare.py` (all aspects), `python3 bench/cytoscape_bench.py`
 (layout). Recorded history in `bench/RESULTS.md`, `bench/FULL_RESULTS.md`,
 `bench/LAYOUT_RESULTS.md`.

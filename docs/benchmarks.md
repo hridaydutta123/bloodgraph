@@ -34,11 +34,50 @@ invocation (≈3 ms startup included). NetworkX 3.7, python-igraph 1.0.0.
 | load + triangles    | 3.61 s  | 94 MiB   |
 | load + components   | 0.32 s  | 94 MiB   |
 
-NetworkX does not complete pagerank on this fixture in reasonable time or
-memory on this box; we don't record numbers we couldn't measure fairly.
+A 2026-12-26 run recorded NetworkX as unable to complete pagerank here
+within reasonable time or memory; measured again 2026-12-29 it completes
+in 31.5 s using 2740 MiB, so the old note was too pessimistic and is
+superseded below.
 
 ![Benchmark summary](img/benchmark.png)
 
+## Job-level benchmarks — what a user actually runs
+
+Microbenchmarks hide where time really goes. These are whole jobs, cold
+process: startup, graph build, analysis, output. Harness:
+`bench/job_bench.py`, same box, peak RSS from `/usr/bin/time -v`.
+BloodGraph runs from its native store (import once, analyze many times);
+the libraries re-parse the same CSV edge list on every run.
+
+![End-to-end job wall times](img/job_bench.png)
+
+| job | bloodgraph | python-igraph | NetworkX |
+|---|---:|---:|---:|
+| cold start | **~3 ms** | 0.66 s | 0.25 s |
+| import 1M-edge CSV | **0.55 s / 29 MiB** | 1.00 s / 265 MiB | 3.41 s / 352 MiB |
+| analyze job @ BA 100k* | **0.54 s / 101 MiB** | 25.4 s / 165 MiB | 257.5 s / 488 MiB |
+| pagerank @ BA 1M** | **0.52 s / 94 MiB** | 4.26 s / 1009 MiB | 31.5 s / 2740 MiB |
+
+\* top-5 pagerank + Louvain communities + GraphML export on a 100k-node
+scale-free network.
+\** pagerank at 1M vertices / 10M arcs; the library times include building
+the graph from CSV, bloodgraph loads the store it already imported.
+
+What this says about *why*:
+
+- **Construction is the tax.** Library pipelines spend most of their wall
+  time building in-memory graph objects before the first analysis runs;
+  a persistent, compact store turns that into a one-time 0.55 s cost.
+- **Memory is the ceiling.** At 1M vertices bloodgraph holds the graph and
+  runs pagerank in 94 MiB; igraph needs ~1 GiB and NetworkX ~2.7 GiB, which
+  is the difference between fitting on a small CI runner and not.
+- **No interpreter tax.** BloodGraph starts in milliseconds, so it belongs
+  inside shell pipelines, cron jobs and CI scripts where each invocation
+  would otherwise pay hundreds of milliseconds of Python startup and
+  imports before touching any data.
+
+igraph is the strong library competitor here; the whole-job margin over it
+comes from construction and setup, not from its C-core analyses.
 ## Parallel (`--threads`) status
 
 `--threads 4` currently shows **no net speedup at 1M scale** (pagerank
