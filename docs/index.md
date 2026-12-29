@@ -24,12 +24,12 @@ millions of vertices, entirely from the command line.
 
 <div class="hero-term">
   <div class="bar"><span></span><span></span><span></span></div>
-  <pre><span class="cmd">$</span> <span class="cmd">bloodgraph generate</span> --model barabasi-albert --nodes <span class="num">100000</span> --m <span class="num">5</span> --seed <span class="num">42</span> -o net.bgraph
-<span class="out">generated: n=100000 m=499990 in 60 ms</span>
-<span class="cmd">$</span> <span class="cmd">bloodgraph pagerank</span> net.bgraph --top 5
+  <pre><span class="cmd">$</span> <span class="cmd">bloodgraph import</span> karate.csv -o k.bgraph
+<span class="out">imported: n=34 m=156 in 0 ms -> k.bgraph</span>
+<span class="cmd">$</span> <span class="cmd">bloodgraph pagerank</span> k.bgraph --top 3
 <span class="out">33  0.1009...   0  0.0969...   32  0.0716...</span>
-<span class="cmd">$</span> <span class="cmd">bloodgraph communities</span> net.bgraph --algorithm louvain
-<span class="out">✔ 6 communities · Q = 0.361 · 61 ms</span></pre>
+<span class="cmd">$</span> <span class="cmd">bloodgraph communities</span> k.bgraph --algorithm louvain
+<span class="out">✔ 6 communities · Q = 0.361 ·</span> <span class="num">78 edges</span></pre>
 </div>
 
 </div>
