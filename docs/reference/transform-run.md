@@ -107,3 +107,44 @@ pagerank       544          O(iter * m)  loads once, reused across algorithms
 ...
 TOTAL          3376                      keep under --memory-limit
 ```
+
+## `report`
+
+```
+report <g.bgraph> [-o out.md] [--html] [--top N]
+```
+
+One-shot profile card over a single graph load — the numbers a first
+look needs, in one invocation:
+
+- **Overview**: vertices, edges, density, degree summary, isolated count
+- **Structure**: components, max k-core, triangles, clustering,
+  assortativity, approximate diameter
+- **Communities** (Louvain, undirected graphs): count, modularity Q, the
+  five largest communities
+- **Key vertices**: top pagerank and top degree (count with `--top N`)
+
+Default output is markdown on stdout. `--html` writes a self-contained
+page (no external assets) that also embeds an inline network drawing for
+graphs up to 2000 vertices; `-o FILE` picks the destination, otherwise
+stdout.
+
+```console
+$ bloodgraph report k.bgraph
+# Graph profile
+
+_34 vertices · 78 edges · computed in 0 ms_
+
+## Overview
+| metric | value |
+|---|---:|
+| vertices | 34 |
+| edges | 78 |
+...
+
+$ bloodgraph report net.bgraph --html -o report.html
+wrote report (100000 vertices, 612 ms) -> report.html
+```
+
+Directed graphs skip the triangle/clustering and community sections
+instead of failing, so `report` works on everything the CLI can load.

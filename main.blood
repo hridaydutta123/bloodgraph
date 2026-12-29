@@ -157,6 +157,7 @@ transform / generate / run:
   visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
   degree-distribution <g.bgraph> --svg -o dist.svg        P(k) histogram + log-log CCDF figure
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
+  report <g.bgraph> [-o out.md] [--html]   one-shot profile card (markdown/HTML + SVG)
   run <pipeline.toml>                     declarative batch: graph loaded once
   benchmark <g.bgraph>                    timing report
   plan <g.bgraph> --algorithm A           resource estimate
@@ -218,6 +219,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.model = "exact";
         } else if a == "--svg" {
             opts.model = "svg";
+        } else if a == "--html" {
+            opts.model = "html";
         } else if a == "--weighted" {
             opts.model = "weighted";
         } else if a == "--in" {
@@ -1883,7 +1886,221 @@ if p.cmd == "dyad-census" {
     if p.cmd == "analyze" {
         return cmd_analyze(p, g)?;
     }
+    if p.cmd == "report" {
+        return cmd_report(p, g)?;
+    }
     fail CliErr.BadUsage;
+}
+
+// One-shot profile card: the numbers a first look needs, computed over a
+// single graph load. Default output is markdown on stdout; --html wraps the
+// same content in a self-contained page that embeds an inline network SVG
+// for graphs up to 2000 vertices.
+fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.import.ImportError, std.NotFound, std.Malformed, CliErr } {
+    let t = std.time.Timer.start();
+
+    // ---- degree summary (mirrors cmd_stats) ----
+    let min_d: u64 = std.u64.MAX;
+    let max_d: u64 = 0;
+    let dsum: u64 = 0;
+    let isolated: u64 = 0;
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d < min_d { min_d = d; }
+        if d > max_d { max_d = d; }
+        if d == 0 { isolated += 1; }
+        dsum += d;
+    }
+    let mean_d: f64 = if g.n == 0 { 0.0 } else { dsum.to_f64() / g.n.to_f64() };
+    let edges = if g.directed { g.m } else { g.m / 2 };
+    let dens: f64 = if g.n > 1 {
+        edges.to_f64() / (g.n.to_f64() * (g.n.to_f64() - 1.0))
+    } else {
+        0.0
+    };
+
+    // ---- structure ----
+    let comps = bloodgraph.algos.components(g)?;
+    let cores = bloodgraph.algos.kcore(g)?;
+    let max_core: u64 = 0;
+    for x in cores.view_of() {
+        if x > max_core { max_core = x; }
+    }
+    // triangles and clustering are undirected-only; directed reports skip
+    // those rows instead of failing
+    let has_tri = !g.directed;
+    let tri = if has_tri { bloodgraph.algos.triangles(g)? } else { 0 };
+    let clust = if has_tri { bloodgraph.algos.clustering_global(g)? } else { 0.0 };
+    let assort = bloodgraph.algos.assortativity(g)?;
+    let diam = bloodgraph.algos.diameter_approx(g)?;
+
+    // ---- communities (Louvain; undirected only) ----
+    // a directed store skips this section instead of failing the report
+    let has_comms = !g.directed;
+    // placeholder labels when skipped; every consumer sits behind has_comms
+    let labels = if has_comms { bloodgraph.algos.louvain(g)? } else { Vec.filled<u64>(g.n, 0) };
+    let ncom: u64 = 0;
+    for v in 0..g.n {
+        if labels[v] + 1 > ncom {
+            ncom = labels[v] + 1;
+        }
+    }
+    let size_c = Vec.filled<u64>(ncom, 0);
+    let in_c = Vec.filled<f64>(ncom, 0.0);
+    let deg_c = Vec.filled<f64>(ncom, 0.0);
+    for u in 0..g.n {
+        let cu = labels[u];
+        size_c.set(cu, size_c.get(cu)? + 1)?;
+        deg_c.set(cu, deg_c.get(cu)? + bloodgraph.graph.degree(g, u).to_f64())?;
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if labels[v] == cu {
+                in_c.set(cu, in_c.get(cu)? + 1.0)?;
+            }
+            i += 1;
+        }
+    }
+    // community sizes, largest first
+    let sizes_rank = top_u64(size_c, if ncom > 5 { 5 } else { ncom })?;
+    let m2 = g.m.to_f64();
+    let q: f64 = if m2 > 0.0 {
+        let acc: f64 = 0.0;
+        for c in 0..ncom {
+            acc += in_c.get(c)? / m2 - (deg_c.get(c)? / m2) * (deg_c.get(c)? / m2);
+        }
+        acc
+    } else {
+        0.0
+    };
+
+    // ---- key vertices ----
+    let pr = bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?;
+    let pr_k = if p.opts.has_top { p.opts.top } else { 5 };
+    let pr_rank = top_f64(pr, pr_k)?;
+    let degs = Vec.filled<u64>(g.n, 0);
+    for v in 0..g.n {
+        degs.set(v, bloodgraph.graph.degree(g, v))?;
+    }
+    let deg_rank = top_u64(degs, pr_k)?;
+
+    let min_show: u64 = if min_d == std.u64.MAX { 0 } else { min_d };
+    let ms = t.elapsed_ms();
+
+    // ---- render ----
+    let comms_note = if has_comms { "" } else { " (undirected graphs only)" };
+    let buf = std.bytes.Bytes.new();
+    if p.opts.model == "html" {
+        buf.push_str("<!doctype html>\n<html>\n<head>\n<meta charset=\"utf-8\">\n<title>BloodGraph report</title>\n<style>\n");
+        buf.push_str("body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#faf9f8;color:#1a1a1a}\n");
+        buf.push_str(".wrap{max-width:760px;margin:0 auto;padding:32px 20px}\nh1{font-size:26px;margin:0 0 2px}h2{font-size:15px;text-transform:none;margin:26px 0 8px;color:#b3202e}\n");
+        buf.push_str(".meta{color:#7a7570;font-size:13px;margin-bottom:20px}\ntable{border-collapse:collapse;width:100%;font-size:13px}\ntd,th{padding:5px 8px;border-bottom:1px solid #e8e5e0;text-align:left}\nth{color:#7a7570;font-weight:600}\ntd.v{text-align:right;font-variant-numeric:tabular-nums}\n.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}\n");
+        buf.push_str(".svgbox{margin-top:26px;border:1px solid #e8e5e0;border-radius:8px;padding:8px}\n.footer{color:#a8a29b;font-size:11px;margin-top:26px}\n</style>\n</head>\n<body><div class=\"wrap\">\n");
+        buf.push_str("<h1>Graph profile</h1>\n<div class=\"meta\">");
+        buf.push_str("${g.n} vertices · ${edges} edges · ${ms} ms · BloodGraph report</div>\n");
+        buf.push_str("<div class=\"grid\">\n<div><h2>Overview</h2><table>\n");
+        buf.push_str("<tr><th>vertices</th><td class=\"v\">${g.n}</td></tr>\n");
+        buf.push_str("<tr><th>edges</th><td class=\"v\">${edges}</td></tr>\n");
+        buf.push_str("<tr><th>density</th><td class=\"v\">${show_f(dens)}</td></tr>\n");
+        buf.push_str("<tr><th>mean / max / min degree</th><td class=\"v\">${show_f(mean_d)} / ${max_d} / ${min_show}</td></tr>\n");
+        buf.push_str("<tr><th>isolated vertices</th><td class=\"v\">${isolated}</td></tr>\n");
+        buf.push_str("</table></div>\n<div><h2>Structure</h2><table>\n");
+        buf.push_str("<tr><th>components</th><td class=\"v\">${comps.count} (largest ${comps.largest})</td></tr>\n");
+        buf.push_str("<tr><th>max k-core</th><td class=\"v\">${max_core}</td></tr>\n");
+        if has_tri {
+        buf.push_str("<tr><th>triangles</th><td class=\"v\">${tri}</td></tr>\n");
+        buf.push_str("<tr><th>clustering</th><td class=\"v\">${show_f(clust)}</td></tr>\n");
+        }
+        buf.push_str("<tr><th>assortativity</th><td class=\"v\">${show_f(assort)}</td></tr>\n");
+        buf.push_str("<tr><th>diameter (approx.)</th><td class=\"v\">${diam}</td></tr>\n");
+        buf.push_str("</table></div>\n</div>\n");
+        if has_comms {
+        buf.push_str("<h2>Communities (Louvain)</h2><table>\n");
+        buf.push_str("<tr><th>communities</th><td class=\"v\">${ncom}</td></tr>\n");
+        buf.push_str("<tr><th>modularity Q</th><td class=\"v\">${show_f(q)}</td></tr>\n");
+        let sz: u64 = 0;
+        for c in sizes_rank.view_of() {
+            sz += 1;
+            buf.push_str("<tr><th>community ${sz}</th><td class=\"v\">${size_c.get(c)?} vertices</td></tr>\n");
+        }
+        buf.push_str("</table>\n");
+        } else {
+            buf.push_str("<h2>Communities</h2><p>Detection runs on undirected graphs${comms_note}.</p>\n");
+        }
+        buf.push_str("<h2>Key vertices</h2><div class=\"grid\">\n<div><table>\n<tr><th colspan=\"2\">top by pagerank</th></tr>\n");
+        for v in pr_rank.view_of() {
+            buf.push_str("<tr><td>${bloodgraph.graph.label(g, v)}</td><td class=\"v\">${show_f(pr.get(v)?)}</td></tr>\n");
+        }
+        buf.push_str("</table></div>\n<div><table>\n<tr><th colspan=\"2\">top by degree</th></tr>\n");
+        for v in deg_rank.view_of() {
+            buf.push_str("<tr><td>${bloodgraph.graph.label(g, v)}</td><td class=\"v\">${degs.get(v)?}</td></tr>\n");
+        }
+        buf.push_str("</table></div>\n</div>\n");
+        if g.n <= 2000 {
+            buf.push_str("<div class=\"svgbox\">\n");
+            let pts = if g.n > 500 { bloodgraph.layout.layout_circle(g)? } else { bloodgraph.layout.layout_fr(g, 60)? };
+            let svg = bloodgraph.viz.svg_emit(g, pts, 700)?;
+            buf.push_str(svg);
+            buf.push_str("\n</div>\n");
+        }
+        buf.push_str("<div class=\"footer\">generated by bloodgraph report · ${ms} ms</div>\n");
+        buf.push_str("</div></body></html>\n");
+    } else {
+        buf.push_str("# Graph profile\n\n");
+        buf.push_str("_${g.n} vertices · ${edges} edges · computed in ${ms} ms_\n\n");
+        buf.push_str("## Overview\n\n");
+        buf.push_str("| metric | value |\n|---|---:|\n");
+        buf.push_str("| vertices | ${g.n} |\n");
+        buf.push_str("| edges | ${edges} |\n");
+        buf.push_str("| density | ${show_f(dens)} |\n");
+        buf.push_str("| mean degree | ${show_f(mean_d)} |\n");
+        buf.push_str("| max / min degree | ${max_d} / ${min_show} |\n");
+        buf.push_str("| isolated | ${isolated} |\n\n");
+        buf.push_str("## Structure\n\n");
+        buf.push_str("| metric | value |\n|---|---:|\n");
+        buf.push_str("| components | ${comps.count} (largest ${comps.largest}) |\n");
+        buf.push_str("| max k-core | ${max_core} |\n");
+        if has_tri {
+        buf.push_str("| triangles | ${tri} |\n");
+        buf.push_str("| clustering | ${show_f(clust)} |\n");
+        }
+        buf.push_str("| assortativity | ${show_f(assort)} |\n");
+        buf.push_str("| diameter (approx.) | ${diam} |\n\n");
+        if has_comms {
+        buf.push_str("## Communities (Louvain)\n\n");
+        buf.push_str("| metric | value |\n|---|---:|\n");
+        buf.push_str("| communities | ${ncom} |\n");
+        buf.push_str("| modularity Q | ${show_f(q)} |\n");
+        let sz: u64 = 0;
+        for c in sizes_rank.view_of() {
+            sz += 1;
+            buf.push_str("| community ${sz} size | ${size_c.get(c)?} |\n");
+        }
+        buf.push_str("\n");
+        } else {
+            buf.push_str("Communities: detection runs on undirected graphs${comms_note}.\n\n");
+        }
+        buf.push_str("## Key vertices\n\n");
+        buf.push_str("| vertex | pagerank |\n|---|---:|\n");
+        for v in pr_rank.view_of() {
+            buf.push_str("| ${bloodgraph.graph.label(g, v)} | ${show_f(pr.get(v)?)} |\n");
+        }
+        buf.push_str("\n| vertex | degree |\n|---|---:|\n");
+        for v in deg_rank.view_of() {
+            buf.push_str("| ${bloodgraph.graph.label(g, v)} | ${degs.get(v)?} |\n");
+        }
+        buf.push_str("\n_generated by bloodgraph report in ${ms} ms_\n");
+    }
+    let text = buf.view_of().to_str()?;
+    if p.opts.out != "" {
+        std.sys.write_text(p.opts.out, text)?;
+        std.sys.Stdio.eprintln("wrote report (${g.n} vertices, ${ms} ms) -> ${p.opts.out}");
+    } else {
+        std.sys.Stdio.write_out(text)?;
+    }
+    0
 }
 
 fn cmd_analyze(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio, std.sys.Clock } fails { std.sys.IoError, bloodgraph.algos.AlgoError, std.NotFound } {

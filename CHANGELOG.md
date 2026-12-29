@@ -235,6 +235,25 @@
   (matches nx.wiener_index). Permanent acceptance coverage on the Karate
   fixture.
 
+## 0.36.0 — 2026-12-29
+
+### Commands
+- `report <g.bgraph> [-o out.md] [--html]`: one-shot profile card over a
+  single graph load — overview, structure, communities with Q, key
+  vertices. Markdown by default; `--html` writes a self-contained page
+  with an inline network drawing for graphs up to 2000 vertices.
+  Directed stores skip the undirected-only sections instead of failing.
+
+### Robustness
+- Degenerate-input sweep (`scripts/degenerate_sweep.sh`, now in CI):
+  every command against empty / single-vertex / self-loop / disconnected
+  / truncated stores. The first run found 66 crashes with three root
+  causes, all fixed: `graph.load` read tables before validating the file
+  length (clean TooShort now, overflow-safe divisibility checks);
+  `vertex-cover` double-counted a picked vertex's own self-loop;
+  `coloring` never selected on all-degree-0 graphs. 396 pairs sweep
+  clean; two regression tests added (89 unit tests).
+
 ## 0.35.0 — 2026-12-29
 
 ### Benchmarks

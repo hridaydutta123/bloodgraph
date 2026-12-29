@@ -33,6 +33,8 @@ CMDS=(
   "filter --min-degree 1 -o /tmp/sweep-filter.bgraph"
   "sample --vertices 2 -o /tmp/sweep-sample.bgraph"
   "visualize --svg -o /tmp/sweep.svg"
+  "report"
+  "report --html -o /tmp/sweep-report.html"
 )
 DIRECTED_CMDS=( "strongly-connected" "has-cycle" "triad-census" "dyad-census" "reciprocity" )
 # directed-only commands on the directed fixture set; the sweep runs all

@@ -55,7 +55,7 @@ fn esc(s: str) -> str {
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }
 
-fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
+pub fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
     let s = size.to_f64();
     let labels = bloodgraph.algos.louvain(g)?;
     // distinct community count (labels are compacted 0..k by louvain);

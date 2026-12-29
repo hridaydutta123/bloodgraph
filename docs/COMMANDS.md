@@ -75,6 +75,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `generate --model M --nodes N -o out.bgraph` | `barabasi-albert` (Fenwick linear preferential attachment), `erdos-renyi` (`--probability`), `watts-strogatz` (`--m`, `--probability` = β), `sbm` (`--blocks`, `--probability-in`, `--probability-out`), `complete`, `star`, `grid`, `random-regular`. All seeded via `--seed`. |
 | `visualize [-o out.html] [--svg -o out.svg]` | Interactive self-contained HTML (FR layout, pan/zoom) or publication SVG. >5k vertices fall back to circular layout. |
 | `analyze --algorithms a,b,c` | Batch metrics, one load. |
+| `report <g.bgraph> [-o out.md] [--html]` | One-shot profile card: overview, structure, communities with Q, key vertices; `--html` is a self-contained page with an inline network SVG (n ≤ 2000). |
 | `run <pipeline.toml>` | Declarative batch: graph loaded once. |
 | `benchmark`, `plan --algorithm A` | Timing report / resource estimate. |
 
