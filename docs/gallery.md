@@ -37,7 +37,7 @@ $ bloodgraph powerlaw-fit ba.bgraph
 
 ## Benchmark summary
 
-![Benchmark](img/benchmark.png)
+See [Benchmarks](benchmarks.md) for current measurements.
 
 Full tables and methodology: [Benchmarks](benchmarks.md).
 

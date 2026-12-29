@@ -1,0 +1,1417 @@
+namespace bloodgraph.kernels
+
+// Multi-core analytics kernels.
+//
+// Shape shared by every kernel here: `threads` workers pull arc-balanced
+// chunks from one atomic cursor. Workers write to disjoint slots of relaxed
+// atomic arrays, which compile to plain loads and stores, so there is no
+// copying between iterations. threads == 1 runs the same code on one worker.
+
+struct Chunk {
+    lo: u64,
+    hi: u64,
+}
+
+fn clamp_threads(t: u64) -> u64 {
+    if t < 1 { 1 } else if t > 256 { 256 } else { t }
+}
+
+// Split 0..n so every chunk holds about the same number of arcs + vertices.
+fn balanced(offsets: Vec<u64>, n: u64, parts: u64) -> Vec<Chunk> {
+    let out = Vec.new<Chunk>();
+    if n == 0 {
+        return out;
+    }
+    let total = offsets[n] + n;
+    let lo: u64 = 0;
+    for p in 1..(parts + 1) {
+        // first v with offsets[v] + v >= total * p / parts
+        let goal = total / parts * p + total % parts * p / parts;
+        let a = lo;
+        let b = n;
+        while a < b {
+            let mid = (a + b) / 2;
+            if offsets[mid] + mid < goal {
+                a = mid + 1;
+            } else {
+                b = mid;
+            }
+        }
+        if a > lo {
+            out.push(Chunk { lo: lo, hi: a });
+            lo = a;
+        }
+    }
+    out
+}
+
+fn parts_for(t: u64) -> u64 {
+    if t == 1 { 1 } else { t * 16 }
+}
+
+// ---- PageRank (pull) ----
+// Each vertex gathers rank/degree from its in-neighbors and publishes its new
+// share at once (Gauss-Seidel), so later vertices in the same sweep already use
+// it. Such sweeps let total rank drift, an error that decays only by `damping`
+// per sweep; computing the base term from the current total removes it. Same
+// fixed point and L1 stopping rule as algos.pagerank in fewer sweeps.
+pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound } {
+    if g.directed {
+        let gi = bloodgraph.algos.transpose(g)?;
+        pagerank_pull(g, gi, damping, tol, max_iter, threads)
+    } else {
+        pagerank_pull(g, g, damping, tol, max_iter, threads)
+    }
+}
+
+fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let out = Vec.filled<f64>(n, 0.0);
+    if n == 0 {
+        return out;
+    }
+    let t = clamp_threads(threads);
+    let inv: f64 = 1.0 / n.to_f64();
+    let rank = Vec.zeroed_atomic_u64(n);
+    let share = Vec.zeroed_atomic_u64(n);
+    let chunks = balanced(gi.offsets, n, parts_for(t));
+    let nc = chunks.len();
+    // Rough sweeps in single precision: half the memory traffic, which is what
+    // limits PageRank. Double precision then finishes to the full tolerance.
+    // The first sweep reads one half of `small` and writes the other. If it
+    // hardly moved anything the graph is close to regular (grids, meshes): the
+    // uniform start is nearly the answer, and in-place sweeps would only disturb
+    // it, so keep alternating halves. Otherwise switch to updating in place.
+    let small = Vec.zeroed_atomic_u32(2 * n);
+    let mass: f64 = 1.0;
+    let lost = std.tasks.for_n_bounded(nc, t, { c =>
+        let dd: f64 = 0.0;
+        for u in chunks[c].lo..chunks[c].hi {
+            rank[u].store(inv.to_bits(), .Relaxed);
+            let deg = g.offsets[u + 1] - g.offsets[u];
+            if deg == 0 {
+                dd += inv;
+            } else {
+                small[u].store((inv / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+            }
+        }
+        dd
+    });
+    let dang: f64 = 0.0;
+    for x in lost.view_of() {
+        dang += x;
+    }
+    let from: u64 = 0;
+    let into: u64 = n;
+    let rough: u64 = 0;
+    while rough < max_iter {
+        let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
+        let src = from;
+        let dst = into;
+        let errs = std.tasks.for_n_bounded(nc, t, { c =>
+            let e: f64 = 0.0;
+            let sumx: f64 = 0.0;
+            let dd: f64 = 0.0;
+            for v in chunks[c].lo..chunks[c].hi {
+                let sum: f64 = 0.0;
+                for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
+                    sum += std.f32.from_bits(small[src + w.to_u64()].load(.Relaxed)).to_f64();
+                }
+                let x: f64 = base + damping * sum;
+                let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
+                e += if d < 0.0 { 0.0 - d } else { d };
+                rank[v].store(x.to_bits(), .Relaxed);
+                sumx += x;
+                let deg = g.offsets[v + 1] - g.offsets[v];
+                if deg == 0 {
+                    dd += x;
+                } else {
+                    small[dst + v].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+                }
+            }
+            (e, dd, sumx)
+        });
+        let diff: f64 = 0.0;
+        dang = 0.0;
+        mass = 0.0;
+        for e in errs.view_of() {
+            diff += e.0;
+            dang += e.1;
+            mass += e.2;
+        }
+        rough += 1;
+        from = dst;
+        into = if rough == 1 && diff > 0.1 { dst } else if src == dst { dst } else { src };
+        if diff < 1.0e-6 || diff < tol {
+            break;
+        }
+    }
+    // initial shares; vertices without out-arcs feed the dangling pool
+    std.tasks.for_n_unordered(nc, t, { c =>
+        for u in chunks[c].lo..chunks[c].hi {
+            let deg = g.offsets[u + 1] - g.offsets[u];
+            if deg > 0 {
+                share[u].store((std.f64.from_bits(rank[u].load(.Relaxed)) / deg.to_f64()).to_bits(), .Relaxed);
+            }
+        }
+    });
+    let dangling = dang;
+    let it: u64 = rough;
+    while it < max_iter {
+        let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
+        let errs = std.tasks.for_n_bounded(nc, t, { c =>
+            let e: f64 = 0.0;
+            let sumx: f64 = 0.0;
+            let dang: f64 = 0.0;
+            for v in chunks[c].lo..chunks[c].hi {
+                let sum: f64 = 0.0;
+                for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
+                    sum += std.f64.from_bits(share[w.to_u64()].load(.Relaxed));
+                }
+                let x: f64 = base + damping * sum;
+                let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
+                e += if d < 0.0 { 0.0 - d } else { d };
+                rank[v].store(x.to_bits(), .Relaxed);
+                sumx += x;
+                let deg = g.offsets[v + 1] - g.offsets[v];
+                if deg == 0 {
+                    dang += x;
+                } else {
+                    share[v].store((x / deg.to_f64()).to_bits(), .Relaxed);
+                }
+            }
+            (e, dang, sumx)
+        });
+        let diff: f64 = 0.0;
+        dangling = 0.0;
+        mass = 0.0;
+        for e in errs.view_of() {
+            diff += e.0;
+            dangling += e.1;
+            mass += e.2;
+        }
+        if diff < tol {
+            break;
+        }
+        it += 1;
+    }
+    let total = mass;
+    let block = n / t + 1;
+    std.tasks.par_for_chunks_mut(mut out, block, { c, mut part =>
+        for i in 0..part.len() {
+            part[i] = std.f64.from_bits(rank[c * block + i].load(.Relaxed)) / total;
+        }
+    });
+    out
+}
+
+// ---- Triangles ----
+// Relabel by descending degree and keep only arcs towards higher-degree
+// vertices. Every triangle then appears exactly once, no list is longer than
+// sqrt(2m), and hubs share a small, cache-resident id range.
+pub fn triangles(g: view bloodgraph.graph.Graph, threads: u64) -> u64 needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+    if g.directed {
+        fail bloodgraph.algos.AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    if n == 0 {
+        return 0;
+    }
+    let t = clamp_threads(threads);
+    // counting sort by descending degree
+    let maxd: u64 = 0;
+    for v in 0..n {
+        maxd = std.num.max(maxd, g.offsets[v + 1] - g.offsets[v]);
+    }
+    if maxd <= 16 {
+        return triangles_small(g, t);
+    }
+    let start = Vec.filled<u64>(maxd + 2, 0);
+    for v in 0..n {
+        start[maxd - (g.offsets[v + 1] - g.offsets[v]) + 1] += 1;
+    }
+    for d in 0..(maxd + 1) {
+        start[d + 1] += start[d];
+    }
+    let rank = Vec.filled<u32>(n, 0);
+    let orig = Vec.filled<u32>(n, 0);
+    for v in 0..n {
+        let d = maxd - (g.offsets[v + 1] - g.offsets[v]);
+        rank[v] = start[d].to_u32();
+        orig[start[d]] = v.to_u32();
+        start[d] += 1;
+    }
+    let chunks = balanced(g.offsets, n, parts_for(t));
+    // forward degree, then forward lists, both indexed by new id
+    let fdeg = Vec.zeroed_atomic_u32(n);
+    std.tasks.for_n_unordered(chunks.len(), t, { c =>
+        for v in chunks[c].lo..chunks[c].hi {
+            let rv = rank[v];
+            let k: u32 = 0;
+            for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                if rank[w.to_u64()] < rv {
+                    k += 1;
+                }
+            }
+            fdeg[rv.to_u64()].store(k, .Relaxed);
+        }
+    });
+    let off = Vec.filled<u64>(n + 1, 0);
+    for v in 0..n {
+        off[v + 1] = off[v] + fdeg[v].load(.Relaxed).to_u64();
+    }
+    let adj = Vec.zeroed_atomic_u32(off[n]);
+    std.tasks.for_n_unordered(chunks.len(), t, { c =>
+        for v in chunks[c].lo..chunks[c].hi {
+            let rv = rank[v];
+            let at = off[rv.to_u64()];
+            for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                let rw = rank[w.to_u64()];
+                if rw < rv {
+                    adj[at].store(rw, .Relaxed);
+                    at += 1;
+                }
+            }
+        }
+    });
+    let work = balanced(off, n, if t == 1 { 1 } else { t * 64 });
+    let cursor = std.sync.Atomic.new(0u64);
+    let partial = std.tasks.for_n_bounded(t, t, { _w =>
+        let mark = Vec.filled<u8>(n, 0);
+        let total: u64 = 0;
+        while true {
+            let c = cursor.fetch_add(1, .Relaxed);
+            if c >= work.len() {
+                break;
+            }
+            for u in work[c].lo..work[c].hi {
+                let us = off[u];
+                let ue = off[u + 1];
+                if ue - us < 2 {
+                    continue;
+                }
+                for i in us..ue {
+                    mark[adj[i].load(.Relaxed).to_u64()] = 1;
+                }
+                for i in us..ue {
+                    let v = adj[i].load(.Relaxed).to_u64();
+                    for j in off[v]..off[v + 1] {
+                        total += mark[adj[j].load(.Relaxed).to_u64()].to_u64();
+                    }
+                }
+                for i in us..ue {
+                    mark[adj[i].load(.Relaxed).to_u64()] = 0;
+                }
+            }
+        }
+        total
+    });
+    let sum: u64 = 0;
+    for p in partial.view_of() {
+        sum += p;
+    }
+    sum
+}
+
+// Grids, meshes, road networks: with every list this short, comparing lists
+// directly is cheaper than any relabeling. Counts each triangle at w < u < v.
+fn triangles_small(g: view bloodgraph.graph.Graph, t: u64) -> u64 needs { std.tasks.Tasks } {
+    let n = g.n;
+    let partial = std.tasks.for_n_bounded(t, t, { c =>
+        let total: u64 = 0;
+        for v in (n * c / t)..(n * (c + 1) / t) {
+            let mine = g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]];
+            for x in mine {
+                let u = x.to_u64();
+                if u >= v {
+                    continue;
+                }
+                for w in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                    if w < x {
+                        for y in mine {
+                            if y == w {
+                                total += 1;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        total
+    });
+    let sum: u64 = 0;
+    for p in partial.view_of() {
+        sum += p;
+    }
+    sum
+}
+
+pub fn transitivity(g: view bloodgraph.graph.Graph, threads: u64) -> f64 needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+    let t = triangles(g, threads)?;
+    let wedges: f64 = 0.0;
+    for v in 0..g.n {
+        let d = (g.offsets[v + 1] - g.offsets[v]).to_f64();
+        wedges += d * (d - 1.0) / 2.0;
+    }
+    if wedges <= 0.0 { 0.0 } else { 3.0 * t.to_f64() / wedges }
+}
+
+// Path count and distance side by side: both are needed on every arc.
+@derive(Copy)
+struct Visit {
+    sigma: f64,
+    dist: u32,
+}
+
+// ---- Betweenness (Brandes) ----
+// Same strided sources and scaling as algos.betweenness_approx. Sources are
+// assigned round-robin, so a given thread count always sums in the same order.
+pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let bc = Vec.filled<f64>(n, 0.0);
+    if n == 0 {
+        return bc;
+    }
+    let s = if samples == 0 || samples > n { n } else { samples };
+    let stride = n / s;
+    if !g.directed && s >= 4 && shallow(g, 0) {
+        if betweenness_batched(g, s, clamp_threads(threads)) is .Some(scores) {
+            return scores;
+        }
+    }
+    let t = std.num.min(clamp_threads(threads), s);
+    let parts = std.tasks.for_n_bounded(t, t, { w =>
+        let acc = Vec.filled<f64>(n, 0.0);
+        let st = Vec.filled<Visit>(n, Visit { sigma: 0.0, dist: std.u32.MAX });
+        let order = Vec.with_capacity<u32>(n);
+        let si = w;
+        while si < s {
+            let src = si * stride;
+            order.clear();
+            st[src] = Visit { sigma: 1.0, dist: 0 };
+            order.push(src.to_u32());
+            let head: u64 = 0;
+            while head < order.len() {
+                let u = order[head].to_u64();
+                head += 1;
+                let next = st[u].dist + 1;
+                let su = st[u].sigma;
+                for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                    let v = x.to_u64();
+                    let d = st[v].dist;
+                    if d == std.u32.MAX {
+                        st[v] = Visit { sigma: su, dist: next };
+                        order.push(x);
+                    } else if d == next {
+                        st[v].sigma += su;
+                    }
+                }
+            }
+            let k = order.len();
+            while k > 0 {
+                k -= 1;
+                let u = order[k].to_u64();
+                let next = st[u].dist + 1;
+                let sum: f64 = 0.0;
+                for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                    let v = x.to_u64();
+                    if st[v].dist == next {
+                        // settled vertices hold (1 + dependency) / sigma
+                        sum += st[v].sigma;
+                    }
+                }
+                let dep = st[u].sigma * sum;
+                if u != src {
+                    acc[u] += dep;
+                }
+                st[u].sigma = (1.0 + dep) / st[u].sigma;
+            }
+            for x in order.view_of() {
+                st[x.to_u64()].dist = std.u32.MAX;
+            }
+            si += t;
+        }
+        acc
+    });
+    let scale: f64 = n.to_f64() / s.to_f64() * (if g.directed { 1.0 } else { 0.5 });
+    for p in parts.view_of() {
+        for v in 0..n {
+            bc[v] += p[v];
+        }
+    }
+    for v in 0..n {
+        bc[v] *= scale;
+    }
+    bc
+}
+
+const LANES: u64 = 16;
+const MAX_DEPTH: u64 = 48;
+
+// Does a BFS from `src` finish within MAX_DEPTH / 2 levels? Then no BFS in the
+// same component is deeper than MAX_DEPTH.
+fn shallow(g: view bloodgraph.graph.Graph, src: u64) -> bool {
+    let seen = Vec.filled<bool>(g.n, false);
+    let cur = Vec.new<u32>();
+    cur.push(src.to_u32());
+    seen[src] = true;
+    let depth: u64 = 0;
+    while cur.len() > 0 {
+        if depth > MAX_DEPTH / 2 {
+            return false;
+        }
+        let next = Vec.new<u32>();
+        for u in cur.view_of() {
+            for x in g.targets.view_of()[g.offsets[u.to_u64()]..g.offsets[u.to_u64() + 1]] {
+                if !seen[x.to_u64()] {
+                    seen[x.to_u64()] = true;
+                    next.push(x);
+                }
+            }
+        }
+        cur = move next;
+        depth += 1;
+    }
+    true
+}
+
+// Brandes for LANES sources at a time on low-diameter undirected graphs.
+// front[d * n + v] has bit l set when v is at distance d from source l. A vertex
+// pulls from its neighbors, so it only ever writes its own slots, and one
+// pass over an adjacency list serves every source: scores do not depend on
+// the thread count. Values for one vertex sit in adjacent slots. Every level keeps
+// a mask per vertex, so a graph that turns out deep returns .None.
+fn betweenness_batched(g: view bloodgraph.graph.Graph, s: u64, t: u64) -> Option<Vec<f64>> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let stride = n / s;
+    let chunks = balanced(g.offsets, n, parts_for(t));
+    let nc = chunks.len();
+    let acc = Vec.zeroed_atomic_u64(n);
+    let val = Vec.zeroed_atomic_u64(n * LANES);
+    let base: u64 = 0;
+    while base < s {
+        let lanes = std.num.min(LANES, s - base);
+        let full: u32 = ((1u64 << lanes) - 1).to_u32();
+        let seen = Vec.zeroed_atomic_u32(n);
+        // zero pages: levels that are never reached cost no memory
+        let front = Vec.zeroed_atomic_u32(n * (MAX_DEPTH + 2));
+        let levels: u64 = 1;
+        let one: f64 = 1.0;
+        for l in 0..lanes {
+            let v = (base + l) * stride;
+            let bit = 1u32 << l.to_u32();
+            seen[v].fetch_or(bit, .Relaxed);
+            front[v].fetch_or(bit, .Relaxed);
+            val[v * LANES + l].store(one.to_bits(), .Relaxed);
+        }
+        while true {
+            let d = levels - 1;
+            let to = levels * n;
+            let found = std.tasks.for_n_bounded(nc, t, { c =>
+                let sum = Vec.filled<f64>(LANES, 0.0);
+                let any: bool = false;
+                for v in chunks[c].lo..chunks[c].hi {
+                    let want = full & ~seen[v].load(.Relaxed);
+                    if want == 0 {
+                        continue;
+                    }
+                    let got: u32 = 0;
+                    for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                        let u = x.to_u64();
+                        let m = front[d * n + u].load(.Relaxed) & want;
+                        got |= m;
+                        while m != 0 {
+                            let l = m.trailing_zeros().to_u64();
+                            sum[l] += std.f64.from_bits(val[u * LANES + l].load(.Relaxed));
+                            m &= m - 1;
+                        }
+                    }
+                    if got != 0 {
+                        any = true;
+                        front[to + v].store(got, .Relaxed);
+                        while got != 0 {
+                            let l = got.trailing_zeros().to_u64();
+                            val[v * LANES + l].store(sum[l].to_bits(), .Relaxed);
+                            sum[l] = 0.0;
+                            got &= got - 1;
+                        }
+                    }
+                }
+                any
+            });
+            let more: bool = false;
+            for f in found.view_of() {
+                more = more || f;
+            }
+            if !more {
+                break;
+            }
+            std.tasks.for_n_unordered(t, t, { w =>
+                for v in (n * w / t)..(n * (w + 1) / t) {
+                    let m = front[to + v].load(.Relaxed);
+                    if m != 0 {
+                        seen[v].store(seen[v].load(.Relaxed) | m, .Relaxed);
+                    }
+                }
+            });
+            levels += 1;
+            if levels > MAX_DEPTH + 1 {
+                return .None;
+            }
+        }
+        // Backward: `val` turns from sigma into (1 + dependency) / sigma.
+        let d = levels;
+        while d > 0 {
+            d -= 1;
+            let last = d + 1 == levels;
+            std.tasks.for_n_unordered(nc, t, { c =>
+                let sum = Vec.filled<f64>(LANES, 0.0);
+                for v in chunks[c].lo..chunks[c].hi {
+                    let mine = front[d * n + v].load(.Relaxed);
+                    if mine == 0 {
+                        continue;
+                    }
+                    if !last {
+                        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                            let u = x.to_u64();
+                            let m = front[(d + 1) * n + u].load(.Relaxed) & mine;
+                            while m != 0 {
+                                let l = m.trailing_zeros().to_u64();
+                                sum[l] += std.f64.from_bits(val[u * LANES + l].load(.Relaxed));
+                                m &= m - 1;
+                            }
+                        }
+                    }
+                    let total: f64 = 0.0;
+                    while mine != 0 {
+                        let l = mine.trailing_zeros().to_u64();
+                        let sigma = std.f64.from_bits(val[v * LANES + l].load(.Relaxed));
+                        let dep = sigma * sum[l];
+                        total += dep;
+                        val[v * LANES + l].store(((1.0 + dep) / sigma).to_bits(), .Relaxed);
+                        sum[l] = 0.0;
+                        mine &= mine - 1;
+                    }
+                    if d > 0 {
+                        acc[v].store((std.f64.from_bits(acc[v].load(.Relaxed)) + total).to_bits(), .Relaxed);
+                    }
+                }
+            });
+        }
+        base += lanes;
+    }
+    let scale: f64 = n.to_f64() / s.to_f64() * 0.5;
+    let out = Vec.with_capacity<f64>(n);
+    for v in 0..n {
+        out.push(std.f64.from_bits(acc[v].load(.Relaxed)) * scale);
+    }
+    .Some(out)
+}
+
+// ---- Closeness / harmonic: one BFS per vertex, spread over workers ----
+pub fn closeness(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let t = clamp_threads(threads);
+    let res = Vec.zeroed_atomic_u64(n);
+    let cursor = std.sync.Atomic.new(0u64);
+    std.tasks.for_n_unordered(t, t, { _w =>
+        let dist = Vec.filled<u32>(n, std.u32.MAX);
+        let order = Vec.with_capacity<u32>(n);
+        while true {
+            let lo = cursor.fetch_add(16, .Relaxed);
+            if lo >= n {
+                break;
+            }
+            for src in lo..std.num.min(lo + 16, n) {
+                order.clear();
+                dist[src] = 0;
+                order.push(src.to_u32());
+                let head: u64 = 0;
+                let sum: u64 = 0;
+                let inv: f64 = 0.0;
+                while head < order.len() {
+                    let u = order[head].to_u64();
+                    head += 1;
+                    let d = dist[u];
+                    sum += d.to_u64();
+                    if d > 0 {
+                        inv += 1.0 / d.to_f64();
+                    }
+                    for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                        if dist[x.to_u64()] == std.u32.MAX {
+                            dist[x.to_u64()] = d + 1;
+                            order.push(x);
+                        }
+                    }
+                }
+                let score: f64 = if harmonic {
+                    inv
+                } else if sum > 0 {
+                    (order.len() - 1).to_f64() / sum.to_f64()
+                } else {
+                    0.0
+                };
+                res[src].store(score.to_bits(), .Relaxed);
+                for x in order.view_of() {
+                    dist[x.to_u64()] = std.u32.MAX;
+                }
+            }
+        }
+    });
+    let out = Vec.with_capacity<f64>(n);
+    for v in 0..n {
+        out.push(std.f64.from_bits(res[v].load(.Relaxed)));
+    }
+    out
+}
+
+// ---- Louvain (multi-level) ----
+// Weighted CSR for one level. `selfw` is the internal weight folded into a
+// vertex (both directions counted), `strength` its total incident weight.
+// Empty `weights` means every arc weighs 1 (the input graph).
+struct Level {
+    n: u64,
+    offsets: Vec<u64>,
+    targets: Vec<u32>,
+    weights: Vec<u64>,
+    selfw: Vec<u64>,
+    strength: Vec<u64>,
+}
+
+struct Part {
+    counts: Vec<u32>,
+    selfw: Vec<u64>,
+    targets: Vec<u32>,
+    weights: Vec<u64>,
+}
+
+// Visit order: random windows of 1024 ids, random within each, fixed seed. Nearby
+// ids tend to share neighbors, so this keeps the cache warm. Visiting in id order lets
+// one community snowball along runs of consecutive ids (grids, rings).
+@overflow(wrap)
+fn shuffled(n: u64) -> Vec<u32> {
+    let o = Vec.with_capacity<u32>(n);
+    let s: u64 = 0x9E3779B97F4A7C15;
+    let blocks = (n + 1023) / 1024;
+    let first = Vec.with_capacity<u32>(blocks);
+    for b in 0..blocks {
+        first.push(b.to_u32());
+    }
+    let i = blocks;
+    while i > 1 {
+        s = s * 6364136223846793005 + 1442695040888963407;
+        let j = (s >> 33) % i;
+        i -= 1;
+        let a = first[i];
+        first[i] = first[j];
+        first[j] = a;
+    }
+    for b in first.view_of() {
+        let at = o.len();
+        let lo = b.to_u64() * 1024;
+        for v in lo..std.num.min(lo + 1024, n) {
+            o.push(v.to_u32());
+        }
+        i = o.len() - at;
+        while i > 1 {
+            s = s * 6364136223846793005 + 1442695040888963407;
+            let j = (s >> 33) % i;
+            i -= 1;
+            let a = o[at + i];
+            o[at + i] = o[at + j];
+            o[at + j] = a;
+        }
+    }
+    o
+}
+
+// Local moving, starting from the partition in `comm` (labels < l.n), until a
+// sweep moves almost nothing. Returns moves made.
+fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
+    let n = l.n;
+    let tot = Vec.zeroed_atomic_u64(n);
+    let size = Vec.zeroed_atomic_u32(n);
+    let active = Vec.zeroed_atomic_u32(n);
+    for v in 0..n {
+        let c = comm[v].load(.Relaxed).to_u64();
+        size[c].fetch_add(1, .Relaxed);
+        tot[c].fetch_add(l.strength[v], .Relaxed);
+        active[v].store(1, .Relaxed);
+    }
+    let unit = l.weights.len() == 0;
+    let order = shuffled(n);
+    let step: u64 = 512;
+    let inv: f64 = 1.0 / m2.to_f64();
+    let all_moves: u64 = 0;
+    let sweep: u64 = 0;
+    while sweep < 32 {
+        let cursor = std.sync.Atomic.new(0u64);
+        let moved = std.tasks.for_n_bounded(threads, threads, { _w =>
+            // Neighbor-community weights: a short list for ordinary vertices,
+            // a table indexed by community only once a hub shows up.
+            let acc = Vec.new<u64>();
+            let touched = Vec.with_capacity<u32>(1024);
+            let near = Vec.with_capacity<u64>(64);
+            let moves: u64 = 0;
+            while true {
+                let lo = cursor.fetch_add(step, .Relaxed);
+                if lo >= n {
+                    break;
+                }
+                for oi in lo..std.num.min(lo + step, n) {
+                    let v = order[oi].to_u64();
+                    if active[v].load(.Relaxed) == 0 {
+                        continue;
+                    }
+                    active[v].store(0, .Relaxed);
+                    let own = comm[v].load(.Relaxed);
+                    let s = l.offsets[v];
+                    let e = l.offsets[v + 1];
+                    if s == e {
+                        continue;
+                    }
+                    let kv: f64 = l.strength[v].to_f64() * inv;
+                    let rest: f64 = tot[own.to_u64()].load(.Relaxed).to_f64() - l.strength[v].to_f64();
+                    let own_w: u64 = 0;
+                    touched.clear();
+                    near.clear();
+                    let hub = e - s > 48;
+                    if hub {
+                        if acc.len() == 0 {
+                            acc = Vec.filled<u64>(n, 0);
+                        }
+                        for i in s..e {
+                            let c = comm[l.targets[i].to_u64()].load(.Relaxed);
+                            if acc[c.to_u64()] == 0 {
+                                touched.push(c);
+                            }
+                            acc[c.to_u64()] += if unit { 1 } else { l.weights[i] };
+                        }
+                        for c in touched.view_of() {
+                            near.push(acc[c.to_u64()]);
+                            acc[c.to_u64()] = 0;
+                        }
+                    } else {
+                        for i in s..e {
+                            let c = comm[l.targets[i].to_u64()].load(.Relaxed);
+                            let w: u64 = if unit { 1 } else { l.weights[i] };
+                            let at: u64 = 0;
+                            while at < touched.len() && touched[at] != c {
+                                at += 1;
+                            }
+                            if at == touched.len() {
+                                touched.push(c);
+                                near.push(w);
+                            } else {
+                                near[at] += w;
+                            }
+                        }
+                    }
+                    for i in 0..touched.len() {
+                        if touched[i] == own {
+                            own_w = near[i];
+                        }
+                    }
+                    let best = own;
+                    let gain: f64 = own_w.to_f64() - rest * kv;
+                    for i in 0..touched.len() {
+                        let c = touched[i];
+                        if c != own {
+                            let x: f64 = near[i].to_f64() - tot[c.to_u64()].load(.Relaxed).to_f64() * kv;
+                            if x > gain + 1.0e-10 {
+                                gain = x;
+                                best = c;
+                            }
+                        }
+                    }
+                    // Two workers must not swap a pair of singletons: only the
+                    // move towards the smaller label is allowed. On large levels such
+                    // a collision is rare, and forbidding half of all first moves
+                    // costs far more modularity than it saves.
+                    let swap = threads > 1 && n < 262144 && best > own
+                        && size[own.to_u64()].load(.Relaxed) == 1
+                        && size[best.to_u64()].load(.Relaxed) == 1;
+                    if best != own && !swap {
+                        size[own.to_u64()].fetch_sub(1, .Relaxed);
+                        size[best.to_u64()].fetch_add(1, .Relaxed);
+                        tot[own.to_u64()].fetch_sub(l.strength[v], .Relaxed);
+                        tot[best.to_u64()].fetch_add(l.strength[v], .Relaxed);
+                        comm[v].store(best, .Relaxed);
+                        moves += 1;
+                        for i in s..e {
+                            let u = l.targets[i].to_u64();
+                            if comm[u].load(.Relaxed) != best {
+                                active[u].store(1, .Relaxed);
+                            }
+                        }
+                    }
+                }
+            }
+            moves
+        });
+        let sum: u64 = 0;
+        for x in moved.view_of() {
+            sum += x;
+        }
+        all_moves += sum;
+        sweep += 1;
+        if sum <= n / 1000 {
+            break;
+        }
+    }
+    all_moves
+}
+
+// Renumber communities to 0..k in place; returns k.
+fn compact(comm: Vec<std.sync.Atomic<u32>>, n: u64) -> u64 {
+    let map = Vec.filled<u32>(n, std.u32.MAX);
+    let k: u32 = 0;
+    for v in 0..n {
+        let c = comm[v].load(.Relaxed).to_u64();
+        if map[c] == std.u32.MAX {
+            map[c] = k;
+            k += 1;
+        }
+        comm[v].store(map[c], .Relaxed);
+    }
+    k.to_u64()
+}
+
+// Fold each community into one vertex, summing parallel arcs.
+fn aggregate(l: view Level, comm: Vec<std.sync.Atomic<u32>>, k: u64, threads: u64) -> Level needs { std.tasks.Tasks } {
+    let start = Vec.filled<u64>(k + 1, 0);
+    let arcs = Vec.filled<u64>(k + 1, 0);
+    let strength = Vec.filled<u64>(k, 0);
+    for v in 0..l.n {
+        let c = comm[v].load(.Relaxed).to_u64();
+        start[c + 1] += 1;
+        arcs[c + 1] += l.offsets[v + 1] - l.offsets[v];
+        strength[c] += l.strength[v];
+    }
+    for c in 0..k {
+        start[c + 1] += start[c];
+        arcs[c + 1] += arcs[c];
+    }
+    let fill = start.clone();
+    let members = Vec.filled<u32>(l.n, 0);
+    for v in 0..l.n {
+        let c = comm[v].load(.Relaxed).to_u64();
+        members[fill[c]] = v.to_u32();
+        fill[c] += 1;
+    }
+    let chunks = balanced(arcs, k, threads);
+    let unit = l.weights.len() == 0;
+    let parts = std.tasks.for_n_bounded(chunks.len(), threads, { ci =>
+        let p = Part { counts: Vec.new<u32>(), selfw: Vec.new<u64>(), targets: Vec.new<u32>(), weights: Vec.new<u64>() };
+        let acc = Vec.filled<u64>(k, 0);
+        let touched = Vec.with_capacity<u32>(1024);
+        for c in chunks[ci].lo..chunks[ci].hi {
+            touched.clear();
+            let inner: u64 = 0;
+            for mi in start[c]..start[c + 1] {
+                let v = members[mi].to_u64();
+                inner += l.selfw[v];
+                for i in l.offsets[v]..l.offsets[v + 1] {
+                    let d = comm[l.targets[i].to_u64()].load(.Relaxed);
+                    if d.to_u64() == c {
+                        inner += if unit { 1 } else { l.weights[i] };
+                    } else {
+                        if acc[d.to_u64()] == 0 {
+                            touched.push(d);
+                        }
+                        acc[d.to_u64()] += if unit { 1 } else { l.weights[i] };
+                    }
+                }
+            }
+            for d in touched.view_of() {
+                p.targets.push(d);
+                p.weights.push(acc[d.to_u64()]);
+                acc[d.to_u64()] = 0;
+            }
+            p.counts.push(touched.len().to_u32());
+            p.selfw.push(inner);
+        }
+        p
+    });
+    let offsets = Vec.with_capacity<u64>(k + 1);
+    let selfw = Vec.with_capacity<u64>(k);
+    let targets = Vec.new<u32>();
+    let weights = Vec.new<u64>();
+    let at: u64 = 0;
+    offsets.push(0);
+    for p in parts.view_of() {
+        for x in p.counts.view_of() {
+            at += x.to_u64();
+            offsets.push(at);
+        }
+        for x in p.selfw.view_of() {
+            selfw.push(x);
+        }
+        for x in p.targets.view_of() {
+            targets.push(x);
+        }
+        for x in p.weights.view_of() {
+            weights.push(x);
+        }
+    }
+    Level { n: k, offsets: offsets, targets: targets, weights: weights, selfw: selfw, strength: strength }
+}
+
+fn identity(n: u64) -> Vec<std.sync.Atomic<u32>> {
+    let c = Vec.zeroed_atomic_u32(n);
+    for v in 0..n {
+        c[v].store(v.to_u32(), .Relaxed);
+    }
+    c
+}
+
+// Modularity optimization: local moving, fold communities into vertices,
+// repeat until no level moves anything. Deterministic with threads == 1;
+// with more threads, moves race benignly and partitions may vary slightly.
+pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+    if g.directed {
+        fail bloodgraph.algos.AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    let t = clamp_threads(threads);
+    let labels = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        labels.push(v);
+    }
+    if g.m == 0 {
+        return labels;
+    }
+    // level 0: strip self-loops into selfw
+    let offsets = Vec.with_capacity<u64>(n + 1);
+    let targets = Vec.with_capacity<u32>(g.m);
+    let selfw = Vec.filled<u64>(n, 0);
+    let strength = Vec.with_capacity<u64>(n);
+    offsets.push(0);
+    for v in 0..n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            if w.to_u64() == v {
+                selfw[v] += 1;
+            } else {
+                targets.push(w);
+            }
+        }
+        offsets.push(targets.len());
+        strength.push(g.offsets[v + 1] - g.offsets[v]);
+    }
+    let first = Level { n: n, offsets: offsets, targets: targets, weights: Vec.new<u64>(), selfw: selfw, strength: strength };
+    let levels = Vec.new<Level>();
+    let folds = Vec.new<Vec<std.sync.Atomic<u32>>>();
+    levels.push(move first);
+    while levels.len() <= 32 {
+        let top = levels.len() - 1;
+        let comm = identity(levels[top].n);
+        let moves = local_move(levels[top], comm, g.m, workers(levels[top].n, t));
+        if moves == 0 {
+            break;
+        }
+        let k = compact(comm, levels[top].n);
+        let done = k == levels[top].n;
+        if !done {
+            let next = aggregate(levels[top], comm, k, t);
+            levels.push(move next);
+        }
+        folds.push(move comm);
+        if done {
+            break;
+        }
+    }
+    // Refinement: carry the coarse partition back down, letting vertices of
+    // each finer level correct moves that were made as part of a larger block.
+    let part = identity(levels[levels.len() - 1].n);
+    let d = folds.len();
+    while d > 0 {
+        d -= 1;
+        let fold = folds[d];
+        let nd = levels[d].n;
+        let fine = Vec.zeroed_atomic_u32(nd);
+        for v in 0..nd {
+            let c = fold[v].load(.Relaxed).to_u64();
+            fine[v].store(part[c].load(.Relaxed), .Relaxed);
+        }
+        local_move(levels[d], fine, g.m, workers(nd, t));
+        part = move fine;
+    }
+    compact(part, n);
+    for v in 0..n {
+        labels[v] = part[v].load(.Relaxed).to_u64();
+    }
+    labels
+}
+
+// Racing moves cost the most on coarse levels, where one vertex carries a lot
+// of weight and the work is small anyway: use fewer workers there.
+fn workers(n: u64, t: u64) -> u64 {
+    std.num.clamp(n / 16384, 1, t)
+}
+
+// ---- Label propagation (asynchronous) ----
+// Updates are visible immediately, which avoids the two-coloring oscillation
+// of synchronous rounds. Ties break on a per-round hash of the label so no id
+// range is favored.
+@overflow(wrap)
+fn tie(l: u32, v: u64, round: u64) -> u64 {
+    let x = (l.to_u64() + v * 31 + round * 131) * 0x9E3779B97F4A7C15;
+    x ^ (x >> 32)
+}
+
+pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let t = clamp_threads(threads);
+    let lab = identity(n);
+    let order = shuffled(n);
+    let round: u64 = 0;
+    while round < 20 && n > 0 {
+        let cursor = std.sync.Atomic.new(0u64);
+        let r = round;
+        let changed = std.tasks.for_n_bounded(t, t, { _w =>
+            let count = Vec.filled<u32>(n, 0);
+            let touched = Vec.with_capacity<u32>(1024);
+            let ch: u64 = 0;
+            while true {
+                let lo = cursor.fetch_add(512, .Relaxed);
+                if lo >= n {
+                    break;
+                }
+                for oi in lo..std.num.min(lo + 512, n) {
+                    let v = order[oi].to_u64();
+                    touched.clear();
+                    for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                        let c = lab[w.to_u64()].load(.Relaxed);
+                        if count[c.to_u64()] == 0 {
+                            touched.push(c);
+                        }
+                        count[c.to_u64()] += 1;
+                    }
+                    let own = lab[v].load(.Relaxed);
+                    let best = own;
+                    let bc = count[own.to_u64()];
+                    let bt = std.u64.MAX;
+                    for c in touched.view_of() {
+                        let k = count[c.to_u64()];
+                        if k > bc {
+                            bc = k;
+                            best = c;
+                            bt = tie(c, v, r);
+                        } else if k == bc && best != own && tie(c, v, r) > bt {
+                            best = c;
+                            bt = tie(c, v, r);
+                        }
+                        count[c.to_u64()] = 0;
+                    }
+                    if best != own {
+                        lab[v].store(best, .Relaxed);
+                        ch += 1;
+                    }
+                }
+            }
+            ch
+        });
+        let sum: u64 = 0;
+        for x in changed.view_of() {
+            sum += x;
+        }
+        if sum <= n / 1000 {
+            break;
+        }
+        round += 1;
+    }
+    if n > 0 {
+        compact(lab, n);
+    }
+    let out = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        out.push(lab[v].load(.Relaxed).to_u64());
+    }
+    out
+}
+
+// ---- Connected components (Afforest) ----
+// Link a couple of arcs per vertex, find the component that already holds most
+// vertices, then process remaining arcs only for vertices outside it. Skipping
+// is sound because undirected arcs are stored at both endpoints; directed
+// graphs (weak components) process every arc.
+fn link(parent: Vec<std.sync.Atomic<u32>>, u: u32, v: u32) {
+    let a = parent[u.to_u64()].load(.Relaxed);
+    let b = parent[v.to_u64()].load(.Relaxed);
+    while a != b {
+        let hi = if a > b { a } else { b };
+        let lo = if a > b { b } else { a };
+        let ph = parent[hi.to_u64()].load(.Relaxed);
+        if ph == lo {
+            break;
+        }
+        if ph == hi && parent[hi.to_u64()].compare_exchange(hi, lo, .Relaxed, .Relaxed).1 {
+            break;
+        }
+        a = parent[parent[hi.to_u64()].load(.Relaxed).to_u64()].load(.Relaxed);
+        b = parent[lo.to_u64()].load(.Relaxed);
+    }
+}
+
+fn flatten(parent: Vec<std.sync.Atomic<u32>>, n: u64, t: u64) needs { std.tasks.Tasks } {
+    std.tasks.for_n_unordered(t, t, { w =>
+        for v in (n * w / t)..(n * (w + 1) / t) {
+            let p = parent[v].load(.Relaxed);
+            let q = parent[p.to_u64()].load(.Relaxed);
+            while p != q {
+                parent[v].store(q, .Relaxed);
+                p = q;
+                q = parent[p.to_u64()].load(.Relaxed);
+            }
+        }
+    });
+}
+
+// Labels are the smallest vertex id in each component.
+pub fn components(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.algos.Components needs { std.tasks.Tasks } {
+    let n = g.n;
+    let labels = Vec.with_capacity<u64>(n);
+    if n == 0 {
+        return bloodgraph.algos.Components { labels: labels, count: 0, largest: 0 };
+    }
+    let t = clamp_threads(threads);
+    let parent = identity(n);
+    let rounds: u64 = if g.directed { 0 } else { 2 };
+    for r in 0..rounds {
+        std.tasks.for_n_unordered(t, t, { w =>
+            for v in (n * w / t)..(n * (w + 1) / t) {
+                let at = g.offsets[v] + r;
+                if at < g.offsets[v + 1] {
+                    link(parent, v.to_u32(), g.targets[at]);
+                }
+            }
+        });
+        flatten(parent, n, t);
+    }
+    // most frequent label among a fixed sample
+    let skip = std.u32.MAX;
+    if !g.directed {
+        let sample = Vec.with_capacity<u32>(1024);
+        for i in 0..1024 {
+            sample.push(parent[(i * 2654435761) % n].load(.Relaxed));
+        }
+        sample.sort();
+        let run: u64 = 0;
+        let best: u64 = 0;
+        for i in 0..sample.len() {
+            run = if i > 0 && sample[i] == sample[i - 1] { run + 1 } else { 1 };
+            if run > best {
+                best = run;
+                skip = sample[i];
+            }
+        }
+    }
+    let chunks = balanced(g.offsets, n, parts_for(t));
+    std.tasks.for_n_unordered(chunks.len(), t, { c =>
+        for v in chunks[c].lo..chunks[c].hi {
+            if parent[v].load(.Relaxed) == skip {
+                continue;
+            }
+            for i in (g.offsets[v] + rounds)..std.num.max(g.offsets[v + 1], g.offsets[v] + rounds) {
+                link(parent, v.to_u32(), g.targets[i]);
+            }
+        }
+    });
+    flatten(parent, n, t);
+    let size = Vec.filled<u32>(n, 0);
+    let count: u64 = 0;
+    let largest: u32 = 0;
+    for v in 0..n {
+        let p = parent[v].load(.Relaxed).to_u64();
+        labels.push(p);
+        if p == v {
+            count += 1;
+        }
+        size[p] += 1;
+        largest = std.num.max(largest, size[p]);
+    }
+    bloodgraph.algos.Components { labels: labels, count: count, largest: largest.to_u64() }
+}
+
+// ---- k-core ----
+// One thread: Batagelj-Zaversnik bucket peeling. More: peel level by level,
+// each worker chasing the vertices its own removals push down to level k.
+pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound } {
+    let t = clamp_threads(threads);
+    let n = g.n;
+    let maxd: u64 = 0;
+    if t == 1 {
+        for v in 0..n {
+            maxd = std.num.max(maxd, g.offsets[v + 1] - g.offsets[v]);
+        }
+    }
+    // with degrees this small there are few levels, and rescanning per level is
+    // cheaper than keeping buckets
+    if g.directed || t == 1 && maxd > 16 {
+        return kcore_seq(g);
+    }
+    let deg = Vec.zeroed_atomic_u32(n);
+    let lows = std.tasks.for_n_bounded(t, t, { w =>
+        let lo = std.u32.MAX;
+        for v in (n * w / t)..(n * (w + 1) / t) {
+            let d = (g.offsets[v + 1] - g.offsets[v]).to_u32();
+            deg[v].store(d, .Relaxed);
+            lo = std.num.min(lo, d);
+        }
+        lo
+    });
+    let next = std.u32.MAX;
+    for x in lows.view_of() {
+        next = std.num.min(next, x);
+    }
+    let block = n / t + 1;
+    // vertices above every level so far; the first round means 0..n
+    let alive = Vec.new<u32>();
+    let first = true;
+    let na = n;
+    while na > 0 {
+        let all = first;
+        // the smallest remaining degree; higher than every level before it
+        let level = next;
+        let p = std.num.clamp(na / 4096, 1, t);
+        // Every vertex at the level is found before any degree changes. From then
+        // on, the one worker that takes a degree from level + 1 to level owns that
+        // vertex, so each is peeled exactly once without marking it.
+        let found = std.tasks.for_n_bounded(p, p, { w =>
+            let hit = Vec.new<u32>();
+            for i in (na * w / p)..(na * (w + 1) / p) {
+                let v = if all { i.to_u32() } else { alive[i] };
+                if deg[v.to_u64()].load(.Relaxed) == level {
+                    hit.push(v);
+                }
+            }
+            hit
+        });
+        let ends = Vec.with_capacity<u64>(p);
+        let nf: u64 = 0;
+        for part in found.view_of() {
+            nf += part.len();
+            ends.push(nf);
+        }
+        // small steps when few vertices start long cascades
+        let step = std.num.clamp(nf / (p * 8), 1, 256);
+        let cursor = std.sync.Atomic.new(0u64);
+        std.tasks.for_n_unordered(p, p, { _w =>
+            let stack = Vec.new<u32>();
+            let at: u64 = 0;
+            while true {
+                let lo = cursor.fetch_add(step, .Relaxed);
+                if lo >= nf {
+                    break;
+                }
+                for i in lo..std.num.min(lo + step, nf) {
+                    while ends[at] <= i {
+                        at += 1;
+                    }
+                    stack.push(found[at][i + found[at].len() - ends[at]]);
+                    while stack.len() > 0 {
+                        let v = stack[stack.len() - 1].to_u64();
+                        stack.truncate(stack.len() - 1);
+                        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                            let u = x.to_u64();
+                            if deg[u].load(.Relaxed) > level {
+                                let old = deg[u].fetch_sub(1, .Relaxed);
+                                if old <= level {
+                                    // raced below the level: undo
+                                    deg[u].fetch_add(1, .Relaxed);
+                                } else if old == level + 1 {
+                                    stack.push(x);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let kept = std.tasks.for_n_bounded(p, p, { w =>
+            let keep = Vec.new<u32>();
+            let lo = std.u32.MAX;
+            for i in (na * w / p)..(na * (w + 1) / p) {
+                let v = if all { i.to_u32() } else { alive[i] };
+                let d = deg[v.to_u64()].load(.Relaxed);
+                if d > level {
+                    keep.push(v);
+                    lo = std.num.min(lo, d);
+                }
+            }
+            (keep, lo)
+        });
+        alive.clear();
+        next = std.u32.MAX;
+        for part in kept.view_of() {
+            next = std.num.min(next, part.1);
+            for x in part.0.view_of() {
+                alive.push(x);
+            }
+        }
+        na = alive.len();
+        first = false;
+    }
+    let core = Vec.filled<u64>(n, 0);
+    std.tasks.par_for_chunks_mut(mut core, block, { c, mut part =>
+        for i in 0..part.len() {
+            part[i] = deg[c * block + i].load(.Relaxed).to_u64();
+        }
+    });
+    core
+}
+
+fn kcore_seq(g: view bloodgraph.graph.Graph) -> Vec<u64> {
+    let n = g.n;
+    let maxd: u32 = 0;
+    let core = Vec.with_capacity<u32>(n);
+    for v in 0..n {
+        let d = (g.offsets[v + 1] - g.offsets[v]).to_u32();
+        maxd = std.num.max(maxd, d);
+        core.push(d);
+    }
+    // bin[d]: first position of degree-d vertices in `vert`
+    let bin = Vec.filled<u32>(maxd.to_u64() + 2, 0);
+    for d in core.view_of() {
+        bin[d.to_u64() + 1] += 1;
+    }
+    for d in 0..(maxd.to_u64() + 1) {
+        bin[d + 1] += bin[d];
+    }
+    let pos = Vec.filled<u32>(n, 0);
+    let vert = Vec.filled<u32>(n, 0);
+    let fill = bin.clone();
+    for v in 0..n {
+        let d = core[v].to_u64();
+        pos[v] = fill[d];
+        vert[fill[d].to_u64()] = v.to_u32();
+        fill[d] += 1;
+    }
+    for i in 0..n {
+        let v = vert[i].to_u64();
+        let cv = core[v];
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            let u = x.to_u64();
+            let du = core[u];
+            if du > cv {
+                let pu = pos[u];
+                // positions up to i are settled
+                let pw = std.num.max(bin[du.to_u64()], i.to_u32() + 1);
+                let w = vert[pw.to_u64()];
+                if x != w {
+                    pos[u] = pw;
+                    vert[pu.to_u64()] = w;
+                    pos[w.to_u64()] = pu;
+                    vert[pw.to_u64()] = x;
+                }
+                bin[du.to_u64()] = pw + 1;
+                core[u] = du - 1;
+            }
+        }
+    }
+    let out = Vec.with_capacity<u64>(n);
+    for c in core.view_of() {
+        out.push(c.to_u64());
+    }
+    out
+}

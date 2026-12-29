@@ -44,7 +44,7 @@ These are run automatically by `bench/crosscheck.py` and
 | diameter / radius / center / periphery | exact sets | Karate |
 | wiener-index | exact (1351) | Karate |
 | triad census | exact, all 16 types | random digraph |
-| Louvain communities | identical partition | Karate |
+| Louvain communities | modularity 0.4198 (heuristic; labels may differ) | Karate |
 | greedy modularity (CNM) | identical sets, same Q | Karate |
 | density, assortativity, reciprocity | ~1e-12 | 2k-node BA |
 | SBM block recovery | exact vs planted | SBM |

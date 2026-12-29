@@ -21,6 +21,7 @@ struct Opts {
     side: u64,
     seed: u64,
     threads: u64,
+    profile: bool,
     algorithm: str,
     model: str,
     compare_with: str,
@@ -51,6 +52,7 @@ fn default_opts() -> Opts {
         side: 0,
         seed: 0,
         threads: 1,
+        profile: false,
         algorithm: "",
         model: "",
         compare_with: "",
@@ -139,7 +141,7 @@ structure:
   bridges <g.bgraph>                      bridge edges
 
 communities:
-  communities <g.bgraph> [--algorithm label-prop|louvain|greedy] [--membership]
+  communities <g.bgraph> [--algorithm louvain|label-prop|greedy] [--membership]
   conductance <g.bgraph>                  per-community conductance (Louvain)
   coverage <g.bgraph>                     fraction of arcs within communities
   modularity-score <g.bgraph> [--per-community]   Louvain modularity Q
@@ -163,7 +165,7 @@ transform / generate / run:
   plan <g.bgraph> --algorithm A           resource estimate
 
 common flags: --format table|csv|tsv|json|jsonl  --top N  --directed  --seed N
-               --threads K  --weights  --membership  --exact  -o <path>
+               --threads K  --profile  --weights  --membership  --exact  -o <path>
 ";
 
 // ---------- CLI parsing ----------
@@ -232,10 +234,11 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--size" {
             opts.vertices = parse_num(next_val(args, i)?)?;
             i += 1;
+        } else if a == "--profile" {
+            opts.profile = true;
         } else if a == "--quiet" || a == "--verbose" || a == "--progress" ||
-                  a == "--exact" || a == "--approximate" || a == "--deterministic" ||
-                  a == "--profile" {
-            // accepted; single-threaded engine in this release
+                  a == "--exact" || a == "--approximate" || a == "--deterministic" {
+            // accepted for compatibility; no effect
         } else if a == "--format" || a == "-f" {
             opts.fmt = bloodgraph.out.parse_format(next_val(args, i)?)?;
             i += 1;
@@ -327,13 +330,44 @@ fn load_graph(path: str) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { 
     bloodgraph.graph.load(path)?
 }
 
+// --profile: report how long one phase took, on stderr.
+fn lap(p: Parsed, phase: str, t0: u64) needs { std.sys.Stdio } {
+    if p.opts.profile {
+        let us = (std.perf.now_ns() - t0) / 1000;
+        std.sys.Stdio.eprintln("profile ${phase}_us=${us}");
+    }
+}
+
 fn show_f(x: f64) -> str {
     "$x"
 }
 
-// top-k indices by f64 score, descending; O(n*k) selection (k is small).
+// Beyond this many rows, sorting beats repeated selection scans.
+const SELECT_MAX: u64 = 32;
+
+// Vertex ids ordered by descending key, ties by ascending id.
+fn ranked(move keys: Vec<(u64, u64)>, k: u64) -> Vec<u64> {
+    keys.sort();
+    let order = Vec.with_capacity<u64>(std.num.min(k, keys.len()));
+    for e in keys.view_of()[0..std.num.min(k, keys.len())] {
+        order.push(e.1);
+    }
+    order
+}
+
+// top-k indices by f64 score, descending.
 fn top_f64(vals: Vec<f64>, k: u64) -> Vec<u64> fails { std.NotFound } {
     let n = vals.len();
+    if k > SELECT_MAX {
+        let keys = Vec.with_capacity<(u64, u64)>(n);
+        for v in 0..n {
+            // map to a u64 whose ascending order is descending score
+            let b = (vals[v] + 0.0).to_bits();
+            let sign: u64 = 0x8000_0000_0000_0000;
+            keys.push((if b >= sign { b } else { sign - 1 - b }, v));
+        }
+        return ranked(keys, k);
+    }
     let order = Vec.with_capacity<u64>(k);
     if k == 0 || n == 0 {
         return order;
@@ -366,6 +400,13 @@ fn top_f64(vals: Vec<f64>, k: u64) -> Vec<u64> fails { std.NotFound } {
 // top-k indices by u64 value, descending.
 fn top_u64(vals: Vec<u64>, k: u64) -> Vec<u64> fails { std.NotFound } {
     let n = vals.len();
+    if k > SELECT_MAX {
+        let keys = Vec.with_capacity<(u64, u64)>(n);
+        for v in 0..n {
+            keys.push((std.u64.MAX - vals[v], v));
+        }
+        return ranked(keys, k);
+    }
     let order = Vec.with_capacity<u64>(k);
     if k == 0 || n == 0 {
         return order;
@@ -424,7 +465,7 @@ fn metric_cols() -> Vec<str> {
 
 // ---------- commands ----------
 
-fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
+fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
     if p.input == "" || p.opts.out == "" {
         fail CliErr.BadUsage;
     }
@@ -476,7 +517,7 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock 
         if weighted {
             bloodgraph.import.from_edge_list_weighted_file(p.input, p.opts.directed)?
         } else {
-            let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed)?;
+            let dense = bloodgraph.import.from_edge_list_file_dense(p.input, p.opts.directed, p.opts.threads)?;
             let g = match dense {
                 .Some(x) => x,
                 .None => bloodgraph.import.from_edge_list_file(p.input, p.opts.directed)?,
@@ -692,7 +733,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         rows.push(r);
         r = Vec.new<str>();
         r.push("execution");
-        r.push("single-threaded default; --threads N for parallel pagerank/triangles");
+        r.push("1 thread by default; --threads N for import, pagerank, components, kcore, triangles, clustering, betweenness, closeness, harmonic, communities");
         rows.push(r);
         r = Vec.new<str>();
         r.push("inputs");
@@ -733,7 +774,9 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         std.sys.Stdio.eprintln("converted: n=${g.n} m=${g.m} -> ${p.opts.out}");
         return 0;
     }
+    let t0 = std.perf.now_ns();
     let g = load_graph(p.input)?;
+    lap(p, "load", t0);
     return dispatch(p, g)?;
 }
 
@@ -753,14 +796,14 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         }
         return cmd_degree(p, g)?;
     }
+    let t0 = std.perf.now_ns();
     if p.cmd == "pagerank" {
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.pagerank_weighted(g, 0.85, 1.0e-8, 100)?
-        } else if p.opts.threads > 1 {
-            bloodgraph.algos.pagerank_par(g, 0.85, 1.0e-8, 100)?
         } else {
-            bloodgraph.algos.pagerank(g, 0.85, 1.0e-8, 100)?
+            bloodgraph.kernels.pagerank(g, 0.85, 1.0e-8, 100, p.opts.threads)?
         };
+        lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "pagerank")?;
     }
     if p.cmd == "eigenvector" {
@@ -768,22 +811,25 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "eigenvector")?;
     }
     if p.cmd == "closeness" {
-        let scores = bloodgraph.algos.closeness(g)?;
+        let scores = bloodgraph.kernels.closeness(g, false, p.opts.threads);
+        lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "closeness")?;
     }
     if p.cmd == "betweenness" {
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.betweenness_weighted_approx(g, p.opts.samples)?
         } else if p.opts.model == "exact" {
-            bloodgraph.algos.betweenness_approx(g, g.n)?
+            bloodgraph.kernels.betweenness(g, g.n, p.opts.threads)
         } else {
-            bloodgraph.algos.betweenness_approx(g, p.opts.samples)?
+            bloodgraph.kernels.betweenness(g, p.opts.samples, p.opts.threads)
         };
+        lap(p, "compute", t0);
         let name = if p.opts.model == "weighted" { "weighted_betweenness" } else { "betweenness" };
         return cmd_scored(p, g, scores, name)?;
     }
     if p.cmd == "kcore" {
-        let core = bloodgraph.algos.kcore(g)?;
+        let core = bloodgraph.kernels.kcore(g, p.opts.threads)?;
+        lap(p, "compute", t0);
         let cols = Vec.new<str>();
         cols.push("vertex");
         cols.push("core");
@@ -837,8 +883,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.harmonic_weighted(g)?
         } else {
-            bloodgraph.algos.harmonic(g)?
+            bloodgraph.kernels.closeness(g, true, p.opts.threads)
         };
+        lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "harmonic")?;
     }
     if p.cmd == "eccentricity" {
@@ -1133,7 +1180,8 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "components" {
-        let c = bloodgraph.algos.components(g)?;
+        let c = bloodgraph.kernels.components(g, p.opts.threads);
+        lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("components");
         list.push("${c.count}");
@@ -1157,7 +1205,8 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
             return 0;
         }
-        let t = bloodgraph.algos.triangles_sorted(g)?;
+        let t = bloodgraph.kernels.triangles(g, p.opts.threads)?;
+        lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("triangles");
         list.push("$t");
@@ -1173,7 +1222,8 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             let scores = bloodgraph.algos.clustering_local(g)?;
             return cmd_scored(p, g, scores, "clustering")?;
         }
-        let c = bloodgraph.algos.clustering_global(g)?;
+        let c = bloodgraph.kernels.transitivity(g, p.opts.threads)?;
+        lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("clustering");
         list.push(show_f(c));
@@ -1295,7 +1345,8 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
 if p.cmd == "transitivity" {
-        let t = bloodgraph.algos.clustering_global(g)?;
+        let t = bloodgraph.kernels.transitivity(g, p.opts.threads)?;
+        lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("transitivity");
         list.push(show_f(t));
@@ -1805,13 +1856,16 @@ if p.cmd == "dyad-census" {
         return 0;
     }
     if p.cmd == "communities" {
-        let labels = if p.opts.algorithm == "louvain" {
-            bloodgraph.algos.louvain(g)?
+        let labels = if p.opts.algorithm == "" || p.opts.algorithm == "louvain" {
+            bloodgraph.kernels.louvain(g, p.opts.threads)?
         } else if p.opts.algorithm == "greedy" || p.opts.algorithm == "greedy-modularity" {
             bloodgraph.algos.greedy_modularity(g)?
+        } else if p.opts.algorithm == "label-prop" {
+            bloodgraph.kernels.label_prop(g, p.opts.threads)
         } else {
-            bloodgraph.algos.label_prop(g)?
+            fail CliErr.BadInput;
         };
+        lap(p, "compute", t0);
         if p.opts.membership {
             let cols = Vec.new<str>();
             cols.push("vertex");
@@ -1896,7 +1950,7 @@ if p.cmd == "dyad-census" {
 // single graph load. Default output is markdown on stdout; --html wraps the
 // same content in a self-contained page that embeds an inline network SVG
 // for graphs up to 2000 vertices.
-fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.import.ImportError, std.NotFound, std.Malformed, CliErr } {
+fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.import.ImportError, std.NotFound, std.Malformed, CliErr } {
     let t = std.time.Timer.start();
 
     // ---- degree summary (mirrors cmd_stats) ----

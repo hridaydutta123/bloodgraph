@@ -76,22 +76,22 @@ inner shell.
 $ bloodgraph communities net.bgraph --algorithm louvain
 community  size
 ---------  -----
-0          17975
-1          3
-2          6
-3          5
+0          12141
+1          1753
+2          11724
+3          8356
 ...
 
 $ bloodgraph modularity-score net.bgraph
 ```
 
 ```
-modularity_q     0.2105972921319811
-num_communities  16743
+modularity_q     0.29197078750847677
+num_communities  22
 ```
 
-A random-ish BA graph has weak community structure: one giant community
-plus thousands of small ones, and a low Q. Compare that with the SBM
+A random-ish BA graph has weak community structure: a couple of
+dozen loose groups and a low Q. Compare that with the SBM
 graph in [Generating networks](../userguide/generate.md), where the
 planted blocks are recovered cleanly.
 

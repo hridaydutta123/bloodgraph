@@ -1,3 +1,30 @@
+## 0.37.0 — 2026-12-29
+
+### Fixed
+- **Louvain never aggregated communities**, so partitions were poor on anything but
+  small graphs. It is now multi-level with refinement (Karate Q 0.361 -> 0.4198).
+- **`communities` without `--algorithm` ran label propagation**, although Louvain was
+  documented as the default. This also invalidated the published "Louvain" job
+  benchmark, which has been withdrawn.
+- Label propagation oscillated and left most vertices as singletons.
+- Tab-separated edge lists (SNAP) are accepted.
+- One stray huge vertex id no longer allocates a slot for every id below it.
+- `--profile` was ignored; it now reports load and compute time.
+
+### Performance
+- `--threads` now speeds up import, pagerank, components, kcore, triangles, clustering,
+  betweenness, closeness, harmonic and communities.
+- Importing com-LiveJournal: 12.1 s -> 2.6 s with 1 thread, 0.9 s with 8.
+- Sampled betweenness traverses 16 sources at once on low-diameter graphs, and PageRank
+  updates in place, starting in single precision.
+- Louvain visits vertices in random windows: LiveJournal 1.7 s with 8 threads, at the same
+  modularity as one thread.
+- Full exports and degree ranking are O(n log n) instead of O(n^2).
+
+### Benchmarks
+- `bench/scale_bench.py`: up to 117M edges against igraph, NetworKit, graph-tool,
+  rustworkx, NetworkX and cuGraph. Results in `bench/SCALE_RESULTS.md`.
+
 ## 0.12.0 — 2026-12-27
 
 ### Commands
