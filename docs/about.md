@@ -1,6 +1,6 @@
 # About BloodGraph
 
-BloodGraph is a CLI-first network science engine: one static binary that
+BloodGraph is a CLI-first network science engine: one self-contained binary that
 ingests, analyzes, visualizes and exports graphs, with NetworkX-validated
 correctness and published benchmarks.
 

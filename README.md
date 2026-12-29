@@ -11,7 +11,7 @@ zero dependencies.
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
 [![Tests](https://img.shields.io/badge/unit%20tests-87%2F87-brightgreen)](#correctness--validation)
-[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20single%20binary-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
 
@@ -23,7 +23,7 @@ zero dependencies.
 
 NetworkX needs a Python process, a 170 MB heap, and a second of startup to
 page-rank a graph you already have on disk. **BloodGraph does it in
-milliseconds** — the whole engine is one static binary that streams your
+milliseconds** — the whole engine is one self-contained binary that streams your
 edges, computes in CSR layout, and writes machine-readable output any
 script can consume.
 
@@ -84,8 +84,9 @@ sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bloodgraph
 sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bgraph
 ```
 
-That's it — statically linked, no interpreter, no shared libraries, no
-virtual environment. CI builds and smoke-tests the binary on every commit.
+That's it — one self-contained binary: no interpreter, no packages, no
+virtual environment. (The release binary links glibc; anywhere that's a
+problem, build from source above.) CI builds and smoke-tests the binary on every commit.
 
 ## What's inside
 

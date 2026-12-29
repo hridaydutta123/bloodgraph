@@ -1,7 +1,8 @@
 # Getting started
 
-BloodGraph is a single static Linux binary. No interpreter, no runtime, no
-dependencies — download it and go.
+BloodGraph is a single self-contained Linux binary (x86-64, needs only
+glibc). No interpreter, no runtime, no packages — download it and go,
+or build from source if you're elsewhere.
 
 ## Install
 

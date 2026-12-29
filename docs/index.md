@@ -6,7 +6,7 @@ hide:
 
 # BloodGraph
 
-**Network science from the terminal.** One static binary, zero dependencies —
+**Network science from the terminal.** One self-contained binary, zero dependencies —
 ingest, analyze, visualize and export graphs of up to millions of vertices,
 entirely from the command line.
 
