@@ -1,4 +1,4 @@
-/* BloodGraph brand + landing hero on top of Material */
+/* BloodGraph brand tokens on top of Material */
 :root {
   --md-primary-fg-color: #b3202e;
   --md-primary-fg-color--dark: #8e1723;
@@ -10,135 +10,13 @@
   --md-accent-fg-color: #e05a64;
 }
 
-/* ---------- landing hero ---------- */
-.hero {
-  margin: -0.6rem -0.6rem 1.2rem;
-  padding: 3.2rem 1.6rem 2.8rem;
-  text-align: center;
-  background:
-    radial-gradient(ellipse 90% 130% at 50% -20%, rgba(255,255,255,0.14), transparent 60%),
-    linear-gradient(160deg, #d64550 0%, #b3202e 45%, #7f1018 100%);
-  border-radius: 0 0 14px 14px;
-  color: #fff;
-}
-
-[data-md-color-scheme="slate"] .hero {
-  background:
-    radial-gradient(ellipse 90% 130% at 50% -20%, rgba(255,255,255,0.10), transparent 60%),
-    linear-gradient(160deg, #a02530 0%, #8e1723 45%, #56090f 100%);
-}
-
-.hero .hero-title {
-  font-size: clamp(2.6rem, 7vw, 4.2rem);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  margin: 0;
-  color: #fff;
-}
-
-.hero .hero-sub {
-  font-size: clamp(1.05rem, 2.6vw, 1.3rem);
-  font-weight: 300;
-  max-width: 44rem;
-  margin: 0.9rem auto 1.8rem;
-  color: rgba(255,255,255,0.92);
-}
-
-.hero .hero-sub strong { color: #fff; font-weight: 600; }
-
-.hero-buttons { display: flex; flex-wrap: wrap; gap: 0.7rem; justify-content: center; }
-
-.hero-buttons .md-button {
-  font-size: 0.95rem;
-  padding: 0.55rem 1.4rem;
-  border-radius: 8px;
-}
-
-.hero-buttons .md-button--primary {
-  background: #fff;
-  color: #b3202e !important;
-  border-color: #fff;
-  font-weight: 600;
-}
-.hero-buttons .md-button--primary:hover { background: #ffe9eb; }
-
-.hero-buttons .md-button:not(.md-button--primary) {
-  color: #fff !important;
-  border-color: rgba(255,255,255,0.55);
-  background: rgba(255,255,255,0.08);
-}
-.hero-buttons .md-button:not(.md-button--primary):hover {
-  background: rgba(255,255,255,0.18);
-  border-color: #fff;
-}
-
-/* fake terminal in the hero */
-.hero-term {
-  max-width: 36rem;
-  margin: 2.2rem auto 0;
-  background: #1b0a0c;
-  border: 1px solid rgba(255,255,255,0.15);
-  border-radius: 10px;
-  text-align: left;
-  box-shadow: 0 12px 34px rgba(0,0,0,0.35);
-  overflow: hidden;
-}
-.hero-term .bar {
-  display: flex;
-  gap: 6px;
-  padding: 8px 12px;
-  background: rgba(255,255,255,0.06);
-}
-.hero-term .bar span {
-  width: 10px; height: 10px; border-radius: 50%;
-  background: rgba(255,255,255,0.25);
-}
-.hero-term .bar span:nth-child(1) { background: #ff5f57; }
-.hero-term .bar span:nth-child(2) { background: #febc2e; }
-.hero-term .bar span:nth-child(3) { background: #28c840; }
-.hero-term pre {
-  margin: 0;
-  padding: 0.9rem 1.1rem 1.1rem;
-  color: #f3d9db;
-  font-size: 0.82rem;
-  line-height: 1.65;
-  overflow-x: auto;
-}
-.hero-term pre .cmd { color: #fff; font-weight: 600; }
-.hero-term pre .out { color: #8fae8f; }
-.hero-term pre .num { color: #e8b06b; }
-
-/* stats strip */
-.stats {
+/* centered button row on the landing page */
+.md-typeset .hero-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.6rem;
+  gap: 0.7rem;
   justify-content: center;
-  margin: 0 0 1.6rem;
-}
-.stat {
-  flex: 1 1 130px;
-  max-width: 180px;
-  padding: 0.8rem 0.6rem;
-  text-align: center;
-  border: 1px solid var(--md-default-fg-color--lightest);
-  border-radius: 10px;
-  background: var(--md-default-bg-color);
-}
-.stat .n {
-  display: block;
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: var(--md-primary-fg-color);
-}
-[data-md-color-scheme="slate"] .stat .n { color: #e05a64; }
-.stat .l {
-  display: block;
-  font-size: 0.72rem;
-  color: var(--md-default-fg-color--light);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  margin-top: 0.15rem;
+  margin: 1.6rem 0 2rem;
 }
 
 /* command tables: keep monospace column readable */
