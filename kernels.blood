@@ -1238,10 +1238,18 @@ pub fn components(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.al
 // each worker chasing the vertices its own removals push down to level k.
 pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound } {
     let t = clamp_threads(threads);
-    if t == 1 || g.directed {
+    let n = g.n;
+    let maxd: u64 = 0;
+    if t == 1 {
+        for v in 0..n {
+            maxd = std.num.max(maxd, g.offsets[v + 1] - g.offsets[v]);
+        }
+    }
+    // with degrees this small there are few levels, and rescanning per level is
+    // cheaper than keeping buckets
+    if g.directed || t == 1 && maxd > 16 {
         return kcore_seq(g);
     }
-    let n = g.n;
     let deg = Vec.zeroed_atomic_u32(n);
     let lows = std.tasks.for_n_bounded(t, t, { w =>
         let lo = std.u32.MAX;
