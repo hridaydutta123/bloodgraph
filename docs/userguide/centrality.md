@@ -1,3 +1,7 @@
+---
+description: "Find out who matters in a network, and by which definition."
+---
+
 # Centrality
 
 *Who matters in this network?* BloodGraph ships the full standard menu,

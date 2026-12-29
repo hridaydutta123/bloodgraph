@@ -1,3 +1,7 @@
+---
+description: "How weights change what every metric means."
+---
+
 # Tutorial: weighted networks
 
 Weights change what every metric *means*. This tutorial uses a weighted

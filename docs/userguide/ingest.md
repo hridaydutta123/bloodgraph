@@ -1,3 +1,7 @@
+---
+description: "Bring edge lists, GraphML, Pajek, DOT and JSON into a compact binary store."
+---
+
 # Ingesting graphs
 
 BloodGraph's native store is the `.bgraph` binary format (CSR adjacency +

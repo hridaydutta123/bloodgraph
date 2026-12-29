@@ -1,3 +1,7 @@
+---
+description: "Reproduce the NetworkX comparison yourself, command by command."
+---
+
 # Tutorial: parity with NetworkX
 
 BloodGraph's implementations are validated **against NetworkX

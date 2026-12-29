@@ -1,3 +1,7 @@
+---
+description: "Community detection and partition quality."
+---
+
 # Communities
 
 ## `communities`

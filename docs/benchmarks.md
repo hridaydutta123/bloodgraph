@@ -1,3 +1,9 @@
+---
+description: "Six algorithms on graphs of up to 117M edges, against six other engines on CPU and GPU."
+hide:
+  - navigation
+---
+
 # Benchmarks
 
 All numbers are measured, recorded, and reproducible. The harnesses live
@@ -22,7 +28,10 @@ Across five graphs of 2M to 117M edges and six algorithms:
 
 ### com-LiveJournal: 4M vertices, 35M edges, best thread count
 
-Compute time with the graph in memory. igraph is single-threaded.
+Compute time with the graph in memory; shorter is better. igraph is single-threaded.
+Each panel has its own scale.
+
+<!-- bench-chart -->
 
 | Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
 |---|---:|---:|---:|---:|---:|

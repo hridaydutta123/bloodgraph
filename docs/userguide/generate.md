@@ -1,3 +1,7 @@
+---
+description: "Synthetic networks from every classic model, reproducible from a seed."
+---
+
 # Generating networks
 
 `generate` builds synthetic graphs for benchmarks, for testing analysis

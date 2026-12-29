@@ -1,3 +1,7 @@
+---
+description: "Per-vertex and per-edge importance scores."
+---
+
 # Centrality
 
 All per-vertex commands sort descending; `--top N` truncates. Every

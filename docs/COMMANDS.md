@@ -1,3 +1,7 @@
+---
+description: "The whole command surface on a single page."
+---
+
 # Command reference
 
 Every command reads a `.bgraph` graph (or ingests text on the fly) and writes

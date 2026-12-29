@@ -1,0 +1,31 @@
+{% extends "main.html" %}
+
+{% block hero %}
+  <section class="hero">
+    <div class="md-grid">
+      <h1 class="hero-title">BloodGraph</h1>
+      <p class="hero-sub">
+        <strong>Network science from the terminal.</strong> One self-contained binary, zero
+        dependencies. Ingest, analyze, visualize and export graphs of millions of
+        vertices, entirely from the command line.
+      </p>
+      <div class="hero-buttons">
+        <a class="hero-btn hero-btn--primary" href="{{ 'getting-started/' | url }}">Get started</a>
+        <a class="hero-btn" href="{{ 'reference/' | url }}">Command reference</a>
+        <a class="hero-btn" href="{{ 'benchmarks/' | url }}">Benchmarks</a>
+        <a class="hero-btn" href="{{ config.repo_url }}">GitHub</a>
+      </div>
+      <div class="hero-term" role="img" aria-label="Terminal session: importing the Karate Club graph, ranking its vertices with PageRank and rendering it">
+        <div class="bar"><span></span><span></span><span></span></div>
+        <pre><span class="cmd">$ bloodgraph import</span> karate.csv -o k.bgraph
+<span class="out">imported: n=34 m=156 in 0 ms -> k.bgraph</span>
+<span class="cmd">$ bloodgraph pagerank</span> k.bgraph --top 2
+<span class="out">vertex  pagerank
+------  -------------------
+33      </span><span class="num">0.10091918311328363</span>
+<span class="out">0       </span><span class="num">0.09699728407270042</span>
+<span class="cmd">$ bloodgraph visualize</span> k.bgraph -o karate.html</pre>
+      </div>
+    </div>
+  </section>
+{% endblock %}

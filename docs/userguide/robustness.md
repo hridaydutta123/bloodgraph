@@ -1,3 +1,7 @@
+---
+description: "What breaks under attack, and which links are likely to appear next."
+---
+
 # Robustness & link prediction
 
 *What happens under attack, and what is likely to appear next?*

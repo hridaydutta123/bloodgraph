@@ -1,3 +1,7 @@
+---
+description: "Import, convert, export and inspect graphs."
+---
+
 # Ingest & store
 
 All examples use the Karate Club fixture (`bench/fixtures/karate.csv`,

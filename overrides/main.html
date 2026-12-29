@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block hero %}
+  {% if page and not (page.meta and page.meta.template) %}
+    <section class="bg-band">
+      <div class="md-grid bg-band__inner">
+        {% if page.parent %}
+          <p class="bg-band__eyebrow">{{ page.parent.title }}</p>
+        {% endif %}
+        <h1{% if page.toc | first is defined %} id="{{ (page.toc | first).id }}"{% endif %}>{{ page.title }}</h1>
+        {% if page.meta and page.meta.description %}
+          <p class="bg-band__lede">{{ page.meta.description }}</p>
+        {% endif %}
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}
+
+{# The band carries the h1, so print the content without Material's fallback. #}
+{% block content %}
+  {{ page.content }}
+{% endblock %}

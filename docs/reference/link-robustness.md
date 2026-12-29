@@ -1,3 +1,7 @@
+---
+description: "Link prediction, attack tolerance, bridges and articulation points."
+---
+
 # Link prediction & robustness
 
 ## `link-score`

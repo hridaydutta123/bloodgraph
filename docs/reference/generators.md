@@ -1,3 +1,7 @@
+---
+description: "Every random graph model and its parameters."
+---
+
 # Generators
 
 ## `generate`

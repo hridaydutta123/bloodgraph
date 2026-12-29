@@ -1,3 +1,7 @@
+---
+description: "Cohesion, substructure, distances and distributions."
+---
+
 # Structure
 
 Cohesion, substructure, distances, distributions. Single-value commands

@@ -1,3 +1,9 @@
+---
+description: "Three independent layers of checks, run on every push."
+hide:
+  - navigation
+---
+
 # Correctness
 
 We treat correctness as a release gate, not a hope. Three independent
@@ -5,12 +11,12 @@ layers, all run on every push in CI.
 
 ## 1. Unit tests: hand-verified answers
 
-**86 unit tests** where each expected value was computed by hand or from
+**100 unit tests** where each expected value was computed by hand or from
 first principles, not from the implementation being tested:
 
 ```console
 $ blood test
-ok listed=0 picked=86 executed=9 passed=86 failed=0
+ok listed=0 picked=100 executed=100 passed=100 failed=0
 ```
 
 ## 2. NetworkX crosscheck: independent implementation

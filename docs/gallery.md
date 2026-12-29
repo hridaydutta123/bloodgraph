@@ -1,18 +1,24 @@
+---
+description: "Pictures first: figures made by the commands shown."
+hide:
+  - navigation
+---
+
 # Examples gallery
 
-Pictures first. Every figure here is produced by the commands shown,
+Every figure here is produced by the commands shown,
 from the repo fixtures.
 
-## Karate Club figures
+## Karate Club
 
 The 34-vertex Zachary Karate Club graph, rendered with the built-in SVG
-renderer:
+renderer. Colors are the four Louvain communities, in the Okabe–Ito palette:
 
-![Karate Club render](img/karate.svg)
+![Karate Club, colored by Louvain community](img/karate.svg)
 
-Community coloring (Okabe–Ito palette, Louvain partition):
-
-![Karate Club communities](img/karate_render.png)
+```console
+$ bloodgraph visualize karate.bgraph --svg -o karate.svg
+```
 
 ## The full Cytoscape pipeline
 
@@ -34,12 +40,6 @@ Barabási–Albert (n=200, m=2), the two-panel P(k) + log-log CCDF figure:
 $ bloodgraph degree-distribution ba.bgraph --svg -o dist.svg
 $ bloodgraph powerlaw-fit ba.bgraph
 ```
-
-## Benchmark summary
-
-See [Benchmarks](benchmarks.md) for current measurements.
-
-Full tables and methodology: [Benchmarks](benchmarks.md).
 
 ## Runnable scripts
 

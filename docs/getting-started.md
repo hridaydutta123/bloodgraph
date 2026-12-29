@@ -1,3 +1,9 @@
+---
+description: "Install one binary and analyze your first network in 60 seconds."
+hide:
+  - navigation
+---
+
 # Getting started
 
 BloodGraph is a single self-contained Linux binary (x86-64, needs only

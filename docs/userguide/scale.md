@@ -1,3 +1,7 @@
+---
+description: "Millions of vertices on one machine, within a memory budget."
+---
+
 # Working at scale
 
 BloodGraph is built for million-vertex graphs from a 100 MiB budget. This

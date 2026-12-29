@@ -1,3 +1,7 @@
+---
+description: "Cohesion, distances and distributions: the shape of a network."
+---
+
 # Structure & distances
 
 *What shape is this network?* Cohesion, substructure, and the distance

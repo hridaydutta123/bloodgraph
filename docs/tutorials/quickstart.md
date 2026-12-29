@@ -1,3 +1,7 @@
+---
+description: "A guided tour of a 100,000-node scale-free network, end to end."
+---
+
 # Tutorial: a guided tour of a 100k-node network
 
 This tutorial walks a realistic scale-free network end to end, the same

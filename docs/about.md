@@ -1,3 +1,9 @@
+---
+description: "License, citation and acknowledgments."
+hide:
+  - navigation
+---
+
 # About BloodGraph
 
 BloodGraph is a CLI-first network science engine: one self-contained binary that

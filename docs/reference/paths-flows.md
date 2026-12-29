@@ -1,3 +1,7 @@
+---
+description: "Paths, trees, flows and reachability."
+---
+
 # Paths & flows
 
 ## `shortest-path`

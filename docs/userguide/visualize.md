@@ -1,3 +1,7 @@
+---
+description: "Interactive HTML and publication-ready SVG, with no dependencies."
+---
+
 # Visualizing
 
 Two renderers, zero dependencies: an interactive HTML viewer and a

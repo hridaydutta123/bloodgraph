@@ -1,3 +1,7 @@
+---
+description: "Render any graph to HTML or SVG."
+---
+
 # Visualization
 
 ## `visualize`

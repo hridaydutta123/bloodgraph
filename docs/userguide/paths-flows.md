@@ -1,3 +1,7 @@
+---
+description: "Shortest paths, spanning trees, maximum flow and cuts."
+---
+
 # Paths, flows & connectivity
 
 *Routing through the network*: shortest paths, spanning trees, flows,

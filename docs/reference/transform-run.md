@@ -1,3 +1,7 @@
+---
+description: "Filter, sample, plan and batch your analyses."
+---
+
 # Transform & run
 
 ## `filter`

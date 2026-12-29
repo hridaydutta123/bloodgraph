@@ -1,3 +1,7 @@
+---
+description: "82 commands in 10 families, with one consistent interface."
+---
+
 # Command reference
 
 82 commands across 10 families. Every command:

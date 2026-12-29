@@ -1,3 +1,7 @@
+---
+description: "Coloring, independent sets, matchings and covers."
+---
+
 # Structure search
 
 Combinatorial optimizers; all greedy/approximation with stated guarantees,
