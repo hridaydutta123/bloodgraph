@@ -139,7 +139,7 @@ structure:
   bridges <g.bgraph>                      bridge edges
 
 communities:
-  communities <g.bgraph> [--algorithm label-prop|louvain] [--membership]
+  communities <g.bgraph> [--algorithm label-prop|louvain|greedy] [--membership]
   conductance <g.bgraph>                  per-community conductance (Louvain)
   coverage <g.bgraph>                     fraction of arcs within communities
   modularity-score <g.bgraph> [--per-community]   Louvain modularity Q
@@ -1804,6 +1804,8 @@ if p.cmd == "dyad-census" {
     if p.cmd == "communities" {
         let labels = if p.opts.algorithm == "louvain" {
             bloodgraph.algos.louvain(g)?
+        } else if p.opts.algorithm == "greedy" || p.opts.algorithm == "greedy-modularity" {
+            bloodgraph.algos.greedy_modularity(g)?
         } else {
             bloodgraph.algos.label_prop(g)?
         };

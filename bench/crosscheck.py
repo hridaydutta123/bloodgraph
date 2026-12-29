@@ -331,6 +331,38 @@ def main():
             failures.append(f"bipartite projection {u}-{v}: {got} != {w}")
             break
 
+    # --- greedy modularity (CNM): partition valid + Q within tie noise of nx ---
+    gout = json.loads(run(["communities", two_bg, "--algorithm", "greedy",
+                           "--membership", "--format", "json"]))
+    gpart = {}
+    for r in gout:
+        gpart.setdefault(int(r["community"]), set()).add(int(r["vertex"]))
+    if sorted(len(s) for s in gpart.values()) != [3, 3]:
+        failures.append(f"greedy modularity two-cliques: {[len(s) for s in gpart.values()]} != [3, 3]")
+    G2 = nx.Graph(nx.read_edgelist(two, delimiter=",", nodetype=int))
+    gQ = nx.community.modularity(G2, [set(s) for s in gpart.values()])
+    gQ_nx = nx.community.modularity(G2, nx.community.greedy_modularity_communities(G2))
+    if abs(gQ - gQ_nx) > 1e-6:
+        failures.append(f"greedy modularity two-cliques Q {gQ} != nx {gQ_nx}")
+
+    # --- greedy modularity on Karate: Q must match nx exactly (partition
+    # sets equal; only listing order may differ from nx's tie-breaking) ---
+    kar = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures", "karate.csv")
+    kar_bg = os.path.join(tmp, "karate.bgraph")
+    subprocess.run([BG, "import", kar, "-o", kar_bg], capture_output=True, text=True, check=True)
+    kout = json.loads(run(["communities", kar_bg, "--algorithm", "greedy",
+                           "--membership", "--format", "json"]))
+    kpart = {}
+    for r in kout:
+        kpart.setdefault(int(r["community"]), set()).add(int(r["vertex"]))
+    GK = nx.Graph(nx.read_edgelist(kar, delimiter=",", nodetype=int))
+    kQ = nx.community.modularity(GK, [set(s) for s in kpart.values()])
+    kQ_nx = nx.community.modularity(GK, nx.community.greedy_modularity_communities(GK))
+    if abs(kQ - kQ_nx) > 1e-9:
+        failures.append(f"greedy modularity karate Q {kQ} != nx {kQ_nx}")
+    if sorted(len(s) for s in kpart.values()) != [8, 9, 17]:
+        failures.append(f"greedy modularity karate sizes: {[len(s) for s in kpart.values()]} != [8, 9, 17]")
+
     # --- transitivity alias ---
     bt = float(json.loads(run(["transitivity", bgraph, "--format", "json"]))[0]["value"])
     if abs(bt - nx.transitivity(G)) > 1e-12:

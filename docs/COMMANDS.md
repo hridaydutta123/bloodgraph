@@ -58,7 +58,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 
 | Command | Notes |
 |---|---|
-| `communities [--algorithm label-prop\|louvain] [--membership]` | Partition detection; `--membership` exports vertex→community. |
+| `communities [--algorithm label-prop\|louvain\|greedy] [--membership]` | Partition detection; `greedy` = Clauset–Newman–Moore greedy modularity. `--membership` exports vertex→community. |
 | `conductance`, `coverage`, `modularity-score [--per-community]` | Partition quality on the Louvain partition. |
 
 ## Link prediction / robustness

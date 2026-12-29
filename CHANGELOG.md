@@ -235,12 +235,25 @@
   (matches nx.wiener_index). Permanent acceptance coverage on the Karate
   fixture.
 
+## 0.34.0 — 2026-12-29
+
+### Commands
+- \`communities --algorithm greedy\` (alias \`greedy-modularity\`):
+  Clauset–Newman–Moore greedy modularity agglomeration — third attempt,
+  shipped only after it earned trust. Deterministic tie-breaking (equal
+  gains resolve to the smallest community-pair key; the first draft
+  omitted the tie rule and was caught by an independently written
+  reference implementation before release). Karate: identical community
+  sets and identical Q (0.380670611) to NetworkX; a 500-node BA graph
+  matches the reference CNM partition exactly. Permanent crosscheck
+  coverage on the two-cliques and Karate fixtures.
+
+### Tests
+- 86 unit tests; crosscheck now pins greedy modularity on Karate
+  (partition sizes [8, 9, 17], Q vs nx to 1e-9).
+
 ## Roadmap (deferred)
 
-- Greedy Newman modularity: implemented twice, pulled twice — the pinned
-  Blood 0.0.23 compiler's cross-loop Vec-read visibility makes merge
-  bookkeeping untrustworthy. Louvain (validated vs NetworkX) covers
-  community detection.
 - Parallel exact betweenness: prototype produced incorrect results under
   par_map/closure quirks — sequential `--exact` is the validated path.
 - Out-of-core (external-memory) execution and spectral methods.

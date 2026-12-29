@@ -10,7 +10,7 @@ zero dependencies.
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-85%2F85-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-86%2F86-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
@@ -100,7 +100,8 @@ weighted), k-core, assortativity, reciprocity, dyad census, **triad census**
 fit), efficiency, small-world σ, spectral radius, diameter, eccentricity,
 articulation points, bridges, MST, max-flow.
 
-**Communities** — Louvain + label propagation, per-community conductance,
+**Communities** — Louvain + label propagation + greedy modularity (CNM),
+per-community conductance,
 coverage, modularity (global and per-community), `--membership` partition
 export.
 
@@ -164,9 +165,10 @@ Reproduce everything: `python3 bench/compare_networkx.py` (head-to-head),
 
 We treat correctness as a release gate, not a hope:
 
-- **77 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
+- **86 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
 - **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
-  16 types), weighted betweenness (2.8e-14), SBM block recovery, and
+  16 types), weighted betweenness (2.8e-14), SBM block recovery, greedy
+  modularity (Karate Q exact to 1e-9), and
   property checks for coloring / independent set / matching / vertex cover
 - **Karate Club acceptance** — every command validated against NetworkX
   *and* igraph against literature values (triangles = 45, diameter = 5,

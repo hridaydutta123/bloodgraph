@@ -3804,3 +3804,120 @@ pub fn distance_summary(g: view bloodgraph.graph.Graph) -> DistanceSummary fails
         wiener: wiener,
     }
 }
+
+// ---- Greedy modularity communities (Clauset-Newman-Moore) ----
+// Repeatedly merge the community pair with the largest positive modularity
+// gain. Pair edge counts live in a Map keyed i*n+j (i<j); zero entries are
+// tombstones. Deterministic: ties break to the smallest key. O(merges * P)
+// where P is the current inter-community pair count.
+pub fn greedy_modularity(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
+    let n = g.n;
+    if n == 0 {
+        return Vec.filled<u64>(0, 0);
+    }
+    let m: f64 = (g.m / 2).to_f64();
+    let com = Vec.filled<u64>(n, 0);
+    let a = Vec.filled<f64>(n, 0.0);
+    for v in 0..n {
+        com.set(v, v)?;
+        a.set(v, bloodgraph.graph.degree(g, v).to_f64())?;
+    }
+    if m <= 0.0 {
+        // no edges: every vertex is its own community
+        return com;
+    }
+    let eij: std.Map<u64, f64> = std.Map.new<u64, f64>();
+    for u in 0..n {
+        let start = g.offsets.get(u)?;
+        let end = g.offsets.get(u + 1)?;
+        let i = start;
+        while i < end {
+            let v = g.targets.get(i)?.to_u64();
+            if v > u {
+                let key = u * n + v;
+                let cur = if eij.contains(key) { eij.get(key)? } else { 0.0 };
+                eij.insert(key, cur + 1.0);
+            }
+            i += 1;
+        }
+    }
+    // at most n-1 merges
+    let steps = Vec.filled<u64>(1, n);
+    let done = Vec.filled<bool>(1, false);
+    while !done.get(0)? && steps.get(0)? > 0 {
+        steps.set(0, steps.get(0)? - 1)?;
+        // best positive-gain pair (ties -> smallest key)
+        let bestk = Vec.filled<u64>(1, std.u64.MAX);
+        let bestg = Vec.filled<f64>(1, 0.0);
+        for k in eij.keys_view() {
+            let val = eij.get(k)?;
+            if val <= 0.0 {
+                continue;
+            }
+            let ci = k / n;
+            let cj = k % n;
+            let gain = val / m - a.get(ci)? * a.get(cj)? / (2.0 * m * m);
+            if gain > bestg.get(0)? || (gain == bestg.get(0)? && k < bestk.get(0)?) {
+                bestg.set(0, gain)?;
+                bestk.set(0, k)?;
+            }
+        }
+        let bk = bestk.get(0)?;
+        if bk == std.u64.MAX {
+            break;
+        }
+        let ci = bk / n;
+        let cj = bk % n;
+        // relabel community cj -> ci
+        for v in 0..n {
+            if com.get(v)? == cj {
+                com.set(v, ci)?;
+            }
+        }
+        // move cj's pair entries onto ci
+        let scratch = Vec.with_capacity<u64>(64);
+        for k in eij.keys_view() {
+            if eij.get(k)? <= 0.0 {
+                continue;
+            }
+            let ki = k / n;
+            let kj = k % n;
+            if ki == cj || kj == cj {
+                scratch.push(k);
+            }
+        }
+        for k in scratch.view_of() {
+            let val = eij.get(k)?;
+            let ki = k / n;
+            let kj = k % n;
+            let other = if ki == cj { kj } else { ki };
+            eij.insert(k, 0.0);
+            if other != ci {
+                let nk = if ci < other { ci * n + other } else { other * n + ci };
+                let cur = if eij.contains(nk) { eij.get(nk)? } else { 0.0 };
+                eij.insert(nk, cur + val);
+            }
+        }
+        a.set(ci, a.get(ci)? + a.get(cj)?)?;
+        a.set(cj, 0.0)?;
+    }
+    // compact labels
+    let relabel = Vec.filled<u64>(n, std.u64.MAX);
+    let nc = Vec.filled<u64>(1, 0);
+    for v in 0..n {
+        let c = com.get(v)?;
+        if relabel.get(c)? == std.u64.MAX {
+            let idx = nc.get(0)?;
+            relabel.set(c, idx)?;
+            nc.set(0, idx + 1)?;
+        }
+    }
+    let out = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        out.set(v, relabel.get(com.get(v)?)?)?;
+    }
+    out
+}
