@@ -34,7 +34,7 @@ sampled: n=12 m=20 -> ks.bgraph
 analyze <g.bgraph> --algorithms A1,A2,...
 ```
 
-Runs several algorithms over **one graph load** — the CLI form of `run`
+Runs several algorithms over **one graph load**, the CLI form of `run`
 for ad-hoc batches. Output is one summary line per algorithm plus the
 total time.
 
@@ -67,7 +67,7 @@ algorithms = ["pagerank", "kcore", "components"]
 ```
 
 Every entry of `algorithms` is dispatched exactly as if you had typed the
-command — same flags, same formats, same exit-code semantics. One failing
+command: same flags, same formats, same exit-code semantics. One failing
 algorithm fails the pipeline (exit 1) after reporting what succeeded.
 
 ## `benchmark`

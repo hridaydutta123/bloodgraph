@@ -37,5 +37,5 @@
 | `-o PATH` | output file |
 
 !!! tip "Printable cheat sheet"
-    [COMMANDS.md](../COMMANDS.md) is the original one-page reference — the
+    [COMMANDS.md](../COMMANDS.md) is the original one-page reference, the
     same content, minus the worked examples.

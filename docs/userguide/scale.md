@@ -35,7 +35,7 @@ TOTAL          3376                      keep under --memory-limit
 ## Batch analysis: `run`
 
 `run` loads the graph **once** and executes a list of algorithms from a
-small TOML file — the tool to use when you want five metrics and don't
+small TOML file, the tool to use when you want five metrics and don't
 want five loads:
 
 ```toml
@@ -54,7 +54,7 @@ $ bloodgraph run pipeline.toml
 
 `import` never holds the whole file: a ~1 MiB buffer streams edge lines
 into the store. Multi-GB edge lists import in constant memory. Integer-ID
-files (0..n-1, dense) take a fast path that skips the ID table entirely —
+files (0..n-1, dense) take a fast path that skips the ID table entirely;
 names cost a hash table.
 
 ## Threads
@@ -71,7 +71,7 @@ $ bloodgraph benchmark net.bgraph
 
 - Prefer `--approximate` diameter and sampled betweenness at scale; go
   `--exact` only when the answer will be published.
-- `filter --min-degree K` before running quadratic algorithms — the
+- `filter --min-degree K` before running quadratic algorithms; the
   subgraph usually carries the structure you care about.
 - `sample --vertices N` gives a uniform vertex-induced sample for quick
   looks.

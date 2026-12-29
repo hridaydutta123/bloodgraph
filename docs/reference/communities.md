@@ -33,7 +33,7 @@ Q on Karate; only listing order may differ through tie-breaking),
 fixture).
 
 Complexity: Louvain ~O(m) per level; CNM O(merges × P) where P is the
-current inter-community pair count — fine to a few thousand edges, use
+current inter-community pair count; fine up to a few thousand edges, use
 `louvain` beyond.
 
 ## `modularity-score`
@@ -59,7 +59,7 @@ num_communities  6
 conductance <g.bgraph>
 ```
 
-Per-community conductance on the Louvain partition — crossing arcs over
+Per-community conductance on the Louvain partition: crossing arcs over
 total incident arcs. **nx**: `nx.algorithms.community.conductance`.
 
 ## `coverage`

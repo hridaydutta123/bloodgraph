@@ -6,9 +6,8 @@ format below converts into one.
 
 ## Edge-list CSV → `.bgraph` with `import`
 
-`import` is the workhorse. It streams a text edge list with a ~1 MiB buffer
-— the file is never fully resident, so a multi-GB edge list imports in
-constant memory.
+`import` is the workhorse. It streams a text edge list with a ~1 MiB buffer, so the file is never fully resident and a multi-GB
+edge list imports in constant memory.
 
 ```console
 $ bloodgraph import edges.csv -o net.bgraph
@@ -17,7 +16,7 @@ imported: n=34 m=156 in 0 ms -> net.bgraph
 
 Format rules:
 
-- Separators: `,`, whitespace, or tabs — mixed is fine.
+- Separators: `,`, whitespace, or tabs; mixed is fine.
 - `#` lines are comments; a literal `-` as the filename reads stdin.
 - **Weights**: a third column becomes the weight with `--weighted`
   (defaults to 1.0 otherwise).
@@ -60,7 +59,7 @@ Targets by extension: `.graphml`, `.net`, `.dot`/`.gv`, `.json`
 (node-link), `.csv` (edge list, includes weights when present).
 
 !!! success "Round-trip guarantee"
-    Every export reimports **losslessly** — this is verified in the
+    Every export reimports **losslessly**; this is verified in the
     permanent acceptance harness, not aspirational.
 
 ## The `.bgraph` format
@@ -72,7 +71,7 @@ Compact, little-endian, CSR adjacency:
 ```
 
 It is documented, stable, and deliberately simple enough to read from
-Python with `struct` — the crosscheck harness does exactly that. Internal
+Python with `struct`; the crosscheck harness does exactly that. Internal
 arcs are stored both directions for undirected graphs, sorted per vertex.
 
 ## Verifying what you imported
@@ -84,7 +83,7 @@ $ bloodgraph stats net.bgraph         # degree summary + density
 
 Common pitfalls:
 
-- **Isolated vertices vanish** from an edge list (they have no edges) —
+- **Isolated vertices vanish** from an edge list (they have no edges);
   generate them explicitly or use `convert` from a format that lists nodes.
 - **Reciprocal pairs**: importing a directed edge list without `--directed`
   merges `a→b` and `b→a` into one undirected edge.

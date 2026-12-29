@@ -1,6 +1,6 @@
 # Generating networks
 
-`generate` builds synthetic graphs — for benchmarks, for testing analysis
+`generate` builds synthetic graphs for benchmarks, for testing analysis
 code, for teaching. All models are **deterministic** under `--seed`.
 
 ```console
@@ -19,7 +19,7 @@ $ bloodgraph generate --model barabasi-albert --nodes 100000 --m 5 --seed 42 -o 
 | `complete`, `star`, `grid` | `--nodes` | teaching fixtures / worst cases |
 | `random-regular` | `--nodes --m` | degree-uniform baselines |
 
-Example — a planted-partition graph for testing community detection:
+Example: a planted-partition graph for testing community detection:
 
 ```console
 $ bloodgraph generate --model sbm --nodes 600 --blocks 3 \
@@ -30,7 +30,7 @@ $ bloodgraph communities sbm.bgraph --algorithm louvain
 ## Picking a model
 
 - **Testing a pipeline end to end** → `barabasi-albert` with realistic
-  n/m (it has hubs, small diameter, heavy-tailed degrees — the properties
+  n/m (it has hubs, small diameter, heavy-tailed degrees, the properties
   that break naive implementations).
 - **Testing community detection** → `sbm`; you know the ground truth
   blocks, so you can measure recovery. The crosscheck harness does this.
@@ -40,7 +40,7 @@ $ bloodgraph communities sbm.bgraph --algorithm louvain
 
 ## Determinism
 
-Same `--seed`, same graph — bit for bit, across platforms and releases
+Same `--seed`, same graph, bit for bit, across platforms and releases
 (generators are covered by the unit tests). Without `--seed` you get a
 fresh random draw each run.
 
@@ -54,4 +54,4 @@ $ bloodgraph degree-distribution ba.bgraph --svg -o dist.svg
 
 !!! note "Scale check before you commit"
     `plan` estimates runtime and memory for a given algorithm on your
-    graph *before* you run it — see [Working at scale](scale.md).
+    graph *before* you run it; see [Working at scale](scale.md).

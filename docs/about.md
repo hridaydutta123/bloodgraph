@@ -8,7 +8,7 @@ correctness and published benchmarks.
 - **License**: [MIT](https://github.com/hridaydutta123/bloodgraph/blob/master/LICENSE)
 - **Changelog**: every command, fix and optimization pass is recorded in
   [CHANGELOG.md](https://github.com/hridaydutta123/bloodgraph/blob/master/CHANGELOG.md)
-  — including the honest entries about implementations that were pulled
+, including the honest entries about implementations that were pulled
   instead of shipped.
 - **Releases**: [GitHub Releases](https://github.com/hridaydutta123/bloodgraph/releases)
   ships the static Linux binary.

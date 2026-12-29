@@ -16,7 +16,7 @@ each with a NetworkX-validated implementation:
 | `closeness` / `closeness-weighted` | who is close to everyone | weighted variant |
 | `harmonic` | closeness that tolerates disconnected graphs | ✓ `--weighted` |
 | `average-neighbor-degree` | how well-connected my neighbors are | — |
-| `constraint` | Burt's structural holes — who bridges disconnected groups | ✓ `--weighted` |
+| `constraint` | Burt's structural holes: who bridges disconnected groups | ✓ `--weighted` |
 
 ## Choosing one
 
@@ -47,8 +47,7 @@ vertex  pagerank
 1       0.05287692477261301
 ```
 
-On Karate, vertices 0, 33 (the two factions' administrators) and 32 lead —
-the textbook result.
+On Karate, vertices 0, 33 (the two factions' administrators) and 32 lead, the textbook result.
 
 ## Machine-readable pipelines
 
@@ -60,7 +59,7 @@ $ bloodgraph pagerank net.bgraph --top 100 --format csv > pr.csv
 ## Performance notes
 
 - `betweenness` defaults to approximate sampling (`--samples N`); pass
-  `--exact` for all-sources Brandes — exactness costs O(n·m).
+  `--exact` for all-sources Brandes; exactness costs O(n·m).
 - Iterative methods (`pagerank`, `eigenvector`, `katz`) converge to L1
   tolerance 1e-8; on million-vertex graphs see [scale](scale.md) for
   timing and `plan` for memory estimates.

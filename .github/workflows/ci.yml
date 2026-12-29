@@ -67,6 +67,17 @@ jobs:
           python3 bench/crosscheck.py
           python3 bench/karate_check.py
 
+  docs-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MkDocs
+        run: pip install mkdocs mkdocs-material
+
+      - name: Build site (strict — fails on broken links)
+        run: python3 -m mkdocs build --strict
+
   release:
     if: startsWith(github.ref, 'refs/tags/v')
     needs: test

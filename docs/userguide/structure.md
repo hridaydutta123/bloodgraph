@@ -9,11 +9,11 @@ statistics that characterize it.
 |---|---|
 | `components` | connected components (union-find) |
 | `strongly-connected` | SCCs of a digraph (iterative Tarjan) |
-| `triangles` | triangle counts — total or `--per-vertex` |
+| `triangles` | triangle counts, total or `--per-vertex` |
 | `clustering` | global transitivity; `--local` for per-vertex |
 | `transitivity` | the NetworkX name for global clustering |
 | `kcore` | k-core decomposition (per-vertex core numbers) |
-| `assortativity` | degree assortativity — do hubs attach to hubs? |
+| `assortativity` | degree assortativity: do hubs attach to hubs? |
 | `reciprocity`, `dyad-census` | directed mutual/asymmetric/null fractions |
 | `triad-census` | all 16 Davis–Leinhardt triad types |
 | `density` | edges over possible edges |
@@ -51,12 +51,12 @@ path_length    2.408199643493761
 path_ER        2.2701670923799018
 ```
 
-σ ≈ 1.7 — Karate is more "small-world" than its randomized baseline, driven
+σ ≈ 1.7: Karate is more "small-world" than its randomized baseline, driven
 by clustering 1.8× the random graph.
 
 ## A one-command summary
 
-`stats` gives the degree summary and density in a single table — the
+`stats` gives the degree summary and density in a single table, the
 sanity check to run right after import:
 
 ```console
@@ -97,6 +97,5 @@ ks_stat  0.10454425310513285
 See [Visualizing](visualize.md) for what the figure looks like.
 
 !!! warning "Exactness has a price"
-    `diameter --exact` and `average-path-length` are all-pairs BFS —
-    O(n·m). On big graphs start with `diameter --approximate`, or check
+    `diameter --exact` and `average-path-length` are all-pairs BFS, O(n·m). On big graphs start with `diameter --approximate`, or check
     `plan` first ([scale](scale.md)).

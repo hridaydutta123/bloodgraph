@@ -1,9 +1,9 @@
 # Examples gallery
 
-Pictures first — every figure here is produced by the commands shown,
+Pictures first. Every figure here is produced by the commands shown,
 from the repo fixtures.
 
-## Karate Club — interactive viewer default vs publication SVG
+## Karate Club figures
 
 The 34-vertex Zachary Karate Club graph, rendered with the built-in SVG
 renderer:
@@ -24,7 +24,7 @@ BloodGraph's node-link JSON export loading into Cytoscape.js:
 $ bloodgraph export karate.bgraph -o karate.json
 ```
 
-## Degree distribution — publication figure
+## Degree distribution figure
 
 Barabási–Albert (n=200, m=2), the two-panel P(k) + log-log CCDF figure:
 
@@ -45,7 +45,7 @@ Full tables and methodology: [Benchmarks](benchmarks.md).
 
 The repo ships two runnable tours (`examples/`):
 
-- `examples/quickstart.sh` — the 100k-node end-to-end tour
+- `examples/quickstart.sh`: the 100k-node end-to-end tour
   ([tutorial version](tutorials/quickstart.md))
-- `examples/weighted_analysis.sh` — weighted-network workflow
+- `examples/weighted_analysis.sh`: the weighted-network workflow
   ([tutorial version](tutorials/weighted.md))

@@ -17,7 +17,7 @@ Scores **one vertex pair** with all four standard predictors at once:
 | `preferential_attachment` | deg(u)·deg(v) |
 
 **nx**: `nx.jaccard_coefficient`, `nx.adamic_adar_index`,
-`nx.resource_allocation_index`, `nx.preferential_attachment` — BloodGraph
+`nx.resource_allocation_index`, `nx.preferential_attachment`; BloodGraph
 computes all four in one call.
 
 ```console
@@ -38,7 +38,7 @@ link-prediction <g.bgraph> --from V --to W
 ```
 
 Same computation and output as `link-score` under the link-prediction
-name — kept for script compatibility.
+name, kept for script compatibility.
 
 ## `robustness`
 
@@ -49,7 +49,7 @@ robustness <g.bgraph>
 Sequential-targeted-attack simulation: repeatedly remove the
 highest-degree remaining vertex; report the largest component's fraction
 at each removal percentage (`removed_pct`, `lcc_fraction`). **nx**:
-no single call — this is the classic targeted-attack experiment.
+no single call; this is the classic targeted-attack experiment.
 
 ```console
 $ bloodgraph robustness k.bgraph
@@ -62,7 +62,7 @@ removed_pct  lcc_fraction
 
 ## `articulation`
 
-Cut vertices — removing one disconnects the graph. DFS-based,
+Cut vertices: removing one disconnects the graph. DFS-based,
 O(n+m). **nx**: `nx.articulation_points`.
 
 ```console
@@ -74,7 +74,7 @@ vertex  articulation
 
 ## `bridges`
 
-Cut edges — removing one disconnects the graph. **nx**: `nx.bridges`.
+Cut edges: removing one disconnects the graph. **nx**: `nx.bridges`.
 
 ```console
 $ bloodgraph bridges k.bgraph

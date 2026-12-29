@@ -30,7 +30,7 @@ vertex  degree_centrality
 strength <g.bgraph> [--top N]
 ```
 
-Sum of incident weights — the weighted degree. **nx**: `G.degree(v, weight='weight')`.
+Sum of incident weights (the weighted degree). **nx**: `G.degree(v, weight='weight')`.
 
 ## `pagerank`
 
@@ -89,7 +89,7 @@ vertex  betweenness
 32      76.69047619047618
 ```
 
-(Raw Brandes accumulation, unnormalized — matching the standard
+(Raw Brandes accumulation, unnormalized, matching the standard
 unnormalized convention.)
 
 ## `edge-betweenness`
@@ -118,7 +118,7 @@ variant: `distance='weight'`).
 harmonic <g.bgraph> [--top N] [--weighted]
 ```
 
-Harmonic centrality — finite on disconnected graphs. **nx**:
+Harmonic centrality, finite on disconnected graphs. **nx**:
 `nx.harmonic_centrality`.
 
 ## `eigenvector`

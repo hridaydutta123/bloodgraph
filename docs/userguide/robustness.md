@@ -20,12 +20,12 @@ removed_pct  lcc_fraction
 ```
 
 On Karate, removing the top ~10% of degree hubs already destroys 40% of
-connectivity — a hallmark of scale-free fragility. Compare against
+connectivity, a hallmark of scale-free fragility. Compare against
 `generate --model erdos-renyi` on the same n/m: random graphs degrade
 smoothly, hubs make real networks brittle.
 
 Companion views of fragility: `articulation` and `bridges` (single-point
-failures), `kcore` (layered peeling — who is in the robust core?), and
+failures), `kcore` (layered peeling: who is in the robust core?), and
 `rich-club` (do the highest-degree vertices interconnect more than
 chance?).
 
@@ -54,19 +54,19 @@ preferential_attachment  32.0
 | `jaccard` | shared neighbors normalized by union |
 | `adamic-adar` | shared neighbors weighted down by *their* degree |
 | `resource-allocation` | like adamic-adar, harsher on hubs |
-| `preferential-attachment` | product of degrees — pure scale-free prior |
+| `preferential-attachment` | product of degrees, the pure scale-free prior |
 
 To score *many* pairs, `run` a pipeline or drive the command per pair from
-a script — see [Working at scale](scale.md). Missing edges with high
+a script; see [Working at scale](scale.md). Missing edges with high
 adamic-adar are the classic "should know each other" candidates
-(link-prediction folklore: the Karate Club did split — the missing edges
+(link-prediction folklore: the Karate Club did split, and the missing edges
 among 0's and 33's factions are exactly where the future member flows ran).
 
 ## Degree heterogeneity
 
-- `powerlaw-fit` — fitted γ, d_min, and a KS statistic so you can judge
+- `powerlaw-fit`: fitted γ, d_min, and a KS statistic so you can judge
   the fit honestly (not every heavy tail is a power law).
-- `degree-distribution` — the histogram, and with `--svg` the publication
+- `degree-distribution`: the histogram, and with `--svg` the publication
   figure with log-log CCDF.
 
 ```console

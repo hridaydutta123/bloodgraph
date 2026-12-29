@@ -18,10 +18,10 @@ Details:
 - Communities are detected (Louvain) and colored with the Okabe–Ito
   colorblind-safe palette.
 - Edges are curved; weights modulate stroke where present.
-- Pure text output — no GPU, no X server, no browser required to produce.
+- Pure text output: no GPU, no X server, and no browser required to produce it.
 - Scales to large graphs (the HTML viewer streams).
 
-**nx**: `nx.draw_spring` / Gephi territory — BloodGraph does it with zero
+**nx**: `nx.draw_spring` / Gephi territory. BloodGraph does it with zero
 Python and zero dependencies.
 
 ```console
@@ -37,7 +37,7 @@ wrote SVG (FR layout, 34 vertices) -> karate.svg
 degree-distribution <g.bgraph> --svg -o dist.svg
 ```
 
-Two-panel publication figure: the P(k) histogram and the log-log CCDF —
+Two-panel publication figure: the P(k) histogram and the log-log CCDF,
 the standard power-law diagnostic pair.
 
 ![Degree distribution figure](../img/ba_degree_dist.svg)

@@ -3,7 +3,7 @@
 We treat correctness as a release gate, not a hope. Three independent
 layers, all run on every push in CI.
 
-## 1. Unit tests — hand-verified answers
+## 1. Unit tests: hand-verified answers
 
 **86 unit tests** where each expected value was computed by hand or from
 first principles, not from the implementation being tested:
@@ -13,7 +13,7 @@ $ blood test
 ok listed=0 picked=86 executed=9 passed=86 failed=0
 ```
 
-## 2. NetworkX crosscheck — independent implementation
+## 2. NetworkX crosscheck: independent implementation
 
 `bench/crosscheck.py` builds a deterministic 2,000-node graph, then
 compares BloodGraph against NetworkX across 9 algorithm families:
@@ -38,7 +38,7 @@ Notable pinned agreements:
 | center / periphery sets | exact | Karate |
 | wiener-index | exact (1351) | Karate |
 
-## 3. Karate Club acceptance — every release
+## 3. Karate Club acceptance: every release
 
 `bench/karate_check.py` validates the full command surface against the
 published Karate Club answers (diameter 5, Q = 0.380670611, the vertex-0
@@ -47,7 +47,7 @@ entry saying why.
 
 ## How regressions are caught
 
-Real example from the changelog — the acceptance harness earned its keep:
+A real example from the changelog:
 
 !!! example "local_efficiency, release blocked"
     The first implementation's inner-loop accumulation produced inflated
@@ -68,7 +68,7 @@ And one that took three attempts:
 
 - Approximate modes (`diameter --approximate`, sampled betweenness) are
   documented as bounds/samples, not exact values.
-- Community tie-breaking can reorder listing across implementations —
+- Community tie-breaking can reorder listing across implementations;
   the harness compares community *sets* and Q, and so should you.
 - Where BloodGraph deviates from a NetworkX convention, the
   [reference](reference/index.md) states the convention explicitly.

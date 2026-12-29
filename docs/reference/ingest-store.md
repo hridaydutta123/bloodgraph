@@ -9,7 +9,7 @@ All examples use the Karate Club fixture (`bench/fixtures/karate.csv`,
 import <network.csv> -o <out.bgraph> [--directed] [--weights]
 ```
 
-Streams a text edge list into the native store. ~1 MiB read buffer — the
+Streams a text edge list into the native store. ~1 MiB read buffer, so the
 file is never fully resident; constant memory regardless of input size.
 
 | Flag | Meaning |
@@ -53,7 +53,7 @@ export <g.bgraph> -o <out>
 
 Inverse of `convert`. Extension picks the target: `.graphml`, `.net`,
 `.dot`/`.gv`, `.json` (node-link), `.csv` (edge list with weights).
-Every export reimports **losslessly** — verified by the acceptance
+Every export reimports **losslessly**, verified by the acceptance
 harness on every release.
 
 **NetworkX equivalent**: `nx.write_graphml`, `nx.write_pajek`,

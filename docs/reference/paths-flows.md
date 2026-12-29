@@ -42,7 +42,7 @@ vertex  distance
 mst <g.bgraph>
 ```
 
-Minimum spanning tree — Prim's algorithm, O(m log n). Reports total
+Minimum spanning tree (Prim's algorithm, O(m log n)). Reports total
 weight; forests on disconnected graphs. **nx**: `nx.minimum_spanning_tree`.
 
 ## `max-flow`
@@ -69,7 +69,7 @@ source_side_size  33
 has-cycle <g.bgraph>
 ```
 
-Directed cycle detection — Kahn's topological sort. `has_cycle` yes/no.
+Directed cycle detection by Kahn's topological sort. `has_cycle` yes/no.
 **nx**: `nx.is_directed_acyclic_graph` (inverted).
 
 ## `reachability`

@@ -42,7 +42,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
 | `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
 | `bipartite [--membership]` | BFS 2-coloring check; reports an odd-cycle conflict vertex when not bipartite. |
-| `bipartite-projection [--side 0] -o out.bgraph` | Weighted one-mode projection of a bipartite graph — pairs of same-side vertices joined with weight = shared opposite-side neighbors (matches `nx.weighted_projected_graph`). |
+| `bipartite-projection [--side 0] -o out.bgraph` | Weighted one-mode projection of a bipartite graph. Pairs of same-side vertices joined with weight = shared opposite-side neighbors (matches `nx.weighted_projected_graph`). |
 | `katz [--weighted]` | Katz centrality; weighted uses arc weights via a weighted transpose (α = 0.5/λmax bound). |
 | `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
 | `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
@@ -81,10 +81,10 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 ## Validation discipline
 
 - 77 unit tests with hand-verified answers: `scripts/bt.sh blood test`.
-- `python3 bench/crosscheck.py` — NetworkX cross-validation: 9 algorithm
+- `python3 bench/crosscheck.py` runs NetworkX cross-validation: 9 algorithm
   families + triad census (exact, 16 types) + weighted betweenness +
   SBM block recovery + structure-command property checks.
-- `python3 bench/karate_check.py` — Karate Club acceptance vs NetworkX AND
+- `python3 bench/karate_check.py` runs Karate Club acceptance vs NetworkX AND
   igraph, including Pajek/DOT export→reimport roundtrips.
 
 No performance claim ships without a recorded run in `bench/`.

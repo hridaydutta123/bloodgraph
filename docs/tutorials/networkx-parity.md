@@ -2,7 +2,7 @@
 
 BloodGraph's implementations are validated **against NetworkX
 numerically**, in CI, on every push. This tutorial shows how to build the
-same check yourself — useful when you're wrapping BloodGraph in Python
+same check yourself, useful when you're wrapping BloodGraph in Python
 tooling and want proof the numbers line up.
 
 ## The idea
@@ -64,7 +64,7 @@ fail loudly on any drift.
 
 ## Why this matters for you
 
-- **A NetworkX equivalent is documented for every command** — see the
+- **A NetworkX equivalent is documented for every command**; see the
   [reference](../reference/index.md).
 - Where a command is an *alias* (e.g. `transitivity` = global clustering,
   matching `nx.transitivity`), the reference says so.
@@ -78,7 +78,7 @@ fail loudly on any drift.
 - **Sampling vs exact**: `betweenness` without `--exact` samples; NetworkX
   is exact by default. Pass `--exact` to compare.
 - **Convergence**: iterative scores agree to each tool's tolerance, not
-  bit-for-bit — compare max-error, not equality.
+  bit-for-bit; compare max-error rather than equality.
 - **Community tie-breaking**: CNM partitions can differ in *listing
   order* across implementations with equal Q; compare Q or the community
   *sets* (as the harness does).

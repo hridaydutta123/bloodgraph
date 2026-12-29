@@ -1,13 +1,13 @@
 # Benchmarks
 
-All numbers are measured, recorded, and reproducible — the harnesses live
+All numbers are measured, recorded, and reproducible. The harnesses live
 in `bench/`, and every release re-runs the correctness gates. We publish
 what we measured, including the unflattering rows.
 
-## Head-to-head — BloodGraph vs NetworkX vs python-igraph
+## Head-to-head: BloodGraph vs NetworkX vs python-igraph
 
 Recorded 2026-12-26, AMD EPYC 4 vCPU / 7.8 GiB, Debian 13. Method:
-`bench/compare_networkx.py` — identical BA fixture (n=20,000,
+`bench/compare_networkx.py` with an identical BA fixture (n=20,000,
 m=399,890 arcs), best of 3 runs, cold process per BloodGraph CLI
 invocation (≈3 ms startup included). NetworkX 3.7, python-igraph 1.0.0.
 
@@ -22,9 +22,9 @@ invocation (≈3 ms startup included). NetworkX 3.7, python-igraph 1.0.0.
 - BloodGraph leads every measured workload; the margin is largest on
   import and pagerank (6.5–50× vs NetworkX).
 - Peak RSS: ≤23 MiB across all runs on this fixture.
-- igraph sub-5 ms entries are below timer resolution — treat as "<0.005 s".
+- igraph sub-5 ms entries are below timer resolution; treat as "<0.005 s".
 
-## Scale check — 1M vertices / 10M arcs (single-threaded)
+## Scale check: 1M vertices / 10M arcs (single-threaded)
 
 | workload            | wall    | peak RSS |
 |---------------------|---------|----------|
@@ -39,7 +39,7 @@ memory on this box; we don't record numbers we couldn't measure fairly.
 
 ![Benchmark summary](img/benchmark.png)
 
-## Parallel (`--threads`) status — honest
+## Parallel (`--threads`) status
 
 `--threads 4` currently shows **no net speedup at 1M scale** (pagerank
 3.70 s vs 1.13 s sequential): transpose/sort preprocessing and per-process

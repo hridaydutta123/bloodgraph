@@ -90,7 +90,7 @@ $ bloodgraph conductance kw.bgraph
 ## 6. Validate against NetworkX
 
 The weighted implementations are pinned to NetworkX in the acceptance
-harness — weighted betweenness agrees to 2.8e-14, weighted constraint to
+harness: weighted betweenness agrees to 2.8e-14, weighted constraint to
 1.7e-16. Reproduce it yourself:
 
 ```console
