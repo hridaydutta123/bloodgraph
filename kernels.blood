@@ -23,19 +23,24 @@ fn balanced(offsets: Vec<u64>, n: u64, parts: u64) -> Vec<Chunk> {
         return out;
     }
     let total = offsets[n] + n;
-    let want = total / parts + 1;
     let lo: u64 = 0;
-    let used: u64 = 0;
-    for v in 0..n {
-        used += offsets[v + 1] - offsets[v] + 1;
-        if used >= want {
-            out.push(Chunk { lo: lo, hi: v + 1 });
-            lo = v + 1;
-            used = 0;
+    for p in 1..(parts + 1) {
+        // first v with offsets[v] + v >= total * p / parts
+        let goal = total / parts * p + total % parts * p / parts;
+        let a = lo;
+        let b = n;
+        while a < b {
+            let mid = (a + b) / 2;
+            if offsets[mid] + mid < goal {
+                a = mid + 1;
+            } else {
+                b = mid;
+            }
         }
-    }
-    if lo < n {
-        out.push(Chunk { lo: lo, hi: n });
+        if a > lo {
+            out.push(Chunk { lo: lo, hi: a });
+            lo = a;
+        }
     }
     out
 }
@@ -69,27 +74,40 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     let inv: f64 = 1.0 / n.to_f64();
     let rank = Vec.zeroed_atomic_u64(n);
     let share = Vec.zeroed_atomic_u64(n);
-    for v in 0..n {
-        rank[v].store(inv.to_bits(), .Relaxed);
-    }
     let chunks = balanced(gi.offsets, n, parts_for(t));
     let nc = chunks.len();
     // Rough sweeps in single precision: half the memory traffic, which is what
     // limits PageRank. Double precision then finishes to the full tolerance.
-    let small = Vec.zeroed_atomic_u32(n);
-    let dang: f64 = 0.0;
+    // The first sweep reads one half of `small` and writes the other. If it
+    // hardly moved anything the graph is close to regular (grids, meshes): the
+    // uniform start is nearly the answer, and in-place sweeps would only disturb
+    // it, so keep alternating halves. Otherwise switch to updating in place.
+    let small = Vec.zeroed_atomic_u32(2 * n);
     let mass: f64 = 1.0;
-    for u in 0..n {
-        let deg = g.offsets[u + 1] - g.offsets[u];
-        if deg == 0 {
-            dang += inv;
-        } else {
-            small[u].store((inv / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+    let lost = std.tasks.for_n_bounded(nc, t, { c =>
+        let dd: f64 = 0.0;
+        for u in chunks[c].lo..chunks[c].hi {
+            rank[u].store(inv.to_bits(), .Relaxed);
+            let deg = g.offsets[u + 1] - g.offsets[u];
+            if deg == 0 {
+                dd += inv;
+            } else {
+                small[u].store((inv / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+            }
         }
+        dd
+    });
+    let dang: f64 = 0.0;
+    for x in lost.view_of() {
+        dang += x;
     }
+    let from: u64 = 0;
+    let into: u64 = n;
     let rough: u64 = 0;
     while rough < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
+        let src = from;
+        let dst = into;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
             let e: f64 = 0.0;
             let sumx: f64 = 0.0;
@@ -97,7 +115,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
             for v in chunks[c].lo..chunks[c].hi {
                 let sum: f64 = 0.0;
                 for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
-                    sum += std.f32.from_bits(small[w.to_u64()].load(.Relaxed)).to_f64();
+                    sum += std.f32.from_bits(small[src + w.to_u64()].load(.Relaxed)).to_f64();
                 }
                 let x: f64 = base + damping * sum;
                 let d = x - std.f64.from_bits(rank[v].load(.Relaxed));
@@ -108,7 +126,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
                 if deg == 0 {
                     dd += x;
                 } else {
-                    small[v].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+                    small[dst + v].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
                 }
             }
             (e, dd, sumx)
@@ -122,21 +140,22 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
             mass += e.2;
         }
         rough += 1;
+        from = dst;
+        into = if rough == 1 && diff > 0.1 { dst } else if src == dst { dst } else { src };
         if diff < 1.0e-6 || diff < tol {
             break;
         }
     }
     // initial shares; vertices without out-arcs feed the dangling pool
-    let dangling: f64 = 0.0;
-    for u in 0..n {
-        let deg = g.offsets[u + 1] - g.offsets[u];
-        let x = std.f64.from_bits(rank[u].load(.Relaxed));
-        if deg == 0 {
-            dangling += x;
-        } else {
-            share[u].store((x / deg.to_f64()).to_bits(), .Relaxed);
+    std.tasks.for_n_unordered(nc, t, { c =>
+        for u in chunks[c].lo..chunks[c].hi {
+            let deg = g.offsets[u + 1] - g.offsets[u];
+            if deg > 0 {
+                share[u].store((std.f64.from_bits(rank[u].load(.Relaxed)) / deg.to_f64()).to_bits(), .Relaxed);
+            }
         }
-    }
+    });
+    let dangling = dang;
     let it: u64 = rough;
     while it < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
@@ -176,14 +195,13 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         }
         it += 1;
     }
-    let total: f64 = 0.0;
-    for v in 0..n {
-        out[v] = std.f64.from_bits(rank[v].load(.Relaxed));
-        total += out[v];
-    }
-    for v in 0..n {
-        out[v] /= total;
-    }
+    let total = mass;
+    let block = n / t + 1;
+    std.tasks.par_for_chunks_mut(mut out, block, { c, mut part =>
+        for i in 0..part.len() {
+            part[i] = std.f64.from_bits(rank[c * block + i].load(.Relaxed)) / total;
+        }
+    });
     out
 }
 
@@ -667,23 +685,42 @@ struct Part {
     weights: Vec<u64>,
 }
 
-// Visit order: a fixed pseudo-random permutation. Visiting in id order lets
+// Visit order: random windows of 1024 ids, random within each, fixed seed. Nearby
+// ids tend to share neighbors, so this keeps the cache warm. Visiting in id order lets
 // one community snowball along runs of consecutive ids (grids, rings).
 @overflow(wrap)
 fn shuffled(n: u64) -> Vec<u32> {
     let o = Vec.with_capacity<u32>(n);
-    for v in 0..n {
-        o.push(v.to_u32());
-    }
     let s: u64 = 0x9E3779B97F4A7C15;
-    let i = n;
+    let blocks = (n + 1023) / 1024;
+    let first = Vec.with_capacity<u32>(blocks);
+    for b in 0..blocks {
+        first.push(b.to_u32());
+    }
+    let i = blocks;
     while i > 1 {
         s = s * 6364136223846793005 + 1442695040888963407;
         let j = (s >> 33) % i;
         i -= 1;
-        let a = o[i];
-        o[i] = o[j];
-        o[j] = a;
+        let a = first[i];
+        first[i] = first[j];
+        first[j] = a;
+    }
+    for b in first.view_of() {
+        let at = o.len();
+        let lo = b.to_u64() * 1024;
+        for v in lo..std.num.min(lo + 1024, n) {
+            o.push(v.to_u32());
+        }
+        i = o.len() - at;
+        while i > 1 {
+            s = s * 6364136223846793005 + 1442695040888963407;
+            let j = (s >> 33) % i;
+            i -= 1;
+            let a = o[at + i];
+            o[at + i] = o[at + j];
+            o[at + j] = a;
+        }
     }
     o
 }
@@ -788,8 +825,10 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
                         }
                     }
                     // Two workers must not swap a pair of singletons: only the
-                    // move towards the smaller label is allowed.
-                    let swap = threads > 1 && best > own
+                    // move towards the smaller label is allowed. On large levels such
+                    // a collision is rare, and forbidding half of all first moves
+                    // costs far more modularity than it saves.
+                    let swap = threads > 1 && n < 262144 && best > own
                         && size[own.to_u64()].load(.Relaxed) == 1
                         && size[best.to_u64()].load(.Relaxed) == 1;
                     if best != own && !swap {
@@ -1204,50 +1243,64 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
     }
     let n = g.n;
     let deg = Vec.zeroed_atomic_u32(n);
-    std.tasks.for_n_unordered(t, t, { w =>
+    let lows = std.tasks.for_n_bounded(t, t, { w =>
+        let lo = std.u32.MAX;
         for v in (n * w / t)..(n * (w + 1) / t) {
-            deg[v].store((g.offsets[v + 1] - g.offsets[v]).to_u32(), .Relaxed);
+            let d = (g.offsets[v + 1] - g.offsets[v]).to_u32();
+            deg[v].store(d, .Relaxed);
+            lo = std.num.min(lo, d);
         }
+        lo
     });
+    let next = std.u32.MAX;
+    for x in lows.view_of() {
+        next = std.num.min(next, x);
+    }
     let block = n / t + 1;
-    let alive = Vec.filled<u32>(n, 0);
-    std.tasks.par_for_chunks_mut(mut alive, block, { c, mut part =>
-        for i in 0..part.len() {
-            part[i] = (c * block + i).to_u32();
-        }
-    });
-    // a vertex is claimed once, by whoever flips `gone`
-    let gone = Vec.zeroed_atomic_u32(n);
-    let k: u32 = 0;
-    while alive.len() > 0 {
-        let na = alive.len();
-        let low = std.tasks.for_n_bounded(t, t, { w =>
-            let lo = std.u32.MAX;
-            for i in (na * w / t)..(na * (w + 1) / t) {
-                lo = std.num.min(lo, deg[alive[i].to_u64()].load(.Relaxed));
+    // vertices above every level so far; the first round means 0..n
+    let alive = Vec.new<u32>();
+    let first = true;
+    let na = n;
+    while na > 0 {
+        let all = first;
+        // the smallest remaining degree; higher than every level before it
+        let level = next;
+        let p = std.num.clamp(na / 4096, 1, t);
+        // Every vertex at the level is found before any degree changes. From then
+        // on, the one worker that takes a degree from level + 1 to level owns that
+        // vertex, so each is peeled exactly once without marking it.
+        let found = std.tasks.for_n_bounded(p, p, { w =>
+            let hit = Vec.new<u32>();
+            for i in (na * w / p)..(na * (w + 1) / p) {
+                let v = if all { i.to_u32() } else { alive[i] };
+                if deg[v.to_u64()].load(.Relaxed) == level {
+                    hit.push(v);
+                }
             }
-            lo
+            hit
         });
-        let floor = std.u32.MAX;
-        for x in low.view_of() {
-            floor = std.num.min(floor, x);
+        let ends = Vec.with_capacity<u64>(p);
+        let nf: u64 = 0;
+        for part in found.view_of() {
+            nf += part.len();
+            ends.push(nf);
         }
-        k = std.num.max(k, floor);
-        let level = k;
+        // small steps when few vertices start long cascades
+        let step = std.num.clamp(nf / (p * 8), 1, 256);
         let cursor = std.sync.Atomic.new(0u64);
-        std.tasks.for_n_unordered(t, t, { _w =>
+        std.tasks.for_n_unordered(p, p, { _w =>
             let stack = Vec.new<u32>();
+            let at: u64 = 0;
             while true {
-                let lo = cursor.fetch_add(1024, .Relaxed);
-                if lo >= na {
+                let lo = cursor.fetch_add(step, .Relaxed);
+                if lo >= nf {
                     break;
                 }
-                for i in lo..std.num.min(lo + 1024, na) {
-                    let s = alive[i];
-                    if deg[s.to_u64()].load(.Relaxed) > level || gone[s.to_u64()].swap(1, .Relaxed) == 1 {
-                        continue;
+                for i in lo..std.num.min(lo + step, nf) {
+                    while ends[at] <= i {
+                        at += 1;
                     }
-                    stack.push(s);
+                    stack.push(found[at][i + found[at].len() - ends[at]]);
                     while stack.len() > 0 {
                         let v = stack[stack.len() - 1].to_u64();
                         stack.truncate(stack.len() - 1);
@@ -1258,7 +1311,7 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
                                 if old <= level {
                                     // raced below the level: undo
                                     deg[u].fetch_add(1, .Relaxed);
-                                } else if old == level + 1 && gone[u].swap(1, .Relaxed) == 0 {
+                                } else if old == level + 1 {
                                     stack.push(x);
                                 }
                             }
@@ -1267,24 +1320,29 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
                 }
             }
         });
-        let kept = std.tasks.for_n_bounded(t, t, { w =>
+        let kept = std.tasks.for_n_bounded(p, p, { w =>
             let keep = Vec.new<u32>();
-            for i in (na * w / t)..(na * (w + 1) / t) {
-                let v = alive[i].to_u64();
-                if gone[v].load(.Relaxed) == 0 {
-                    keep.push(alive[i]);
-                } else {
-                    deg[v].store(level, .Relaxed);
+            let lo = std.u32.MAX;
+            for i in (na * w / p)..(na * (w + 1) / p) {
+                let v = if all { i.to_u32() } else { alive[i] };
+                let d = deg[v.to_u64()].load(.Relaxed);
+                if d > level {
+                    keep.push(v);
+                    lo = std.num.min(lo, d);
                 }
             }
-            keep
+            (keep, lo)
         });
         alive.clear();
-        for p in kept.view_of() {
-            for x in p.view_of() {
+        next = std.u32.MAX;
+        for part in kept.view_of() {
+            next = std.num.min(next, part.1);
+            for x in part.0.view_of() {
                 alive.push(x);
             }
         }
+        na = alive.len();
+        first = false;
     }
     let core = Vec.filled<u64>(n, 0);
     std.tasks.par_for_chunks_mut(mut core, block, { c, mut part =>

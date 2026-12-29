@@ -37,7 +37,7 @@ PYS = {"igraph": PY, "networkit": PY, "rustworkx": PY, "networkx": PY,
        "graph-tool": os.environ.get("BENCH_PY_GT"), "cugraph": os.environ.get("BENCH_PY_GPU")}
 ALGOS = ["pagerank", "components", "kcore", "triangles", "louvain", "betweenness"]
 UNSUPPORTED = {("graph-tool", "louvain"), ("rustworkx", "louvain"), ("rustworkx", "betweenness")}
-PARALLEL = {"bloodgraph", "networkit", "graph-tool"}
+PARALLEL = {"bloodgraph", "networkit", "graph-tool", "rustworkx"}
 BG_CMD = {"pagerank": ["pagerank"], "components": ["components"], "kcore": ["kcore"],
           "triangles": ["triangles"], "louvain": ["communities"],
           "betweenness": ["betweenness", "--samples", "16"]}
@@ -100,7 +100,7 @@ class Graph:
 
 
 def env_for(t):
-    return dict(os.environ, OMP_NUM_THREADS=str(t), OPENBLAS_NUM_THREADS="1")
+    return dict(os.environ, OMP_NUM_THREADS=str(t), RAYON_NUM_THREADS=str(t), OPENBLAS_NUM_THREADS="1")
 
 
 def bg_kernel(path, algo, t, g):
