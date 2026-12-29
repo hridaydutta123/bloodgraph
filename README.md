@@ -25,8 +25,8 @@ connections. **82 commands in a single 1.4 MB file**, written in
 - **Every connected group in that network in 39 milliseconds.**
 - **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
   memory.
-- **Win all 30 speed tests against five CPU libraries**, and all 24 against NVIDIA
-  cuGraph on an RTX 4060.
+- **Win 63 of 66 speed tests against five CPU libraries**, and 58 of 60 against NVIDIA
+  cuGraph on an RTX 4060, across 11 networks.
 
 ### Beats a GPU. Runs on a CPU.
 
@@ -157,7 +157,7 @@ fully offline, drops straight into a paper or a slide deck.
 
 ## Benchmarks
 
-How many times faster BloodGraph is, across five networks of 2 to 117 million edges.
+How many times faster BloodGraph is, across 11 networks of 1 to 117 million edges.
 Explore every engine and dataset on the
 **[benchmarks page](https://hridaydutta123.github.io/bloodgraph/benchmarks/)**.
 
@@ -166,17 +166,18 @@ Explore every engine and dataset on the
   <img src="docs/img/readme-grid-light.svg" alt="Speedup grids by dataset and algorithm, against the best CPU library and against cuGraph." width="100%">
 </picture>
 
-- **Fastest CPU engine in 30 of 30 tests**, each library at its best of 1, 8, 16
-  and 28 threads, and in 24 of 24 with one thread each.
-- **Faster than cuGraph on an RTX 4060 in 24 of 24** tests where the graph fits
-  in 8 GB of GPU memory. bloodgraph uses the CPU only.
-- **Effectively ties:** on Barabási–Albert 1M, k-core against NetworKit and
-  PageRank against cuGraph differ by a few percent, which is within noise.
+- **Against five CPU libraries: fastest in 63 of 66 tests**, each library at its best of
+  1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
+- **Against cuGraph on an RTX 4060: fastest in 58 of 60 tests** where the graph fits in
+  8 GB of GPU memory. BloodGraph uses the CPU only.
+- **It holds on networks it was never tuned on.** Six of the 11 were added after the code
+  was frozen: 33 of 36 against CPU libraries and 34 of 36 against cuGraph.
+- **Where others win:** NetworKit at k-core on Amazon, Google web and Pokec; cuGraph at
+  PageRank on Pokec and components on US patents.
 - **Community quality** is level with NetworKit: mean modularity is slightly higher
-  on LiveJournal and the grid, and about 0.001 lower on Youtube and Barabási–Albert.
-- **Limits:** one machine, five graphs, six algorithms. bloodgraph was tuned on these
-  graphs; the libraries were run as released. With one CPU thread, cuGraph is faster
-  on most tests. A larger GPU may change the comparison.
+  on LiveJournal and the grid, and about 0.001 lower on YouTube and Barabási–Albert.
+- **Limits:** one machine and six algorithms. With one CPU thread, cuGraph is faster on
+  most tests. A larger GPU may change the comparison.
 
 <details>
 <summary><b>Exact times on LiveJournal</b></summary>

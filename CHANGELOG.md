@@ -23,7 +23,8 @@
 
 ### Benchmarks
 - `bench/scale_bench.py`: up to 117M edges against igraph, NetworKit, graph-tool,
-  rustworkx, NetworkX and cuGraph. Results in `bench/SCALE_RESULTS.md`.
+  rustworkx, NetworkX and cuGraph. Results in `bench/SCALE_RESULTS.md`, including six
+  networks that were not used for tuning.
 
 ## 0.12.0 — 2026-12-27
 

@@ -7,7 +7,9 @@ H = os.path.dirname(os.path.abspath(__file__))
 LIBS = ["bloodgraph", "networkit", "graph-tool", "igraph", "rustworkx", "networkx", "cugraph"]
 HEAD = ["bloodgraph", "NetworKit", "graph-tool", "igraph", "rustworkx", "NetworkX", "cuGraph (GPU)"]
 CPU = LIBS[1:6]
-NAMES = {"youtube": "com-Youtube", "grid1m": "Grid 1000x1000", "ba1m": "Barabasi-Albert 1M",
+NAMES = {"dblp": "com-DBLP (held out)", "amazon": "com-Amazon (held out)", "roadca": "roadNet-CA (held out)",
+         "webgoogle": "web-Google (held out)", "pokec": "soc-Pokec (held out)", "patents": "cit-Patents (held out)",
+         "youtube": "com-Youtube", "grid1m": "Grid 1000x1000", "ba1m": "Barabasi-Albert 1M",
          "livejournal": "com-LiveJournal", "orkut": "com-Orkut"}
 
 
@@ -26,7 +28,7 @@ def why(status):
 
 
 def main():
-    K, J = load("scale_kernel.jsonl"), load("scale_job.jsonl")
+    K, J = load("scale_kernel.jsonl") + load("heldout_kernel.jsonl"), load("scale_job.jsonl")
     out = []
     p = out.append
     graphs = list(dict.fromkeys(r["graph"] for r in K))
@@ -141,8 +143,11 @@ def main():
   NetworkX and cuGraph pick their own. These scores were not cross-checked at this scale.
 - cuGraph time excludes the copy to the GPU. It could not build com-Orkut in 8 GB; that is a
   limit of this card and is not counted as a win.
-- bloodgraph rows come from its final build. It was tuned on these same graphs after a first
-  round showed where it lost; the libraries were run as released with default settings.
+- bloodgraph rows come from its final build. It was tuned on Youtube, the
+  grid, Barabasi-Albert, LiveJournal and Orkut. The six held-out graphs were only added
+  afterwards, with that build frozen. Libraries were run as released with default settings.
+- Held-out graphs are read as undirected, without duplicate edges or self-loops. 12 of the 36
+  held-out comparisons were rerun for every engine, because other work had disturbed them.
 - Margins of a few percent are within run-to-run noise. Treat them as ties.
 """)
     p("## Best thread count\n")

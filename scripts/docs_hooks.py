@@ -120,8 +120,6 @@ def summary(_):
     def tally(threads, rivals):
         won = total = 0
         for g in PRESENT:
-            if DATASETS[g][1] == "heldout":
-                continue
             for a, _ in ALGOS:
                 mine = best(g, a, "bloodgraph", threads)
                 other = [best(g, a, l, threads if l != "cugraph" else None) for l in rivals]
@@ -156,7 +154,7 @@ def grid(which):
                 continue
             o = min(other, key=lambda r: r["compute_s"])
             x = o["compute_s"] / mine["compute_s"]
-            step = "h-tie" if 0.95 < x < 1.05 else "h-loss" if x < 1 else f"h{sum(x >= s for s in STEPS)}"
+            step = "h-tie" if 0.95 <= round(x, 2) <= 1.05 else "h-loss" if x < 1 else f"h{sum(x >= s for s in STEPS)}"
             tip = (f"{title} on {DATASETS[g][0]}: bloodgraph {seconds(mine['compute_s'])}, "
                    f"{NAME[o['lib']]} {seconds(o['compute_s'])}")
             out.append(f'<td class="{step}" title="{h.escape(tip)}">{times(x)}</td>')

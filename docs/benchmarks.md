@@ -36,7 +36,7 @@ Vertex counts include ids that a source file skips.
 
 Open a dataset to see every engine. All plots share one logarithmic axis, so each gridline
 is 10 times slower than the one before it. Further left is faster. "n/a" means the library
-has no matching function; NetworkX and rustworkx were not run on the two largest graphs.
+has no matching function; NetworkX and rustworkx were not run on the larger graphs.
 
 ### Social networks
 
@@ -45,6 +45,13 @@ has no matching function; NetworkX and rustworkx were not run on the two largest
 ### Synthetic graphs
 
 <!-- bench:panels synthetic -->
+
+### Networks it was never tuned on
+
+BloodGraph was optimized using the five datasets above. These six were added afterwards and
+run with that build unchanged, to check that the speed carries over.
+
+<!-- bench:panels heldout -->
 
 ## Using more cores
 
@@ -72,20 +79,22 @@ faster than single-threaded BloodGraph in most of these tests.
 
 ## Good to know
 
-- **Ties.** On Barabási–Albert 1M, k-core against NetworKit and PageRank against cuGraph
-  are within a few percent. Treat them as equal.
+- **Where others win.** NetworKit is faster at k-core on Amazon, Google web and Pokec.
+  cuGraph is faster at PageRank on Pokec and at components on US patents.
+- **Ties.** Results within about 5% of each other are marked as ties in the grids. Treat
+  them as equal.
 - **Community quality.** Louvain is a heuristic, so its tables also show modularity (Q,
   higher is better). BloodGraph and NetworKit are level: over six runs each, BloodGraph
   averages slightly higher on LiveJournal and the grid, and about 0.001 lower on YouTube
-  and Barabási–Albert.
-- **Tuning.** BloodGraph was optimized using these five graphs. The other libraries ran as
-  released, with default settings.
+  and Barabási–Albert. The other datasets were scored from single runs.
+- **Tuning.** BloodGraph was optimized using the social and synthetic datasets, not the
+  other six. The other libraries ran as released, with default settings.
 - **Hardware.** These are results from one machine. A larger GPU may change the comparison.
 
 ??? note "How we measured"
 
     - Compute time with the graph already in memory, best of up to three runs. Limit: 300 s.
-    - Every engine gets the same edges. Libraries that run in parallel were tried with 1, 8,
+    - Every engine gets the same edges, read as undirected and without duplicates. Libraries that run in parallel were tried with 1, 8,
       16 and 28 threads (Orkut: 8, 16 and 28), and the best result counts.
     - Component counts, core numbers and triangle counts are identical across all engines
       that finished. PageRank agrees with a high-precision reference to 1e-7.

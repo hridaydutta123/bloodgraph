@@ -9,7 +9,7 @@ hide:
 ---
 
 <div class="stats">
-<div class="stat"><span class="n">30/30</span><span class="l">CPU speed tests won</span></div>
+<div class="stat"><span class="n">63/66</span><span class="l">CPU speed tests won</span></div>
 <div class="stat"><span class="n">117M</span><span class="l">edges on a desktop PC</span></div>
 <div class="stat"><span class="n">&lt; 2 s</span><span class="l">35M-edge file to PageRank</span></div>
 <div class="stat"><span class="n">82</span><span class="l">commands built in</span></div>

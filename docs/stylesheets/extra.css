@@ -415,9 +415,10 @@
 .h2 { background: var(--h2); color: var(--h-lo); }
 .h3 { background: var(--h3); color: var(--h-hi); }
 .h4 { background: var(--h4); color: var(--h-hi); }
-.h-tie, .h-loss, .h-none { background: var(--bg-soft); color: var(--md-default-fg-color--light); box-shadow: inset 0 0 0 1px var(--bg-line); }
+.h-tie, .h-none { background: var(--bg-soft); color: var(--md-default-fg-color--light); box-shadow: inset 0 0 0 1px var(--bg-line); }
 .md-typeset .heat .h-none { font-weight: 400; font-size: .6rem; }
-.h-loss { text-decoration: underline; }
+.h-loss { background: #d9dee2; color: #221a1b; }
+[data-md-color-scheme="slate"] .h-loss { background: #3d464d; color: #efe8e9; }
 
 /* collapsible dataset panels */
 .md-typeset details.set { margin: .6rem 0; padding: 0; border: 1px solid var(--bg-line); border-radius: var(--bg-radius); background: var(--bg-surface); font-size: inherit; overflow: hidden; }

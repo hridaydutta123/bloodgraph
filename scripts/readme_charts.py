@@ -14,9 +14,9 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "im
 FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif"
 THEMES = {
     "light": dict(ink="#221a1b", mute="#6a5f61", line="#e6dcdd", card="#ffffff", bar="#b9b0b1", us="#b3202e",
-                  steps=["#f9e6e8", "#f0c3c8", "#e29aa2", "#b3202e", "#7a0f17"], lo="#2b1719", hi="#ffffff"),
+                  steps=["#f9e6e8", "#f0c3c8", "#e29aa2", "#b3202e", "#7a0f17"], lo="#2b1719", hi="#ffffff", loss="#d9dee2"),
     "dark": dict(ink="#efe8e9", mute="#b3a7a9", line="#3a2f31", card="#1d1617", bar="#6b5f61", us="#e25561",
-                 steps=["#331b1e", "#54222a", "#802a36", "#ee8c95", "#ffd0d4"], lo="#fbeef0", hi="#2b1012"),
+                 steps=["#331b1e", "#54222a", "#802a36", "#ee8c95", "#ffd0d4"], lo="#fbeef0", hi="#2b1012", loss="#3d464d"),
 }
 W = 960
 
@@ -73,7 +73,7 @@ def job(theme, c):
 
 
 def grid(theme, c):
-    graphs = [g for g in d.PRESENT if d.DATASETS[g][1] != "heldout"]
+    graphs = d.PRESENT
     cw, ch, left, body, y = 128, 38, 188, [], 0
     for title, rivals in (("Times faster than the best CPU library", d.CPU),
                           ("Times faster than cuGraph on an RTX 4060", ["cugraph"])):
@@ -89,8 +89,11 @@ def grid(theme, c):
                 if other:
                     v = min(o["compute_s"] for o in other) / d.best(g, a, "bloodgraph")["compute_s"]
                     label, size, weight = d.times(v), 15, 700
-                    if 0.95 < v < 1.05:
+                    if 0.95 <= round(v, 2) <= 1.05:
                         label += " (tie)"
+                    elif v < 1:
+                        label += " (slower)"
+                        fill, stroke, ink = c["loss"], "none", c["ink"]
                     elif v > 1:
                         k = sum(v >= s for s in d.STEPS)
                         fill, stroke, ink = c["steps"][k], "none", c["hi"] if k > 2 else c["lo"]
@@ -107,7 +110,7 @@ def hero():
         return (f'<g transform="translate({dx} {dy}) scale(.55)"><path d="M60 220 170 90 300 160 420 60 560 130 480 240 '
                 '300 160M170 90 420 60M60 220 300 160M420 60 480 240" fill="none" stroke="#fff" stroke-opacity=".16"/>'
                 + "".join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#fff" fill-opacity=".24"/>' for x, y, r in pts) + "</g>")
-    graphs = [g for g in d.PRESENT if d.DATASETS[g][1] != "heldout"]
+    graphs = d.PRESENT
 
     def won(rivals):
         w = n = 0
