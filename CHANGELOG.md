@@ -235,6 +235,23 @@
   (matches nx.wiener_index). Permanent acceptance coverage on the Karate
   fixture.
 
+## 0.34.1 — 2026-12-29
+
+### Fixed
+- \`generate\` help advertised \`--probability P\` but the parser only
+  accepts \`--prob\` — help text corrected.
+- \`link-score\` / \`link-prediction\` help described a \`--method\` flag
+  that does not exist; both take \`--from V --to W\` and score all four
+  predictors at once. Help text corrected.
+- \`triad-census\` trapped (u64 underflow computing C(n,3)) on graphs
+  with fewer than 3 vertices; now returns an all-zero census. Unit-tested
+  on the empty graph.
+
+### Docs
+- Documentation site (MkDocs Material) — user guide, per-command reference
+  with NetworkX equivalents, tutorials, gallery, benchmarks, correctness
+  pages; GitHub Pages deploy workflow.
+
 ## 0.34.0 — 2026-12-29
 
 ### Commands

@@ -145,15 +145,15 @@ communities:
   modularity-score <g.bgraph> [--per-community]   Louvain modularity Q
 
 link prediction / robustness:
-  link-score <g.bgraph> --method jaccard|adamic-adar|resource-allocation|preferential-attachment
-  link-prediction <g.bgraph>              top scored non-edges
+  link-score <g.bgraph> --from V --to W   all four scores for one vertex pair
+  link-prediction <g.bgraph> --from V --to W   same scores, link-prediction naming
   robustness <g.bgraph>                   hub-removal robustness
   reachability <g.bgraph>
 
 transform / generate / run:
   filter <g.bgraph> --min-degree K -o <out.bgraph>
   sample <g.bgraph> --vertices N -o <out.bgraph>
-  generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|configuration|complete|star|grid|random-regular --nodes N [--m K] [--probability P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
+  generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|configuration|complete|star|grid|random-regular --nodes N [--m K] [--prob P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
   visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
   degree-distribution <g.bgraph> --svg -o dist.svg        P(k) histogram + log-log CCDF figure
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering

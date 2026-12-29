@@ -3008,6 +3008,11 @@ pub fn triad_census(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
     if !g.directed {
         fail AlgoError.NeedsDirected;
     }
+    // no triples exist below 3 vertices; also guards the C(n,3) arithmetic
+    // below from underflow on the empty graph
+    if g.n < 3 {
+        return Vec.filled<u64>(16, 0);
+    }
     let sa = sort_adjacency(g)?;
     let census = Vec.filled<u64>(16, 0);
     for u in 0..g.n {

@@ -585,6 +585,35 @@ test "reachability on directed path" {
     assert r.get(3)? == 0;
 }
 
+test "triad census on empty and tiny graphs" {
+    // n < 3 must return an all-zero census, not trap on C(n,3) underflow
+    let g = bloodgraph.graph.Graph {
+        n: 0,
+        m: 0,
+        directed: true,
+        offsets: [0],
+        targets: [],
+        names: [],
+        weights: [],
+    };
+    let c = triad_census(g)?;
+    assert c.len() == 16;
+    for t in 0..16 {
+        assert c.get(t)? == 0;
+    }
+    let g1 = bloodgraph.graph.Graph {
+        n: 2,
+        m: 2,
+        directed: true,
+        offsets: [0, 1, 2],
+        targets: [1, 0],
+        names: [],
+        weights: [],
+    };
+    let c1 = triad_census(g1)?;
+    assert c1.get(0)? == 0;
+}
+
 test "triad census on mutual pair + arc" {
     // arcs 0<->1, 2->0 : triple {0,1,2} is 111D (single arc into mutual pair)
     let g = bloodgraph.graph.Graph {
