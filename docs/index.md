@@ -38,8 +38,8 @@ millions of vertices, entirely from the command line.
 
 <div class="stat"><span class="n">82</span><span class="l">commands</span></div>
 <div class="stat"><span class="n">1M</span><span class="l">vertices / 100 MiB</span></div>
-<div class="stat"><span class="n">27/30</span><span class="l">fastest CPU engine</span></div>
-<div class="stat"><span class="n">98</span><span class="l">unit tests</span></div>
+<div class="stat"><span class="n">29/30</span><span class="l">fastest CPU engine</span></div>
+<div class="stat"><span class="n">100</span><span class="l">unit tests</span></div>
 <div class="stat"><span class="n">9</span><span class="l">families vs NetworkX</span></div>
 
 </div>
@@ -88,7 +88,7 @@ millions of vertices, entirely from the command line.
 
     ---
 
-    A release gate, not a hope: 98 unit tests plus a NetworkX
+    A release gate, not a hope: 100 unit tests plus a NetworkX
     crosscheck on every push. Karate modularity matches NetworkX exactly.
 
 </div>

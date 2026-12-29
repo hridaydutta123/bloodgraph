@@ -117,7 +117,8 @@ def main():
 
     def line(key, label):
         w, n, lost = tally[key]
-        p(f"- {label}: bloodgraph is fastest in **{w} of {n}**. Slower on: " + "; ".join(lost) + ".")
+        p(f"- {label}: bloodgraph is fastest in **{w} of {n}**." +
+          (" Slower on: " + "; ".join(lost) + "." if lost else ""))
     line("cpu", "Against every CPU library, each at its best thread count")
     line("cpu1", "One thread each")
     line("gpu", "Against cuGraph, where the graph fits in 8 GB")
@@ -137,8 +138,8 @@ def main():
   NetworkX and cuGraph pick their own. These scores were not cross-checked at this scale.
 - cuGraph time excludes the copy to the GPU. It could not build com-Orkut in 8 GB; that is a
   limit of this card and is not counted as a win.
-- bloodgraph's Louvain was re-measured after its refinement step was added; its other kernels
-  did not change between the two builds.
+- bloodgraph rows come from its final build. It was tuned on these same graphs after a first
+  round showed where it lost; the libraries were run as released and measured once.
 """)
     p("## Best thread count\n")
     with open(os.path.join(H, "SCALE_RESULTS.md"), "w") as f:

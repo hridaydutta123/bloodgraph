@@ -15,6 +15,8 @@
 - `--threads` now speeds up import, pagerank, components, kcore, triangles, clustering,
   betweenness, closeness, harmonic and communities.
 - Importing com-LiveJournal: 12.1 s -> 2.6 s with 1 thread, 0.9 s with 8.
+- Sampled betweenness traverses 16 sources at once on low-diameter graphs, and PageRank
+  updates in place, starting in single precision.
 - Full exports and degree ranking are O(n log n) instead of O(n^2).
 
 ### Benchmarks

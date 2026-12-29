@@ -11,7 +11,7 @@ Compute time at 1M vertices / 10M arcs on one core of an i7-14700 (see
 | Workload | Time |
 |---|---|
 | import (streaming) | seconds, ~1 MiB buffer |
-| pagerank | 0.42 s (0.05 s with 28 threads) |
+| pagerank | 0.20 s (0.03 s with 28 threads) |
 | k-core | 0.10 s |
 | components | 0.02 s |
 | peak RAM (generate BA) | ~104 MiB |
@@ -64,8 +64,9 @@ names cost a hash table.
 workers. The default is 1.
 
 - Louvain and label propagation are deterministic with one thread; with more,
-  partitions vary slightly between runs. The other results do not depend on K
-  beyond floating-point rounding.
+  partitions vary slightly between runs. Parallel PageRank agrees to
+  about 1e-7 in total. The other results do not depend on K beyond floating-point
+  rounding.
 - `betweenness` and `closeness` keep working arrays per thread, so memory
   grows with K.
 - `--profile` prints load and compute time to stderr:
