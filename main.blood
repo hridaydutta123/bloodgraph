@@ -733,7 +733,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         rows.push(r);
         r = Vec.new<str>();
         r.push("execution");
-        r.push("1 thread by default; --threads N for pagerank, triangles, clustering, betweenness, closeness, harmonic, communities");
+        r.push("1 thread by default; --threads N for import, pagerank, components, kcore, triangles, clustering, betweenness, closeness, harmonic, communities");
         rows.push(r);
         r = Vec.new<str>();
         r.push("inputs");
@@ -828,7 +828,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, name)?;
     }
     if p.cmd == "kcore" {
-        let core = bloodgraph.algos.kcore(g)?;
+        let core = bloodgraph.kernels.kcore(g, p.opts.threads)?;
         lap(p, "compute", t0);
         let cols = Vec.new<str>();
         cols.push("vertex");
@@ -1180,7 +1180,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "components" {
-        let c = bloodgraph.algos.components(g)?;
+        let c = bloodgraph.kernels.components(g, p.opts.threads);
         lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("components");

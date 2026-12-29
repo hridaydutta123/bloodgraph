@@ -418,8 +418,10 @@ fn shuffled(n: u64) -> Vec<u32> {
 fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
     let n = l.n;
     let tot = Vec.zeroed_atomic_u64(n);
+    let size = Vec.zeroed_atomic_u32(n);
     let active = Vec.zeroed_atomic_u32(n);
     for v in 0..n {
+        size[v].store(1, .Relaxed);
         tot[v].store(l.strength[v], .Relaxed);
         active[v].store(1, .Relaxed);
     }
@@ -474,7 +476,14 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
                         }
                         acc[c.to_u64()] = 0;
                     }
-                    if best != own {
+                    // Two workers must not swap a pair of singletons: only the
+                    // move towards the smaller label is allowed.
+                    let swap = threads > 1 && best > own
+                        && size[own.to_u64()].load(.Relaxed) == 1
+                        && size[best.to_u64()].load(.Relaxed) == 1;
+                    if best != own && !swap {
+                        size[own.to_u64()].fetch_sub(1, .Relaxed);
+                        size[best.to_u64()].fetch_add(1, .Relaxed);
                         tot[own.to_u64()].fetch_sub(l.strength[v], .Relaxed);
                         tot[best.to_u64()].fetch_add(l.strength[v], .Relaxed);
                         comm[v].store(best, .Relaxed);
@@ -643,7 +652,9 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs {
     let depth: u64 = 0;
     while depth < 32 {
         let comm = identity(level.n);
-        let moves = local_move(level, comm, g.m, t);
+        // Racing moves cost the most on coarse levels, where one vertex carries
+        // a lot of weight and the work is small anyway: use fewer workers there.
+        let moves = local_move(level, comm, g.m, std.num.clamp(level.n / 16384, 1, t));
         if moves == 0 {
             break;
         }
@@ -737,6 +748,256 @@ pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> need
     let out = Vec.with_capacity<u64>(n);
     for v in 0..n {
         out.push(lab[v].load(.Relaxed).to_u64());
+    }
+    out
+}
+
+// ---- Connected components (Afforest) ----
+// Link a couple of arcs per vertex, find the component that already holds most
+// vertices, then process remaining arcs only for vertices outside it. Skipping
+// is sound because undirected arcs are stored at both endpoints; directed
+// graphs (weak components) process every arc.
+fn link(parent: Vec<std.sync.Atomic<u32>>, u: u32, v: u32) {
+    let a = parent[u.to_u64()].load(.Relaxed);
+    let b = parent[v.to_u64()].load(.Relaxed);
+    while a != b {
+        let hi = if a > b { a } else { b };
+        let lo = if a > b { b } else { a };
+        let ph = parent[hi.to_u64()].load(.Relaxed);
+        if ph == lo {
+            break;
+        }
+        if ph == hi && parent[hi.to_u64()].compare_exchange(hi, lo, .Relaxed, .Relaxed).1 {
+            break;
+        }
+        a = parent[parent[hi.to_u64()].load(.Relaxed).to_u64()].load(.Relaxed);
+        b = parent[lo.to_u64()].load(.Relaxed);
+    }
+}
+
+fn flatten(parent: Vec<std.sync.Atomic<u32>>, n: u64, t: u64) needs { std.tasks.Tasks } {
+    std.tasks.for_n_unordered(t, t, { w =>
+        for v in (n * w / t)..(n * (w + 1) / t) {
+            let p = parent[v].load(.Relaxed);
+            let q = parent[p.to_u64()].load(.Relaxed);
+            while p != q {
+                parent[v].store(q, .Relaxed);
+                p = q;
+                q = parent[p.to_u64()].load(.Relaxed);
+            }
+        }
+    });
+}
+
+// Labels are the smallest vertex id in each component.
+pub fn components(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.algos.Components needs { std.tasks.Tasks } {
+    let n = g.n;
+    let labels = Vec.with_capacity<u64>(n);
+    if n == 0 {
+        return bloodgraph.algos.Components { labels: labels, count: 0, largest: 0 };
+    }
+    let t = clamp_threads(threads);
+    let parent = identity(n);
+    let rounds: u64 = if g.directed { 0 } else { 2 };
+    for r in 0..rounds {
+        std.tasks.for_n_unordered(t, t, { w =>
+            for v in (n * w / t)..(n * (w + 1) / t) {
+                let at = g.offsets[v] + r;
+                if at < g.offsets[v + 1] {
+                    link(parent, v.to_u32(), g.targets[at]);
+                }
+            }
+        });
+        flatten(parent, n, t);
+    }
+    // most frequent label among a fixed sample
+    let skip = std.u32.MAX;
+    if !g.directed {
+        let sample = Vec.with_capacity<u32>(1024);
+        for i in 0..1024 {
+            sample.push(parent[(i * 2654435761) % n].load(.Relaxed));
+        }
+        sample.sort();
+        let run: u64 = 0;
+        let best: u64 = 0;
+        for i in 0..sample.len() {
+            run = if i > 0 && sample[i] == sample[i - 1] { run + 1 } else { 1 };
+            if run > best {
+                best = run;
+                skip = sample[i];
+            }
+        }
+    }
+    let chunks = balanced(g.offsets, n, parts_for(t));
+    std.tasks.for_n_unordered(chunks.len(), t, { c =>
+        for v in chunks[c].lo..chunks[c].hi {
+            if parent[v].load(.Relaxed) == skip {
+                continue;
+            }
+            for i in (g.offsets[v] + rounds)..std.num.max(g.offsets[v + 1], g.offsets[v] + rounds) {
+                link(parent, v.to_u32(), g.targets[i]);
+            }
+        }
+    });
+    flatten(parent, n, t);
+    let size = Vec.filled<u32>(n, 0);
+    let count: u64 = 0;
+    let largest: u32 = 0;
+    for v in 0..n {
+        let p = parent[v].load(.Relaxed).to_u64();
+        labels.push(p);
+        if p == v {
+            count += 1;
+        }
+        size[p] += 1;
+        largest = std.num.max(largest, size[p]);
+    }
+    bloodgraph.algos.Components { labels: labels, count: count, largest: largest.to_u64() }
+}
+
+// ---- k-core ----
+// One thread: Batagelj-Zaversnik bucket peeling. More: peel level by level,
+// each worker chasing the vertices its own removals push down to level k.
+pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound } {
+    let t = clamp_threads(threads);
+    if t == 1 || g.directed {
+        return kcore_seq(g);
+    }
+    let n = g.n;
+    let deg = Vec.zeroed_atomic_u32(n);
+    let alive = Vec.with_capacity<u32>(n);
+    for v in 0..n {
+        deg[v].store((g.offsets[v + 1] - g.offsets[v]).to_u32(), .Relaxed);
+        alive.push(v.to_u32());
+    }
+    // a vertex is claimed once, by whoever flips `gone`
+    let gone = Vec.zeroed_atomic_u32(n);
+    let k: u32 = 0;
+    while alive.len() > 0 {
+        let na = alive.len();
+        let low = std.tasks.for_n_bounded(t, t, { w =>
+            let lo = std.u32.MAX;
+            for i in (na * w / t)..(na * (w + 1) / t) {
+                lo = std.num.min(lo, deg[alive[i].to_u64()].load(.Relaxed));
+            }
+            lo
+        });
+        let floor = std.u32.MAX;
+        for x in low.view_of() {
+            floor = std.num.min(floor, x);
+        }
+        k = std.num.max(k, floor);
+        let level = k;
+        let cursor = std.sync.Atomic.new(0u64);
+        std.tasks.for_n_unordered(t, t, { _w =>
+            let stack = Vec.new<u32>();
+            while true {
+                let lo = cursor.fetch_add(1024, .Relaxed);
+                if lo >= na {
+                    break;
+                }
+                for i in lo..std.num.min(lo + 1024, na) {
+                    let s = alive[i];
+                    if deg[s.to_u64()].load(.Relaxed) > level || gone[s.to_u64()].swap(1, .Relaxed) == 1 {
+                        continue;
+                    }
+                    stack.push(s);
+                    while stack.len() > 0 {
+                        let v = stack[stack.len() - 1].to_u64();
+                        stack.truncate(stack.len() - 1);
+                        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                            let u = x.to_u64();
+                            if deg[u].load(.Relaxed) > level {
+                                let old = deg[u].fetch_sub(1, .Relaxed);
+                                if old <= level {
+                                    // raced below the level: undo
+                                    deg[u].fetch_add(1, .Relaxed);
+                                } else if old == level + 1 && gone[u].swap(1, .Relaxed) == 0 {
+                                    stack.push(x);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        });
+        let kept = std.tasks.for_n_bounded(t, t, { w =>
+            let keep = Vec.new<u32>();
+            for i in (na * w / t)..(na * (w + 1) / t) {
+                let v = alive[i].to_u64();
+                if gone[v].load(.Relaxed) == 0 {
+                    keep.push(alive[i]);
+                } else {
+                    deg[v].store(level, .Relaxed);
+                }
+            }
+            keep
+        });
+        alive.clear();
+        for p in kept.view_of() {
+            for x in p.view_of() {
+                alive.push(x);
+            }
+        }
+    }
+    let core = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        core.push(deg[v].load(.Relaxed).to_u64());
+    }
+    core
+}
+
+fn kcore_seq(g: view bloodgraph.graph.Graph) -> Vec<u64> {
+    let n = g.n;
+    let maxd: u32 = 0;
+    let core = Vec.with_capacity<u32>(n);
+    for v in 0..n {
+        let d = (g.offsets[v + 1] - g.offsets[v]).to_u32();
+        maxd = std.num.max(maxd, d);
+        core.push(d);
+    }
+    // bin[d]: first position of degree-d vertices in `vert`
+    let bin = Vec.filled<u32>(maxd.to_u64() + 2, 0);
+    for d in core.view_of() {
+        bin[d.to_u64() + 1] += 1;
+    }
+    for d in 0..(maxd.to_u64() + 1) {
+        bin[d + 1] += bin[d];
+    }
+    let pos = Vec.filled<u32>(n, 0);
+    let vert = Vec.filled<u32>(n, 0);
+    let fill = bin.clone();
+    for v in 0..n {
+        let d = core[v].to_u64();
+        pos[v] = fill[d];
+        vert[fill[d].to_u64()] = v.to_u32();
+        fill[d] += 1;
+    }
+    for i in 0..n {
+        let v = vert[i].to_u64();
+        let cv = core[v];
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            let u = x.to_u64();
+            let du = core[u];
+            if du > cv {
+                let pu = pos[u];
+                // positions up to i are settled
+                let pw = std.num.max(bin[du.to_u64()], i.to_u32() + 1);
+                let w = vert[pw.to_u64()];
+                if x != w {
+                    pos[u] = pw;
+                    vert[pu.to_u64()] = w;
+                    pos[w.to_u64()] = pu;
+                    vert[pw.to_u64()] = x;
+                }
+                bin[du.to_u64()] = pw + 1;
+                core[u] = du - 1;
+            }
+        }
+    }
+    let out = Vec.with_capacity<u64>(n);
+    for c in core.view_of() {
+        out.push(c.to_u64());
     }
     out
 }
