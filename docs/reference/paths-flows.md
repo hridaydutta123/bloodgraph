@@ -1,0 +1,100 @@
+# Paths & flows
+
+## `shortest-path`
+
+```
+shortest-path <g.bgraph> --from V --to W
+```
+
+Hop distance plus the concrete path. **nx**:
+`nx.shortest_path(G, v, w)`.
+
+```console
+$ bloodgraph shortest-path k.bgraph --from 0 --to 33
+metric  value
+------  ------------
+length  2
+path    0 -> 8 -> 33
+```
+
+## `dijkstra`
+
+```
+dijkstra <g.bgraph> --from V [--to W]
+```
+
+Weighted distances from one source (weights = third CSV column at
+import). `--to W` restricts output to one target. Unreachable vertices
+are omitted. **nx**: `nx.single_source_dijkstra_path_length`.
+
+```console
+$ bloodgraph dijkstra kw.bgraph --from 0 --top 5
+vertex  distance
+------  --------
+0       0.0
+1       2.0
+...
+```
+
+## `mst`
+
+```
+mst <g.bgraph>
+```
+
+Minimum spanning tree — Prim's algorithm, O(m log n). Reports total
+weight; forests on disconnected graphs. **nx**: `nx.minimum_spanning_tree`.
+
+## `max-flow`
+
+```
+max-flow <g.bgraph> --from V --to W
+```
+
+Edmonds–Karp with weights as capacities. Reports flow value and the
+minimum cut's source-side size. **nx**: `nx.maximum_flow_value` +
+`nx.minimum_cut`.
+
+```console
+$ bloodgraph max-flow kw.bgraph --from 0 --to 33
+metric            value
+----------------  -----
+max_flow          11.0
+source_side_size  33
+```
+
+## `has-cycle`
+
+```
+has-cycle <g.bgraph>
+```
+
+Directed cycle detection — Kahn's topological sort. `has_cycle` yes/no.
+**nx**: `nx.is_directed_acyclic_graph` (inverted).
+
+## `reachability`
+
+```
+reachability <g.bgraph>
+```
+
+Per-vertex count of reachable vertices (forward BFS per vertex, directed).
+**nx**: `nx.descendants` count per vertex.
+
+## `neighbors`
+
+```
+neighbors <g.bgraph> --from V
+```
+
+Adjacency listing for one vertex, ascending. **nx**:
+`G.neighbors(v)`.
+
+## `edges`
+
+```
+edges <g.bgraph> [--weighted]
+```
+
+Full arc listing (`from`, `to`, optional `weight`). The plumbing command
+behind edge-level shell pipelines.

@@ -1,0 +1,81 @@
+# Communities
+
+*How does this network split into groups?* Three detectors, one quality
+score, all deterministic.
+
+## The three algorithms
+
+```console
+$ bloodgraph communities net.bgraph --algorithm louvain
+```
+
+| Algorithm | How it works | When to use |
+|---|---|---|
+| `louvain` (default) | greedy modularity optimization over communities | the default for anything medium-to-large; O(m log n)-ish |
+| `greedy` | Clauset–Newman–Moore — agglomerate the pair with the best modularity gain | small graphs where you want the classic hierarchical merge |
+| `label-prop` | labels spread along edges until consensus | fastest; noisy on heterogeneous density — good for a first look |
+
+## The Karate example
+
+Louvain on the Karate Club graph finds the textbook split:
+
+```console
+$ bloodgraph communities karate.bgraph --algorithm louvain
+```
+
+```
+community  size
+---------  ----
+0          6
+1          6
+2          2
+3          3
+4          11
+5          6
+```
+
+The greedy (CNM) result on Karate matches NetworkX exactly — identical
+community sets, identical modularity Q = 0.380670611 (see
+[Correctness](../correctness.md)).
+
+## Exporting membership
+
+`--membership` emits the vertex→community mapping (plus a color label for
+visualization):
+
+```console
+$ bloodgraph communities net.bgraph --algorithm louvain --membership --format json
+```
+
+Feed the same partition straight into
+[`visualize`](visualize.md) — it colors communities with an
+Okabe–Ito colorblind-safe palette.
+
+## Judging a partition
+
+| Command | Metric |
+|---|---|
+| `modularity-score` | Louvain modularity Q (global; `--per-community` for the breakdown) |
+| `conductance` | per-community conductance — how sealed-off each group is |
+| `coverage` | fraction of arcs that stay inside communities |
+
+```console
+$ bloodgraph modularity-score karate.bgraph
+```
+
+```
+metric           value
+---------------  ------------------
+modularity_q     0.3613576594345825
+num_communities  6
+```
+
+## Tips
+
+- **Compare algorithms, not just run them** — Louvain and CNM can differ
+  on noisy graphs; a large Q gap is a signal your data has weak structure.
+- **Deterministic**: no random restarts, so reruns are identical — safe to
+  diff in CI.
+- **Ground truth?** Generate an SBM graph with `--blocks`, run detection,
+  and measure recovery against the known partition (the crosscheck does
+  exactly this).

@@ -1,0 +1,111 @@
+site_name: BloodGraph
+site_description: Network science from the terminal — one static binary, zero dependencies
+site_url: https://hridaydutta123.github.io/bloodgraph/
+repo_url: https://github.com/hridaydutta123/bloodgraph
+repo_name: hridaydutta123/bloodgraph
+edit_uri: edit/master/docs/
+
+theme:
+  name: material
+  logo: img/logo.svg
+  favicon: img/logo.svg
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    # light default, OS-aware dark
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: red
+      accent: red
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: red
+      accent: red
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.instant
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - toc.follow
+    - header.autohide
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - User guide:
+      - Ingesting graphs: userguide/ingest.md
+      - Generating networks: userguide/generate.md
+      - Centrality: userguide/centrality.md
+      - Structure & distances: userguide/structure.md
+      - Communities: userguide/communities.md
+      - Paths, flows & connectivity: userguide/paths-flows.md
+      - Robustness & link prediction: userguide/robustness.md
+      - Visualizing: userguide/visualize.md
+      - Working at scale: userguide/scale.md
+  - Tutorials:
+      - Quickstart tour: tutorials/quickstart.md
+      - Weighted networks: tutorials/weighted.md
+      - Parity with NetworkX: tutorials/networkx-parity.md
+  - Reference:
+      - Command families: reference/index.md
+      - Ingest & store: reference/ingest-store.md
+      - Generators: reference/generators.md
+      - Centrality: reference/centrality.md
+      - Structure: reference/structure.md
+      - Communities: reference/communities.md
+      - Paths & flows: reference/paths-flows.md
+      - Structure search: reference/structure-search.md
+      - Link prediction & robustness: reference/link-robustness.md
+      - Transform & run: reference/transform-run.md
+      - Visualization: reference/visualization.md
+      - One-page cheat sheet: COMMANDS.md
+  - Examples gallery: gallery.md
+  - Benchmarks: benchmarks.md
+  - Correctness: correctness.md
+  - About: about.md
+
+markdown_extensions:
+  - admonition
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.keys
+  - tables
+  - def_list
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+extra_css:
+  - stylesheets/extra.css
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/hridaydutta123/bloodgraph
+  generator: false
+
+copyright: BloodGraph is released under the MIT License.

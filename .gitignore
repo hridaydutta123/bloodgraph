@@ -5,3 +5,4 @@
 .blood/pkgs/
 __pycache__/
 *.pyc
+/site/

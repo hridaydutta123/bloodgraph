@@ -1,0 +1,20 @@
+/* BloodGraph brand tweaks on top of Material */
+:root {
+  --md-primary-fg-color: #b3202e;
+  --md-primary-fg-color--dark: #8e1723;
+  --md-accent-fg-color: #d64550;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #c93540;
+  --md-accent-fg-color: #e05a64;
+}
+
+/* command tables: keep monospace column readable */
+.md-typeset table th, .md-typeset table td {
+  vertical-align: top;
+}
+
+.md-typeset code {
+  word-break: keep-all;
+}

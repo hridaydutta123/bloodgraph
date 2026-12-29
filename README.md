@@ -10,10 +10,10 @@ zero dependencies.
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-86%2F86-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-87%2F87-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20static%20binary-lightgrey)](#installation)
 
-[Quick start](#quick-start) · [Installation](#installation) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
+[Quick start](#quick-start) · [Installation](#installation) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
 
 </div>
 
@@ -118,7 +118,8 @@ Fenwick tree), Erdős–Rényi, Watts–Strogatz, stochastic block model,
 configuration model, complete, star, grid, random regular. All seeded and
 deterministic.
 
-Full reference with per-command notes:
+Full documentation site — guides, tutorials, gallery, benchmarks:
+**https://hridaydutta123.github.io/bloodgraph/** · one-page reference:
 **[docs/COMMANDS.md](docs/COMMANDS.md)**.
 
 ## Visualization
@@ -165,7 +166,7 @@ Reproduce everything: `python3 bench/compare_networkx.py` (head-to-head),
 
 We treat correctness as a release gate, not a hope:
 
-- **86 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
+- **87 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
 - **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
   16 types), weighted betweenness (2.8e-14), SBM block recovery, greedy
   modularity (Karate Q exact to 1e-9), and

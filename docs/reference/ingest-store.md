@@ -1,0 +1,83 @@
+# Ingest & store
+
+All examples use the Karate Club fixture (`bench/fixtures/karate.csv`,
+34 vertices / 78 edges).
+
+## `import`
+
+```
+import <network.csv> -o <out.bgraph> [--directed] [--weights]
+```
+
+Streams a text edge list into the native store. ~1 MiB read buffer — the
+file is never fully resident; constant memory regardless of input size.
+
+| Flag | Meaning |
+|---|---|
+| `-o FILE` | output store (required) |
+| `--directed` | treat edges as directed arcs |
+| `--weights` | third CSV column = weight (f64, default 1.0) |
+
+Accepted text: `,` / whitespace / tab separators; `#` comments; `-` =
+stdin; header rows auto-skipped when both columns are non-numeric and
+named src/dst/source/target/from/to/node/tail/head.
+
+Integer-ID files (dense 0..n-1) take a fast path that skips the ID-name
+table. Cost: one pass, O(m). Streams.
+
+**NetworkX equivalent**: building `nx.Graph()` + `add_edges_from`, but
+streamed and persisted.
+
+```console
+$ bloodgraph import karate.csv -o k.bgraph
+imported: n=34 m=156 in 0 ms -> k.bgraph
+```
+
+(`m` counts arcs: undirected edges are stored both directions.)
+
+## `convert`
+
+```
+convert <in> -o <out.bgraph> [--directed]
+```
+
+GraphML (`.graphml`), Pajek (`.net`), Graphviz DOT (`.dot`/`.gv`),
+node-link JSON (`.json`) → `.bgraph`, sniffed by extension. Names and
+weights are preserved where the format carries them.
+
+## `export`
+
+```
+export <g.bgraph> -o <out>
+```
+
+Inverse of `convert`. Extension picks the target: `.graphml`, `.net`,
+`.dot`/`.gv`, `.json` (node-link), `.csv` (edge list with weights).
+Every export reimports **losslessly** — verified by the acceptance
+harness on every release.
+
+**NetworkX equivalent**: `nx.write_graphml`, `nx.write_pajek`,
+`nx.write_dot`, `nx.node_link_data`.
+
+## `info`
+
+```
+info <g.bgraph>
+```
+
+| Column | Meaning |
+|---|---|
+| `vertices` | n |
+| `arcs` | stored arcs (2m for undirected) |
+| `directed` | yes/no |
+| `named_vertices` | vertices with names (import kept an ID table) |
+| `storage_bytes` | size of the `.bgraph` |
+
+## `doctor`
+
+```
+doctor
+```
+
+Environment report: binary version, toolchain vintage, CPU features,
+storage. No input; the first command to run when something behaves oddly.
