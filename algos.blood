@@ -731,106 +731,9 @@ pub fn induced(g: view bloodgraph.graph.Graph, keep: Vec<bool>) -> bloodgraph.gr
 }
 
 // ---- Louvain modularity clustering ----
-// Unweighted; aggregated levels store parallel arcs, so community-pair
-// weights are arc counts. Returns per-vertex community ids (original graph).
-pub fn louvain(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
-    if g.directed {
-        fail AlgoError.NeedsUndirected;
-    }
-    if g.n == 0 {
-        let empty = Vec.new<u64>();
-        return empty;
-    }
-    // local moving on the original CSR, then compact community ids to 0..k
-    let assign = Vec.filled<u64>(g.n, 0);
-    for v in 0..g.n {
-        assign.set(v, v)?;
-    }
-    louvain_pass(g, mut assign)?;
-    let pass: u64 = 1;
-    while pass < 15 {
-        let moved = louvain_pass(g, mut assign)?;
-        if !moved {
-            break;
-        }
-        pass += 1;
-    }
-    let remap: std.Map<u64, u64> = std.Map.new<u64, u64>();
-    let next_id: u64 = 0;
-    let out = Vec.filled<u64>(g.n, 0);
-    for v in 0..g.n {
-        let c = assign.get(v)?;
-        if remap.contains(c) {
-            out.set(v, remap.get(c)?)?;
-        } else {
-            remap.insert(c, next_id);
-            out.set(v, next_id)?;
-            next_id += 1;
-        }
-    }
-    out
-}
-
-// One Louvain local-moving pass over graph g with assignment `assign`.
-// Returns true if any vertex moved.
-fn louvain_pass(g: view bloodgraph.graph.Graph, mut assign: Vec<u64>) -> bool fails { std.NotFound } {
-    let m2 = g.m;
-    if m2 == 0 {
-        return false;
-    }
-    // community totals
-    let tot = Vec.filled<u64>(g.n, 0);
-    for v in 0..g.n {
-        let c = assign.get(v)?;
-        tot.set(c, tot.get(c)? + bloodgraph.graph.degree(g, v))?;
-    }
-    let moved_any: bool = false;
-    for v in 0..g.n {
-        let own = assign.get(v)?;
-        let dv = bloodgraph.graph.degree(g, v);
-        if dv == 0 {
-            continue;
-        }
-        // weight per neighboring community, using a scratch Map
-        let w: std.Map<u64, u64> = std.Map.new<u64, u64>();
-        let start = g.offsets.get(v)?;
-        let end = g.offsets.get(v + 1)?;
-        let i = start;
-        while i < end {
-            let u = g.targets.get(i)?.to_u64();
-            let cu = assign.get(u)?;
-            if w.contains(cu) {
-                w.insert(cu, w.get(cu)? + 1);
-            } else {
-                w.insert(cu, 1);
-            }
-            i += 1;
-        }
-        // remove v from its community first, then evaluate every
-        // neighboring community (incl. own, with reduced total)
-        tot.set(own, tot.get(own)? - dv)?;
-        let best_c: u64 = own;
-        let own_w = w.lookup(own) ?? 0;
-        let best_gain: f64 = own_w.to_f64() - tot.get(own)?.to_f64() * dv.to_f64() / m2.to_f64();
-        for cu in w.keys_view() {
-            if cu == own {
-                continue;
-            }
-            let gain: f64 = w.get(cu)?.to_f64() - tot.get(cu)?.to_f64() * dv.to_f64() / m2.to_f64();
-            if gain > best_gain {
-                best_gain = gain;
-                best_c = cu;
-            }
-        }
-        if best_c != own {
-            tot.set(best_c, tot.get(best_c)? + dv)?;
-            assign.set(v, best_c)?;
-            moved_any = true;
-        } else {
-            tot.set(own, tot.get(own)? + dv)?;
-        }
-    }
-    moved_any
+// Per-vertex community ids. Multi-level implementation: kernels.blood.
+pub fn louvain(g: view bloodgraph.graph.Graph) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound, AlgoError } {
+    bloodgraph.kernels.louvain(g, 1)?
 }
 
 // ---- Robustness simulation ----
@@ -2816,7 +2719,7 @@ pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, u64)> fails { std.
 // ---- Conductance per community (Louvain) ----
 // Φ(S) = cut(S, V\S) / min(vol(S), vol(V\S) - vol(S))
 // Low conductance = good community
-pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
+pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound, AlgoError } {
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
@@ -2856,7 +2759,7 @@ pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFo
 }
 
 // ---- Coverage: fraction of arcs within communities / total arcs ----
-pub fn coverage(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound, AlgoError } {
+pub fn coverage(g: view bloodgraph.graph.Graph) -> f64 needs { std.tasks.Tasks } fails { std.NotFound, AlgoError } {
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }

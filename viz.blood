@@ -6,7 +6,7 @@ namespace bloodgraph.viz
 // - HTML: fully self-contained interactive viewer (Blood-computed FR
 //   layout, embedded SVG, vanilla-JS wheel zoom / drag pan, works offline).
 
-pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.sys.Fs } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
+pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.tasks.Tasks, std.sys.Fs } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
     // very large graphs fall back to the circular layout (O(n^2) FR does
     // not scale past ~5k vertices)
     let pts = if g.n > 5000 {
@@ -17,7 +17,7 @@ pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iteration
     let svg = svg_emit(g, pts, size)?;
     std.sys.write_text(path, svg)?
 }
-pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, bloodgraph.algos.AlgoError, std.Malformed } {
+pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs { std.tasks.Tasks, std.sys.Fs } fails { std.NotFound, std.sys.IoError, bloodgraph.algos.AlgoError, std.Malformed } {
     // Fully self-contained interactive viewer: Blood computes the
     // Fruchterman-Reingold layout, embeds the SVG, and wraps it with a tiny
     // vanilla-JS pan/zoom wheel — no external libraries, works offline.
@@ -55,7 +55,7 @@ fn esc(s: str) -> str {
     s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 }
 
-pub fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
+pub fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point>, size: u64) -> str needs { std.tasks.Tasks } fails { std.NotFound, bloodgraph.algos.AlgoError, std.Malformed } {
     let s = size.to_f64();
     let labels = bloodgraph.algos.louvain(g)?;
     // distinct community count (labels are compacted 0..k by louvain);

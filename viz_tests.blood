@@ -5,7 +5,7 @@ fn sample_graph() -> bloodgraph.graph.Graph fails { bloodgraph.import.ImportErro
 }
 
 test "svg contains nodes, edges and valid header" {
-    provide { std.sys.MemFs } {
+    provide { std.tasks.PoolTasks, std.sys.MemFs } {
         let g = sample_graph()?;
         std.sys.Fs.create_dir("/tmp-viz")?;
         write_svg(g, "/tmp-viz/out.svg", 800, 10)?;
@@ -17,7 +17,7 @@ test "svg contains nodes, edges and valid header" {
 }
 
 test "html embeds all elements" {
-    provide { std.sys.MemFs } {
+    provide { std.tasks.PoolTasks, std.sys.MemFs } {
         let g = sample_graph()?;
         std.sys.Fs.create_dir("/tmp-viz")?;
         write_html(g, "/tmp-viz/out.html", "test graph")?;
@@ -45,7 +45,7 @@ test "layout positions stay in unit square" {
 
 
 test "degree distribution figure renders" {
-    provide { std.sys.MemFs } {
+    provide { std.tasks.PoolTasks, std.sys.MemFs } {
         let g = bloodgraph.generate.barabasi_albert(200, 3, 11)?;
         bloodgraph.viz.write_dist_svg(g, "/dist.svg", 1080, 460)?;
         let text = std.sys.Fs.read_text("/dist.svg")?;
