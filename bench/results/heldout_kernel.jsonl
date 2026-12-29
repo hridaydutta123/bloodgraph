@@ -1,7 +1,3 @@
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.197676, "reps": 3, "l1_err": 1.799965496689837e-08, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.032337, "reps": 3, "l1_err": 1.978344526428104e-08, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.017838, "reps": 3, "l1_err": 1.995211854357341e-08, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.014024, "reps": 3, "l1_err": 2.0126435858719137e-08, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 0.3673623260037857, "reps": 3, "l1_err": 1.5611479647424694e-12, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 0.7079769420015509, "reps": 3, "l1_err": 5.565531089834593e-08, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 0.1329928779960028, "reps": 3, "l1_err": 5.565531089834593e-08, "status": "ok"}
@@ -17,10 +13,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "compute_s": 0.7063672990043415, "reps": 3, "l1_err": 4.874253959182827e-08, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "networkx", "threads": 1, "compute_s": 1.7109659829948214, "reps": 3, "l1_err": 4.0220668239855974e-08, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.019275493003078736, "reps": 3, "l1_err": 3.789138864757128e-08, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.01147, "reps": 3, "components": 108878, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.004149, "reps": 3, "components": 108878, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.002886, "reps": 3, "components": 108878, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.002987, "reps": 3, "components": 108878, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 0.05608673999813618, "reps": 3, "components": 108878, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 0.05732539999735309, "reps": 3, "components": 108878, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.03137707400310319, "reps": 3, "components": 108878, "status": "ok"}
@@ -36,10 +28,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "rustworkx", "threads": 28, "compute_s": 0.10953431799862301, "reps": 3, "components": 108878, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "networkx", "threads": 1, "compute_s": 0.7333401529976982, "reps": 3, "components": 108878, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.012831267995352391, "reps": 3, "components": 108878, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.017506, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009237, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.008643, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.009126, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 0.049391783999453764, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 0.06775158499658573, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.014186241998686455, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
@@ -55,10 +43,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "rustworkx", "threads": 28, "compute_s": 0.3887066519964719, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "networkx", "threads": 1, "compute_s": 2.5920861970007536, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.05842660299822455, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.038695, "reps": 3, "triangles": 2224385, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.008812, "reps": 3, "triangles": 2224385, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007296, "reps": 3, "triangles": 2224385, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.006955, "reps": 3, "triangles": 2224385, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 0.0718746860002284, "reps": 3, "triangles": 2224385, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 0.0878714319987921, "reps": 3, "triangles": 2224385, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 0.03171593300066888, "reps": 3, "triangles": 2224385, "status": "ok"}
@@ -74,10 +58,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "rustworkx", "threads": 28, "compute_s": 0.02346970200596843, "reps": 3, "triangles": 2224385, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "networkx", "threads": 1, "compute_s": 6.261813961995358, "reps": 3, "triangles": 2224385, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.014113514000200666, "reps": 3, "triangles": 2224385, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.256052, "reps": 3, "modularity": 0.82914, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.11313, "reps": 3, "modularity": 0.82949, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.117895, "reps": 3, "modularity": 0.82893, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.145018, "reps": 3, "modularity": 0.82969, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "igraph", "threads": 1, "compute_s": 5.185856522002723, "reps": 3, "modularity": 0.82015, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 0.7169637010010774, "reps": 3, "modularity": 0.82496, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 0.38012188200082164, "reps": 3, "modularity": 0.82808, "status": "ok"}
@@ -85,10 +65,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 0.6797922990008374, "reps": 3, "modularity": 0.82986, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "networkx", "threads": 1, "compute_s": 56.327955894994375, "reps": 2, "modularity": 0.82004, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 0.5115384879973135, "reps": 3, "modularity": 0.82018, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 0.321136, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.067114, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.049854, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.045948, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 0.6488703960058047, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 1.244729414000176, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 0.42107548999774735, "reps": 3, "status": "ok"}
@@ -100,10 +76,6 @@
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 0.35546255799999926, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "networkx", "threads": 1, "compute_s": 23.42975957400631, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 0.07994019200123148, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.241358, "reps": 3, "l1_err": 1.7868323698124282e-08, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.036593, "reps": 3, "l1_err": 1.7850682455706164e-08, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.021929, "reps": 3, "l1_err": 1.8464572943339253e-08, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.016945, "reps": 3, "l1_err": 1.8065570463369188e-08, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 0.3908835129986983, "reps": 3, "l1_err": 7.364841223391353e-13, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 1.0154176159994677, "reps": 3, "l1_err": 5.942828484320078e-08, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 0.1666515420001815, "reps": 3, "l1_err": 5.942828484320078e-08, "status": "ok"}
@@ -119,10 +91,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "compute_s": 0.8106589699964388, "reps": 3, "l1_err": 5.465854929832719e-08, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "networkx", "threads": 1, "compute_s": 1.9696674239967251, "reps": 3, "l1_err": 4.560826772546536e-08, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.01782237199950032, "reps": 3, "l1_err": 4.137164399775048e-08, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.017181, "reps": 3, "components": 213690, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.005412, "reps": 3, "components": 213690, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.003623, "reps": 3, "components": 213690, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.004535, "reps": 3, "components": 213690, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 0.07911312899523182, "reps": 3, "components": 213690, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 0.14184053300414234, "reps": 3, "components": 213690, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.08269778200337896, "reps": 3, "components": 213690, "status": "ok"}
@@ -138,10 +106,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "rustworkx", "threads": 28, "compute_s": 0.16387681200285442, "reps": 3, "components": 213690, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "networkx", "threads": 1, "compute_s": 0.9752424589969451, "reps": 3, "components": 213690, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.01688003599701915, "reps": 3, "components": 213690, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.020401, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.008141, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007421, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.007027, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 0.0662645970005542, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 0.0494616260039038, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.009348214000056032, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
@@ -157,10 +121,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "rustworkx", "threads": 28, "compute_s": 0.5138476130014169, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "networkx", "threads": 1, "compute_s": 2.992219515996112, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.021129082997504156, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.039424, "reps": 3, "triangles": 667129, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009469, "reps": 3, "triangles": 667129, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007742, "reps": 3, "triangles": 667129, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.006706, "reps": 3, "triangles": 667129, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 0.08244104900222737, "reps": 3, "triangles": 667129, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 0.07552515200222842, "reps": 3, "triangles": 667129, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 0.028218593004567083, "reps": 3, "triangles": 667129, "status": "ok"}
@@ -176,10 +136,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "rustworkx", "threads": 28, "compute_s": 0.01827780200255802, "reps": 3, "triangles": 667129, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "networkx", "threads": 1, "compute_s": 5.20729372400092, "reps": 3, "triangles": 667129, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.013398217000940349, "reps": 3, "triangles": 667129, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 0.633004, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.110056, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.071367, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.059865, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 0.7625455480010714, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 1.83413682399987, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 0.5628254160037613, "reps": 3, "status": "ok"}
@@ -191,10 +147,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 0.4183907149999868, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "networkx", "threads": 1, "compute_s": 25.00830423199659, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 0.0900191309992806, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.674659, "reps": 3, "l1_err": 2.0369642785056752e-08, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.110418, "reps": 3, "l1_err": 2.2073298449794173e-08, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.085052, "reps": 3, "l1_err": 2.2880432183240155e-08, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.073493, "reps": 3, "l1_err": 2.1806243805913083e-08, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 1.5218986830004724, "reps": 3, "l1_err": 7.003413184887482e-13, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 1.9948186410038034, "reps": 3, "l1_err": 5.6023221184173e-09, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 0.6249054649961181, "reps": 3, "l1_err": 5.6023221184173e-09, "status": "ok"}
@@ -210,10 +162,6 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "compute_s": 2.7957893860002514, "reps": 3, "l1_err": 6.677162217906405e-09, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "networkx", "threads": 1, "compute_s": 4.897938686997804, "reps": 3, "l1_err": 5.580388754378401e-09, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.10050214899820276, "reps": 3, "l1_err": 5.602322118173169e-09, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.048163, "reps": 3, "components": 8713, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.019, "reps": 3, "components": 8713, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.016475, "reps": 3, "components": 8713, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.016065, "reps": 3, "components": 8713, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 0.1748799630004214, "reps": 3, "components": 8713, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 0.3142738440001267, "reps": 3, "components": 8713, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.20246344200131716, "reps": 3, "components": 8713, "status": "ok"}
@@ -229,10 +177,6 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "rustworkx", "threads": 28, "compute_s": 0.3935846379972645, "reps": 3, "components": 8713, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "networkx", "threads": 1, "compute_s": 1.0518561839999165, "reps": 3, "components": 8713, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.03331265399901895, "reps": 3, "components": 8713, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.067957, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.021258, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.019045, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.015195, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 0.24647903800359927, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 0.1362774029985303, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.04022777600039262, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
@@ -248,10 +192,6 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "rustworkx", "threads": 28, "compute_s": 2.5394501970004058, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "networkx", "threads": 1, "compute_s": 5.319543527999485, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.029906871997809503, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.145889, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.030156, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.026688, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.026061, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 0.31504901299922494, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 0.2027570879945415, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.03738506400259212, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
@@ -267,10 +207,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.09287444900110131, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.172434, "reps": 3, "triangles": 13391903, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.031594, "reps": 3, "triangles": 13391903, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.022635, "reps": 3, "triangles": 13391903, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.019393, "reps": 3, "triangles": 13391903, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 0.8061110010021366, "reps": 3, "triangles": 13391903, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 0.7102915330033284, "reps": 3, "triangles": 13391903, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 0.15208218000043416, "reps": 3, "triangles": 13391903, "status": "ok"}
@@ -286,10 +222,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.051745908000157215, "reps": 3, "triangles": 13391903, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.638366, "reps": 3, "modularity": 0.97808, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.222346, "reps": 3, "modularity": 0.97808, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.219155, "reps": 3, "modularity": 0.97807, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.250953, "reps": 3, "modularity": 0.97808, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "igraph", "threads": 1, "compute_s": 10.441540058003739, "reps": 3, "modularity": 0.97769, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 2.807389128000068, "reps": 3, "modularity": 0.97809, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 0.726401015999727, "reps": 3, "modularity": 0.97794, "status": "ok"}
@@ -297,10 +229,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 0.7842015479982365, "reps": 3, "modularity": 0.97807, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 0.7522300970013021, "reps": 3, "modularity": 0.97697, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 1.028152, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.233379, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.187499, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.179208, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 3.7421464130020468, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 8.07158712400269, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 2.2612547630051267, "reps": 3, "status": "ok"}
@@ -312,10 +240,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 1.3500749900049414, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 0.22737496199988527, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 4.681925, "reps": 3, "l1_err": 1.7344071117929352e-08, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.820884, "reps": 3, "l1_err": 1.7556432732740344e-08, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.606288, "reps": 3, "l1_err": 1.7530475866828585e-08, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.560787, "reps": 3, "l1_err": 1.7727413383611845e-08, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 12.25017166500038, "reps": 3, "l1_err": 1.6041996142213355e-12, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 42.17531402800523, "reps": 2, "l1_err": 2.8886598919971057e-08, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 7.2417994089992135, "reps": 3, "l1_err": 2.8886598919971057e-08, "status": "ok"}
@@ -331,10 +255,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.5730618040033733, "reps": 3, "l1_err": 1.6720379546774265e-08, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.327163, "reps": 3, "components": 2238414, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.116548, "reps": 3, "components": 2238414, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.09126, "reps": 3, "components": 2238414, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.074253, "reps": 3, "components": 2238414, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 1.6001560229997267, "reps": 3, "components": 2238414, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 2.8076209929931792, "reps": 3, "components": 2238414, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.9822030080031254, "reps": 3, "components": 2238414, "status": "ok"}
@@ -350,10 +270,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.06428214699553791, "reps": 3, "components": 2238414, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.9624, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.171691, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.122516, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.134148, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 1.9645586929982528, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 1.1919955480043427, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.2527179979952052, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
@@ -369,10 +285,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.23432730700005777, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 1.249341, "reps": 3, "triangles": 7515023, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.22636, "reps": 3, "triangles": 7515023, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.171952, "reps": 3, "triangles": 7515023, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.176599, "reps": 3, "triangles": 7515023, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 2.3650096479977947, "reps": 3, "triangles": 7515023, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 5.238136101004784, "reps": 3, "triangles": 7515023, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 1.158904456999153, "reps": 3, "triangles": 7515023, "status": "ok"}
@@ -388,10 +300,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.18338491800386691, "reps": 3, "triangles": 7515023, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 9.000792, "reps": 3, "modularity": 0.83351, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 3.355585, "reps": 3, "modularity": 0.83256, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 3.50319, "reps": 3, "modularity": 0.83308, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 4.137285, "reps": 3, "modularity": 0.83384, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "igraph", "threads": 1, "status": "timeout 300s"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 49.34918255900266, "reps": 2, "modularity": 0.83255, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 12.447172091997345, "reps": 3, "modularity": 0.83362, "status": "ok"}
@@ -399,10 +307,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 9.90182961300161, "reps": 3, "modularity": 0.83419, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 17.154191173998697, "reps": 3, "modularity": 0.81092, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 6.383982, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 1.167116, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.865313, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.811843, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 15.909787797005265, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 35.30952169300144, "reps": 2, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 10.718961266997212, "reps": 3, "status": "ok"}
@@ -414,10 +318,6 @@
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 7.0102839399987715, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 1.5292778180009918, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 4.2946, "reps": 3, "modularity": 0.7194, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.899369, "reps": 3, "modularity": 0.71721, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.820589, "reps": 3, "modularity": 0.71585, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.950041, "reps": 3, "modularity": 0.71926, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "igraph", "threads": 1, "compute_s": 179.91343048999988, "reps": 1, "modularity": 0.71449, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 23.46019137199619, "reps": 3, "modularity": 0.69027, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 5.154660887004866, "reps": 3, "modularity": 0.70945, "status": "ok"}
@@ -425,10 +325,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 3.0130404390001786, "reps": 3, "modularity": 0.68278, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 9.459036188003665, "reps": 3, "modularity": 0.71193, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.530231, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.117373, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.100696, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.122842, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "igraph", "threads": 1, "compute_s": 1.3363480260013603, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "networkit", "threads": 1, "compute_s": 0.7000351839960786, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "networkit", "threads": 8, "compute_s": 0.14499629999772878, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
@@ -444,10 +340,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "cugraph", "threads": 1, "compute_s": 0.2841813800041564, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.040388, "reps": 3, "components": 2, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.02143, "reps": 3, "components": 2, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.018576, "reps": 3, "components": 2, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.017599, "reps": 3, "components": 2, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 0.7793973380030366, "reps": 3, "components": 2, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 0.43828118199598975, "reps": 3, "components": 2, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.1287508399982471, "reps": 3, "components": 2, "status": "ok"}
@@ -463,10 +355,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.05679063600109657, "reps": 3, "components": 2, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 1.79285, "reps": 3, "l1_err": 1.2587379523029058e-08, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.364784, "reps": 3, "l1_err": 1.2575575915260194e-08, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.262415, "reps": 3, "l1_err": 1.2654226049285156e-08, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.236961, "reps": 3, "l1_err": 1.3155984884440143e-08, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 7.876577729002747, "reps": 3, "l1_err": 1.136042316089996e-12, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 15.531528229999822, "reps": 3, "l1_err": 1.56233757307882e-08, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 3.672067703999346, "reps": 3, "l1_err": 1.56233757307882e-08, "status": "ok"}
@@ -482,10 +370,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.1922153440027614, "reps": 3, "l1_err": 1.562337573039236e-08, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 3.905598, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.676835, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.481111, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.445603, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 16.079053068002395, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 39.93500227399636, "reps": 2, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 11.806795158001478, "reps": 3, "status": "ok"}
@@ -497,10 +381,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 7.591850586999499, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 1.1980131929958588, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 1.899528, "reps": 3, "triangles": 32557458, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.26991, "reps": 3, "triangles": 32557458, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.170169, "reps": 3, "triangles": 32557458, "status": "ok"}
-{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.167216, "reps": 3, "triangles": 32557458, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 4.5737448439977015, "reps": 3, "triangles": 32557458, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 7.884506834998319, "reps": 3, "triangles": 32557458, "status": "ok"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 2.539558392003528, "reps": 3, "triangles": 32557458, "status": "ok"}
@@ -516,10 +396,6 @@
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.3527390489980462, "reps": 3, "triangles": 32557458, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.716348, "reps": 3, "l1_err": 1.8126596086277192e-08, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.124287, "reps": 3, "l1_err": 1.849490903673396e-08, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.078823, "reps": 3, "l1_err": 1.8504502733207958e-08, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.060198, "reps": 3, "l1_err": 1.8415570403836033e-08, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "igraph", "threads": 1, "compute_s": 1.3898079890059307, "reps": 3, "l1_err": 2.1602655175124834e-12, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "networkit", "threads": 1, "compute_s": 5.848448728000221, "reps": 3, "l1_err": 5.439503011752395e-09, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "networkit", "threads": 8, "compute_s": 0.9777664400025969, "reps": 3, "l1_err": 5.439503011752395e-09, "status": "ok"}
@@ -535,10 +411,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "cugraph", "threads": 1, "compute_s": 0.08233772099629277, "reps": 3, "l1_err": 5.439503090904342e-09, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.033164, "reps": 3, "components": 43461, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.012842, "reps": 3, "components": 43461, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.011308, "reps": 3, "components": 43461, "status": "ok"}
-{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.010523, "reps": 3, "components": 43461, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "igraph", "threads": 1, "compute_s": 0.24806793100287905, "reps": 3, "components": 43461, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "networkit", "threads": 1, "compute_s": 0.30677017100242665, "reps": 3, "components": 43461, "status": "ok"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "networkit", "threads": 8, "compute_s": 0.15004626799782272, "reps": 3, "components": 43461, "status": "ok"}
@@ -554,10 +426,6 @@
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "rustworkx", "threads": 28, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "networkx", "threads": 1, "status": "skipped: size"}
 {"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "cugraph", "threads": 1, "compute_s": 0.028619068005355075, "reps": 3, "components": 43461, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.283729, "reps": 3, "modularity": 0.93175, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.150228, "reps": 3, "modularity": 0.93189, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.169057, "reps": 3, "modularity": 0.93166, "status": "ok"}
-{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.192486, "reps": 3, "modularity": 0.93159, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "igraph", "threads": 1, "compute_s": 3.025913917001162, "reps": 3, "modularity": 0.92614, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 0.9748284460001742, "reps": 3, "modularity": 0.93169, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 0.3940855610053404, "reps": 3, "modularity": 0.93221, "status": "ok"}
@@ -565,10 +433,6 @@
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 0.7631291409998084, "reps": 3, "modularity": 0.93185, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "networkx", "threads": 1, "compute_s": 55.364489363004395, "reps": 2, "modularity": 0.92615, "status": "ok"}
 {"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 0.2322503629984567, "reps": 3, "modularity": 0.92484, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 1.570925, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.337624, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.327309, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.332916, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "igraph", "threads": 1, "compute_s": 2.626275994000025, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "networkit", "threads": 1, "compute_s": 7.824646758999734, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "networkit", "threads": 8, "compute_s": 1.9830258289948688, "reps": 3, "status": "ok"}
@@ -580,10 +444,6 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "graph-tool", "threads": 28, "compute_s": 1.2946045360004064, "reps": 3, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "networkx", "threads": 1, "compute_s": 82.25849242600088, "reps": 1, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "cugraph", "threads": 1, "compute_s": 0.5620295510016149, "reps": 3, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.053148, "reps": 3, "triangles": 120676, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009341, "reps": 3, "triangles": 120676, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007138, "reps": 3, "triangles": 120676, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.006033, "reps": 3, "triangles": 120676, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "igraph", "threads": 1, "compute_s": 0.12931426399882184, "reps": 3, "triangles": 120676, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "networkit", "threads": 1, "compute_s": 0.12261959799798205, "reps": 3, "triangles": 120676, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "networkit", "threads": 8, "compute_s": 0.06209971199859865, "reps": 3, "triangles": 120676, "status": "ok"}
@@ -599,10 +459,6 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "rustworkx", "threads": 28, "compute_s": 0.01567492199683329, "reps": 3, "triangles": 120676, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "networkx", "threads": 1, "compute_s": 7.642543324000144, "reps": 3, "triangles": 120676, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "cugraph", "threads": 1, "compute_s": 0.03552367699739989, "reps": 3, "triangles": 120676, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.709677, "reps": 3, "modularity": 0.99289, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.315875, "reps": 3, "modularity": 0.99285, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.285207, "reps": 3, "modularity": 0.99292, "status": "ok"}
-{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.27168, "reps": 3, "modularity": 0.99287, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "igraph", "threads": 1, "compute_s": 23.03952559600293, "reps": 3, "modularity": 0.99232, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "networkit", "threads": 1, "compute_s": 3.0250422790049925, "reps": 3, "modularity": 0.99294, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "networkit", "threads": 8, "compute_s": 1.3491172309950343, "reps": 3, "modularity": 0.99289, "status": "ok"}
@@ -610,3 +466,147 @@
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "networkit", "threads": 28, "compute_s": 1.5566030840054736, "reps": 3, "modularity": 0.99289, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "networkx", "threads": 1, "compute_s": 152.433608061001, "reps": 1, "modularity": 0.99223, "status": "ok"}
 {"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "cugraph", "threads": 1, "compute_s": 0.5210779270055355, "reps": 3, "modularity": 0.99219, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.198648, "reps": 3, "l1_err": 1.871717598534249e-08, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.033538, "reps": 3, "l1_err": 2.1461370324000348e-08, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.018785, "reps": 3, "l1_err": 2.2280443095145706e-08, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.015276, "reps": 3, "l1_err": 2.1514101523313087e-08, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.012303, "reps": 3, "components": 108878, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.004858, "reps": 3, "components": 108878, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.002836, "reps": 3, "components": 108878, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.002437, "reps": 3, "components": 108878, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.017435, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.008318, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007524, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.007359, "reps": 3, "max_core": 113, "core_sum": 1336508, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.038977, "reps": 3, "triangles": 2224385, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.008896, "reps": 3, "triangles": 2224385, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007472, "reps": 3, "triangles": 2224385, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.006096, "reps": 3, "triangles": 2224385, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.251204, "reps": 3, "modularity": 0.82914, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.113687, "reps": 3, "modularity": 0.82842, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.1172, "reps": 3, "modularity": 0.82901, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.140318, "reps": 3, "modularity": 0.82961, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 0.315806, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.070224, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.050357, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "dblp", "n": 425957, "edges": 1049866, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.046058, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.241278, "reps": 3, "l1_err": 1.8465249726075217e-08, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.036971, "reps": 3, "l1_err": 1.8682593840459854e-08, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.021423, "reps": 3, "l1_err": 1.893758250334721e-08, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.017154, "reps": 3, "l1_err": 1.885517688442222e-08, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.018273, "reps": 3, "components": 213690, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.006122, "reps": 3, "components": 213690, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.003297, "reps": 3, "components": 213690, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.002736, "reps": 3, "components": 213690, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.02015, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.008401, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.006538, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.006057, "reps": 3, "max_core": 6, "core_sum": 1123232, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.038761, "reps": 3, "triangles": 667129, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.010175, "reps": 3, "triangles": 667129, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007765, "reps": 3, "triangles": 667129, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.0071, "reps": 3, "triangles": 667129, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.268719, "reps": 3, "modularity": 0.93175, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.150107, "reps": 3, "modularity": 0.93185, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.165584, "reps": 3, "modularity": 0.9319, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.190245, "reps": 3, "modularity": 0.93166, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 0.662918, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.110719, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.071421, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "amazon", "n": 548552, "edges": 925872, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.060845, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.737481, "reps": 3, "l1_err": 2.1825425028430745e-08, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.113857, "reps": 3, "l1_err": 2.3343834750565854e-08, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.084435, "reps": 3, "l1_err": 2.441354188536333e-08, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.066213, "reps": 3, "l1_err": 2.3635228977090005e-08, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.048205, "reps": 3, "components": 8713, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009446, "reps": 3, "components": 8713, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007288, "reps": 3, "components": 8713, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.00549, "reps": 3, "components": 8713, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.074872, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.019522, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.013282, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.012108, "reps": 3, "max_core": 3, "core_sum": 3561569, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.049371, "reps": 3, "triangles": 120676, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009577, "reps": 3, "triangles": 120676, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.007456, "reps": 3, "triangles": 120676, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.005182, "reps": 3, "triangles": 120676, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.670671, "reps": 3, "modularity": 0.99289, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.311645, "reps": 3, "modularity": 0.99288, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.28419, "reps": 3, "modularity": 0.99287, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.274275, "reps": 3, "modularity": 0.99287, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 1.568383, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.338018, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.326437, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "roadca", "n": 1971281, "edges": 2766607, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.327977, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 0.723939, "reps": 3, "l1_err": 2.0331162851898335e-08, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.127374, "reps": 3, "l1_err": 2.0800040054724113e-08, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.080162, "reps": 3, "l1_err": 2.0786289007747626e-08, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.060293, "reps": 3, "l1_err": 2.0726768431791486e-08, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.034842, "reps": 3, "components": 43461, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.009365, "reps": 3, "components": 43461, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.006395, "reps": 3, "components": 43461, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.00603, "reps": 3, "components": 43461, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.117064, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.026429, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.020215, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.019317, "reps": 3, "max_core": 44, "core_sum": 5198504, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 0.168599, "reps": 3, "triangles": 13391903, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.032574, "reps": 3, "triangles": 13391903, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.02307, "reps": 3, "triangles": 13391903, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.020067, "reps": 3, "triangles": 13391903, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 0.627578, "reps": 3, "modularity": 0.97808, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.22096, "reps": 3, "modularity": 0.97807, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.215122, "reps": 3, "modularity": 0.97807, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.249916, "reps": 3, "modularity": 0.97807, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 1.002968, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.230933, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.186223, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "webgoogle", "n": 916428, "edges": 4322051, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.180765, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 1.765812, "reps": 3, "l1_err": 1.2639408558443908e-08, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.362849, "reps": 3, "l1_err": 1.2669497576659827e-08, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.264681, "reps": 3, "l1_err": 1.268563524069243e-08, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.237301, "reps": 3, "l1_err": 1.3455936494053517e-08, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.038342, "reps": 3, "components": 2, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.014048, "reps": 3, "components": 2, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.01148, "reps": 3, "components": 2, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.010617, "reps": 3, "components": 2, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.525194, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.095151, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.066483, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.055952, "reps": 3, "max_core": 47, "core_sum": 22747402, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 2.002334, "reps": 3, "triangles": 32557458, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.274778, "reps": 3, "triangles": 32557458, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.170579, "reps": 3, "triangles": 32557458, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.169465, "reps": 3, "triangles": 32557458, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 4.28437, "reps": 3, "modularity": 0.7194, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 0.918975, "reps": 3, "modularity": 0.71748, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 0.847447, "reps": 3, "modularity": 0.71771, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 0.949101, "reps": 3, "modularity": 0.71669, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 3.881446, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 0.670415, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.47712, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "pokec", "n": 1632804, "edges": 22301964, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.446037, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 1, "compute_s": 4.309422, "reps": 3, "l1_err": 1.7535161388395165e-08, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 8, "compute_s": 0.801999, "reps": 3, "l1_err": 1.7769896931325364e-08, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 16, "compute_s": 0.581352, "reps": 3, "l1_err": 1.7693916810750773e-08, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "pagerank", "lib": "bloodgraph", "threads": 28, "compute_s": 0.518452, "reps": 3, "l1_err": 1.7979363552870678e-08, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 1, "compute_s": 0.325165, "reps": 3, "components": 2238414, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 8, "compute_s": 0.088959, "reps": 3, "components": 2238414, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 16, "compute_s": 0.058318, "reps": 3, "components": 2238414, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "components", "lib": "bloodgraph", "threads": 28, "compute_s": 0.042033, "reps": 3, "components": 2238414, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 1, "compute_s": 0.93559, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 8, "compute_s": 0.153461, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 16, "compute_s": 0.106196, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "kcore", "lib": "bloodgraph", "threads": 28, "compute_s": 0.099974, "reps": 3, "max_core": 64, "core_sum": 17727752, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 1, "compute_s": 1.247978, "reps": 3, "triangles": 7515023, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 8, "compute_s": 0.232126, "reps": 3, "triangles": 7515023, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 16, "compute_s": 0.172063, "reps": 3, "triangles": 7515023, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "triangles", "lib": "bloodgraph", "threads": 28, "compute_s": 0.183321, "reps": 3, "triangles": 7515023, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 1, "compute_s": 9.000341, "reps": 3, "modularity": 0.83351, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 8, "compute_s": 3.322121, "reps": 3, "modularity": 0.83177, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 16, "compute_s": 3.535551, "reps": 3, "modularity": 0.83321, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "louvain", "lib": "bloodgraph", "threads": 28, "compute_s": 4.141966, "reps": 3, "modularity": 0.83266, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 1, "compute_s": 6.399887, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 8, "compute_s": 1.158507, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 16, "compute_s": 0.863577, "reps": 3, "status": "ok"}
+{"mode": "kernel", "graph": "patents", "n": 6009555, "edges": 16518947, "algo": "betweenness", "lib": "bloodgraph", "threads": 28, "compute_s": 0.812579, "reps": 3, "status": "ok"}

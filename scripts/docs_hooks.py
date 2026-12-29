@@ -35,7 +35,7 @@ DATASETS = {
     "pokec": ("Pokec", "heldout", "Friendships in a Slovak social network", SNAP + "soc-Pokec.html"),
     "patents": ("US patents", "heldout", "Citations between patents", SNAP + "cit-Patents.html"),
 }
-GROUPS = {"social": "Social network", "synthetic": "Synthetic", "heldout": "Held-out"}
+GROUPS = {"social": "Social network", "synthetic": "Synthetic", "heldout": "Real-world"}
 
 
 def load(name):

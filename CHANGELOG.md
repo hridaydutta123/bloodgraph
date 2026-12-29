@@ -8,6 +8,9 @@
   benchmark, which has been withdrawn.
 - Label propagation oscillated and left most vertices as singletons.
 - Tab-separated edge lists (SNAP) are accepted.
+- `import --weights` was documented but rejected.
+- `import` now says when an edge list repeats edges, which count towards degrees and
+  triangles. `--simple` drops the repeats and self-loops.
 - One stray huge vertex id no longer allocates a slot for every id below it.
 - `--profile` was ignored; it now reports load and compute time.
 
@@ -19,12 +22,16 @@
   updates in place, starting in single precision.
 - Louvain visits vertices in random windows: LiveJournal 1.7 s with 8 threads, at the same
   modularity as one thread.
+- k-core peels several levels per round, and components runs in parallel from start to
+  finish: up to 1.8x and 2.9x faster than the first benchmarked build. PageRank stays in
+  single precision longer, 6-8% faster on LiveJournal and US patents and about 10% slower
+  on the 1M-vertex grid.
 - Full exports and degree ranking are O(n log n) instead of O(n^2).
 
 ### Benchmarks
 - `bench/scale_bench.py`: up to 117M edges against igraph, NetworKit, graph-tool,
   rustworkx, NetworkX and cuGraph. Results in `bench/SCALE_RESULTS.md`, including six
-  networks that were not used for tuning.
+  networks added after the first round of tuning.
 
 ## 0.12.0 — 2026-12-27
 

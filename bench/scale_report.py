@@ -7,8 +7,8 @@ H = os.path.dirname(os.path.abspath(__file__))
 LIBS = ["bloodgraph", "networkit", "graph-tool", "igraph", "rustworkx", "networkx", "cugraph"]
 HEAD = ["bloodgraph", "NetworKit", "graph-tool", "igraph", "rustworkx", "NetworkX", "cuGraph (GPU)"]
 CPU = LIBS[1:6]
-NAMES = {"dblp": "com-DBLP (held out)", "amazon": "com-Amazon (held out)", "roadca": "roadNet-CA (held out)",
-         "webgoogle": "web-Google (held out)", "pokec": "soc-Pokec (held out)", "patents": "cit-Patents (held out)",
+NAMES = {"dblp": "com-DBLP (added later)", "amazon": "com-Amazon (added later)", "roadca": "roadNet-CA (added later)",
+         "webgoogle": "web-Google (added later)", "pokec": "soc-Pokec (added later)", "patents": "cit-Patents (added later)",
          "youtube": "com-Youtube", "grid1m": "Grid 1000x1000", "ba1m": "Barabasi-Albert 1M",
          "livejournal": "com-LiveJournal", "orkut": "com-Orkut"}
 
@@ -143,11 +143,15 @@ def main():
   NetworkX and cuGraph pick their own. These scores were not cross-checked at this scale.
 - cuGraph time excludes the copy to the GPU. It could not build com-Orkut in 8 GB; that is a
   limit of this card and is not counted as a win.
-- bloodgraph rows come from its final build. It was tuned on Youtube, the
-  grid, Barabasi-Albert, LiveJournal and Orkut. The six held-out graphs were only added
-  afterwards, with that build frozen. Libraries were run as released with default settings.
-- Held-out graphs are read as undirected, without duplicate edges or self-loops. 12 of the 36
-  held-out comparisons were rerun for every engine, because other work had disturbed them.
+- bloodgraph was tuned on Youtube, the grid, Barabasi-Albert, LiveJournal and Orkut. The six
+  graphs marked "added later" were first run with that build frozen: 33 of 36 against CPU
+  libraries, 34 of 36 against cuGraph (commit 61cf635). k-core and components were then
+  improved, partly using those graphs, so they are no longer an untouched test. All
+  bloodgraph rows here come from the improved build; other rows were not rerun. Libraries were run as released with default settings.
+- The added graphs are read as undirected, without duplicate edges or self-loops. 12 of their
+  36 comparisons were rerun for every engine, because other work had disturbed them.
+- k-core on Barabasi-Albert is too close to call: in a second side-by-side run NetworKit won,
+  18.6 against 20.6 ms.
 - Margins of a few percent are within run-to-run noise. Treat them as ties.
 """)
     p("## Best thread count\n")

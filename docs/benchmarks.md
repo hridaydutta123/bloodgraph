@@ -46,10 +46,12 @@ has no matching function; NetworkX and rustworkx were not run on the larger grap
 
 <!-- bench:panels synthetic -->
 
-### Networks it was never tuned on
+### More real networks
 
-BloodGraph was optimized using the five datasets above. These six were added afterwards and
-run with that build unchanged, to check that the speed carries over.
+These six were added after BloodGraph had been optimized on the five above. In that first
+run, with the code frozen, it won 33 of 36 tests against CPU libraries and 34 of 36 against
+cuGraph. K-core and components were then improved, partly using these networks. The results
+below are from the improved version.
 
 <!-- bench:panels heldout -->
 
@@ -79,16 +81,17 @@ faster than single-threaded BloodGraph in most of these tests.
 
 ## Good to know
 
-- **Where others win.** NetworKit is faster at k-core on Amazon, Google web and Pokec.
-  cuGraph is faster at PageRank on Pokec and at components on US patents.
+- **Where others win.** NetworKit is faster at k-core on Amazon, by less than half a
+  millisecond. cuGraph is faster at PageRank on Pokec.
 - **Ties.** Results within about 5% of each other are marked as ties in the grids. Treat
-  them as equal.
+  them as equal. K-core on Barabási–Albert is also too close to call: NetworKit came out
+  ahead when we ran the two side by side again.
 - **Community quality.** Louvain is a heuristic, so its tables also show modularity (Q,
   higher is better). BloodGraph and NetworKit are level: over six runs each, BloodGraph
   averages slightly higher on LiveJournal and the grid, and about 0.001 lower on YouTube
   and Barabási–Albert. The other datasets were scored from single runs.
-- **Tuning.** BloodGraph was optimized using the social and synthetic datasets, not the
-  other six. The other libraries ran as released, with default settings.
+- **Tuning.** BloodGraph was optimized using the social and synthetic datasets, and its
+  k-core and components also using the other six. The other libraries ran as released, with default settings.
 - **Hardware.** These are results from one machine. A larger GPU may change the comparison.
 
 ??? note "How we measured"

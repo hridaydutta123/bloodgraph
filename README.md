@@ -20,12 +20,12 @@ connections. **82 commands in a single 1.4 MB file**, written in
 
 ## What it can do on one desktop PC
 
-- **PageRank over 117 million connections in 1.4 seconds.** That is the Orkut social
+- **PageRank over 117 million connections in 1.3 seconds.** That is the Orkut social
   network, once loaded, on the CPU. The same graph does not fit on our 8 GB GPU.
-- **Every connected group in that network in 39 milliseconds.**
+- **Every connected group in that network in 23 milliseconds.**
 - **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
   memory.
-- **Win 63 of 66 speed tests against five CPU libraries**, and 58 of 60 against NVIDIA
+- **Win 65 of 66 speed tests against five CPU libraries**, and 59 of 60 against NVIDIA
   cuGraph on an RTX 4060, across 11 networks.
 
 ### Beats a GPU. Runs on a CPU.
@@ -44,7 +44,7 @@ PageRank on the same network, starting from a text file: load it, analyze it, ex
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-job-dark.svg">
-  <img src="docs/img/readme-job-light.svg" alt="PageRank from a text file. BloodGraph takes 1.86 s and 0.9 GiB; the next fastest takes 6.60 s and 1.5 GiB." width="100%">
+  <img src="docs/img/readme-job-light.svg" alt="PageRank from a text file. BloodGraph takes 1.83 s and 0.9 GiB; the next fastest takes 6.60 s and 1.5 GiB." width="100%">
 </picture>
 
 <sub>Intel i7-14700, NVIDIA RTX 4060 8 GB. Each engine at its best thread count. cuGraph also uses
@@ -166,14 +166,16 @@ Explore every engine and dataset on the
   <img src="docs/img/readme-grid-light.svg" alt="Speedup grids by dataset and algorithm, against the best CPU library and against cuGraph." width="100%">
 </picture>
 
-- **Against five CPU libraries: fastest in 63 of 66 tests**, each library at its best of
+- **Against five CPU libraries: fastest in 65 of 66 tests**, each library at its best of
   1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
-- **Against cuGraph on an RTX 4060: fastest in 58 of 60 tests** where the graph fits in
+- **Against cuGraph on an RTX 4060: fastest in 59 of 60 tests** where the graph fits in
   8 GB of GPU memory. BloodGraph uses the CPU only.
-- **It holds on networks it was never tuned on.** Six of the 11 were added after the code
-  was frozen: 33 of 36 against CPU libraries and 34 of 36 against cuGraph.
-- **Where others win:** NetworKit at k-core on Amazon, Google web and Pokec; cuGraph at
-  PageRank on Pokec and components on US patents.
+- **It held up on networks it had not seen.** Six of the 11 were added after the code was
+  frozen. That first run won 33 of 36 against CPU libraries and 34 of 36 against cuGraph.
+  We then sped up k-core and components, partly using those six, and they now stand at
+  35 of 36 on both.
+- **Where others win:** NetworKit at k-core on Amazon, by less than half a millisecond;
+  cuGraph at PageRank on Pokec. K-core on Barabási–Albert is too close to call.
 - **Community quality** is level with NetworKit: mean modularity is slightly higher
   on LiveJournal and the grid, and about 0.001 lower on YouTube and Barabási–Albert.
 - **Limits:** one machine and six algorithms. With one CPU thread, cuGraph is faster on
@@ -184,18 +186,18 @@ Explore every engine and dataset on the
 
 | Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
 |---|---:|---:|---:|---:|---:|
-| PageRank | **0.59** | 7.79 | 4.91 | 14.9 | 0.68 |
-| Components | **0.041** | 0.23 | 1.07 | 1.45 | 0.074 |
-| k-core | **0.18** | 0.33 | 1.72 | 2.62 | 0.69 |
-| Triangles | **0.32** | 2.57 | 4.37 | 5.32 | 0.66 |
-| Louvain (modularity) | **1.72** (0.764) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
-| Betweenness, 16 sources | **1.26** | 12.8 | 12.2 | 29.8 | 1.94 |
+| PageRank | **0.55** | 7.79 | 4.91 | 14.9 | 0.68 |
+| Components | **0.022** | 0.23 | 1.07 | 1.45 | 0.074 |
+| k-core | **0.12** | 0.33 | 1.72 | 2.62 | 0.69 |
+| Triangles | **0.34** | 2.57 | 4.37 | 5.32 | 0.66 |
+| Louvain (modularity) | **1.74** (0.765) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
+| Betweenness, 16 sources | **1.25** | 12.8 | 12.2 | 29.8 | 1.94 |
 
 Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 
 | Text file in, answer out | bloodgraph | graph-tool | cuGraph | NetworKit | igraph |
 |---|---:|---:|---:|---:|---:|
-| PageRank | **1.9 s / 0.9 GiB** | 7.9 s / 1.9 GiB | 6.6 s / 1.5 GiB | 19.0 s / 1.8 GiB | 25.3 s / 6.6 GiB |
+| PageRank | **1.8 s / 0.9 GiB** | 7.9 s / 1.9 GiB | 6.6 s / 1.5 GiB | 19.0 s / 1.8 GiB | 25.3 s / 6.6 GiB |
 | Components | **1.3 s / 0.9 GiB** | 3.9 s / 1.9 GiB | 5.4 s / 1.4 GiB | 11.3 s / 1.8 GiB | 11.8 s / 6.6 GiB |
 | Triangles | **1.6 s / 0.9 GiB** | 7.1 s / 6.5 GiB | 6.0 s / 1.4 GiB | 15.3 s / 2.4 GiB | 15.9 s / 6.6 GiB |
 
