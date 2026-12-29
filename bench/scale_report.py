@@ -145,13 +145,15 @@ def main():
   limit of this card and is not counted as a win.
 - bloodgraph was tuned on Youtube, the grid, Barabasi-Albert, LiveJournal and Orkut. The six
   graphs marked "added later" were first run with that build frozen: 33 of 36 against CPU
-  libraries, 34 of 36 against cuGraph (commit 61cf635). k-core and components were then
+  libraries, 34 of 36 against cuGraph (commit 61cf635). PageRank, k-core and components were then
   improved, partly using those graphs, so they are no longer an untouched test. All
   bloodgraph rows here come from the improved build; other rows were not rerun. Libraries were run as released with default settings.
 - The added graphs are read as undirected, without duplicate edges or self-loops. 12 of their
   36 comparisons were rerun for every engine, because other work had disturbed them.
-- k-core on Barabasi-Albert is too close to call: in a second side-by-side run NetworKit won,
-  18.6 against 20.6 ms.
+- k-core on Amazon and Barabasi-Albert is a tie with NetworKit: the gap is about 4%, and an
+  earlier run of a slightly older bloodgraph build had NetworKit ahead on both.
+- On undirected graphs bloodgraph's PageRank uses over-relaxation, so it needs fewer sweeps
+  than plain power iteration. All engines are held to the same reference (see above).
 - Margins of a few percent are within run-to-run noise. Treat them as ties.
 """)
     p("## Best thread count\n")

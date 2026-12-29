@@ -23,9 +23,9 @@
 - Louvain visits vertices in random windows: LiveJournal 1.7 s with 8 threads, at the same
   modularity as one thread.
 - k-core peels several levels per round, and components runs in parallel from start to
-  finish: up to 1.8x and 2.9x faster than the first benchmarked build. PageRank stays in
-  single precision longer, 6-8% faster on LiveJournal and US patents and about 10% slower
-  on the 1M-vertex grid.
+  finish: up to 1.8x and 2.9x faster than the first benchmarked build.
+- PageRank on undirected graphs uses over-relaxation when plain sweeps converge slowly:
+  Orkut 1.38 s -> 0.70 s, LiveJournal 0.59 s -> 0.29 s, with a smaller error.
 - Full exports and degree ranking are O(n log n) instead of O(n^2).
 
 ### Benchmarks
