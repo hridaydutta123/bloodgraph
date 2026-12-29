@@ -20,6 +20,7 @@ import argparse
 import json
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -131,12 +132,21 @@ def timed(cmd, t, timeout):
     """(wall_s, peak_rss_mib, stdout) of one cold process."""
     with tempfile.NamedTemporaryFile("r") as f:
         t0 = time.perf_counter()
-        p = subprocess.run(["/usr/bin/time", "-o", f.name, "-f", "%M"] + cmd, env=env_for(t),
-                           capture_output=True, text=True, timeout=timeout)
+        p = subprocess.Popen(["/usr/bin/time", "-o", f.name, "-f", "%M"] + cmd, env=env_for(t),
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                             start_new_session=True)
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            # kill the whole group: killing only `time` would leave the worker
+            # running and slow down everything measured after it
+            os.killpg(p.pid, signal.SIGKILL)
+            p.communicate()
+            raise
         wall = time.perf_counter() - t0
         if p.returncode:
-            raise RuntimeError((p.stderr.strip().split("\n") or ["?"])[-1][:200])
-        return wall, int(f.read().split()[-1]) / 1024, p.stdout
+            raise RuntimeError((err.strip().split("\n") or ["?"])[-1][:200])
+        return wall, int(f.read().split()[-1]) / 1024, out
 
 
 def main():
