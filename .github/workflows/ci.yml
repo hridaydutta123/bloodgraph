@@ -129,7 +129,7 @@ jobs:
           ./bloodgraph pagerank /tmp/net.bgraph --top 3
 
       - name: Attach binary to the release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
-          files: bloodgraph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${{ inputs.tag || github.ref_name }}" bloodgraph --clobber
