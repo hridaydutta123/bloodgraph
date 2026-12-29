@@ -2,57 +2,327 @@
 
 - The page band (overrides/main.html) shows the title, so the first <h1> is
   removed from the page body.
-- `<!-- bench-chart -->` becomes a chart drawn from bench/results/, so the
-  picture cannot drift from the published measurements.
+- `<!-- bench:NAME ARG -->` markers become charts and tables drawn from
+  bench/results/, so the pages cannot drift from the published measurements.
 """
 import html as h
 import json
+import math
 import os
 import re
 
-RESULTS = os.path.join(os.path.dirname(__file__), "..", "bench", "results", "scale_kernel.jsonl")
-MARK = "<!-- bench-chart -->"
+RESULTS = os.path.join(os.path.dirname(__file__), "..", "bench", "results")
 ENGINES = [("bloodgraph", "bloodgraph"), ("networkit", "NetworKit"), ("graph-tool", "graph-tool"),
-           ("igraph", "igraph"), ("cugraph", "cuGraph (GPU)")]
-PANELS = [("pagerank", "PageRank"), ("components", "Components"), ("kcore", "k-core"),
-          ("triangles", "Triangles"), ("louvain", "Louvain"), ("betweenness", "Betweenness, 16 sources")]
+           ("igraph", "igraph"), ("rustworkx", "rustworkx"), ("networkx", "NetworkX"),
+           ("cugraph", "cuGraph (GPU)")]
+NAME = dict(ENGINES)
+CPU = [k for k, _ in ENGINES if k not in ("bloodgraph", "cugraph")]
+HOME = ["bloodgraph", "networkit", "graph-tool", "igraph", "cugraph"]
+ALGOS = [("pagerank", "PageRank"), ("components", "Components"), ("kcore", "k-core"),
+         ("triangles", "Triangles"), ("louvain", "Louvain"), ("betweenness", "Betweenness")]
+SNAP = "https://snap.stanford.edu/data/"
+# id: (name, group, what it is, source)
+DATASETS = {
+    "youtube": ("YouTube", "social", "Friendships between YouTube users", SNAP + "com-Youtube.html"),
+    "livejournal": ("LiveJournal", "social", "Friendships in a blogging community", SNAP + "com-LiveJournal.html"),
+    "orkut": ("Orkut", "social", "Friendships in a social network", SNAP + "com-Orkut.html"),
+    "ba1m": ("Barabási–Albert 1M", "synthetic", "Scale-free: a few hubs, many small vertices", None),
+    "grid1m": ("Grid 1000 × 1000", "synthetic", "Flat mesh, like a road map or a sensor field", None),
+    "dblp": ("DBLP", "heldout", "Co-authorship in computer science", SNAP + "com-DBLP.html"),
+    "amazon": ("Amazon", "heldout", "Products bought together", SNAP + "com-Amazon.html"),
+    "roadca": ("California roads", "heldout", "Road intersections and segments", SNAP + "roadNet-CA.html"),
+    "webgoogle": ("Google web", "heldout", "Links between web pages", SNAP + "web-Google.html"),
+    "pokec": ("Pokec", "heldout", "Friendships in a Slovak social network", SNAP + "soc-Pokec.html"),
+    "patents": ("US patents", "heldout", "Citations between patents", SNAP + "cit-Patents.html"),
+}
+GROUPS = {"social": "Social network", "synthetic": "Synthetic", "heldout": "Held-out"}
+
+
+def load(name):
+    path = os.path.join(RESULTS, name)
+    if not os.path.exists(path):
+        return []
+    with open(path) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
+KERNEL = load("scale_kernel.jsonl") + load("heldout_kernel.jsonl")
+JOBS = load("scale_job.jsonl")
+PRESENT = [g for g in DATASETS if any(r["graph"] == g for r in KERNEL)]
+
+
+def rows(graph, algo, lib):
+    return [r for r in KERNEL if (r["graph"], r["algo"], r["lib"]) == (graph, algo, lib)]
+
+
+def best(graph, algo, lib, threads=None):
+    ok = [r for r in rows(graph, algo, lib)
+          if r["status"] == "ok" and (threads is None or r["threads"] == threads)]
+    return min(ok, key=lambda r: r["compute_s"]) if ok else None
+
+
+def missing(graph, algo, lib):
+    if lib == "rustworkx" and algo in ("louvain", "betweenness"):
+        return "n/a"  # no matching function
+    got = rows(graph, algo, lib)
+    status = got[0]["status"] if got else ""
+    return ("over 300 s" if status.startswith("timeout") else
+            "out of memory" if lib == "cugraph" and status.startswith("error") else
+            "not run" if status.startswith("skipped") or (not got and lib in ("rustworkx", "networkx")) else
+            "n/a")
 
 
 def seconds(x):
-    return f"{x:.3f} s" if x < 0.1 else f"{x:.2f} s" if x < 10 else f"{x:.1f} s" if x < 100 else f"{x:,.0f} s"
+    if x < 0.1:
+        return f"{x * 1000:.0f} ms" if x >= 0.0095 else f"{x * 1000:.1f} ms"
+    return f"{x:.2f} s" if x < 10 else f"{x:.1f} s" if x < 100 else f"{x:,.0f} s"
+
+
+def times(x):
+    return f"{x:.2f}×" if x < 1.095 else f"{x:.1f}×" if x < 10 else f"{x:,.0f}×"
+
+
+def big(n):
+    return f"{n / 1e6:.1f}M" if n >= 1e6 else f"{n / 1e3:.0f}K"
+
+
+def bars(title, items, fmt):
+    """One panel of horizontal bars on a linear scale. items: (lib, value or None, note)."""
+    top = max(v for _, v, _ in items if v is not None)
+    out = [f'<div class="bench-panel"><h3>{title}</h3>']
+    ours = next(v for k, v, _ in items if k == "bloodgraph")
+    for lib, v, note in items:
+        us = " is-us" if lib == "bloodgraph" else ""
+        if v is None:
+            out.append(f'<div class="bench-row"><span class="who">{NAME[lib]}</span>'
+                       f'<span class="track"></span><span class="val">{note}</span></div>')
+            continue
+        tip = f"{NAME[lib]}: {fmt(v)}" + ("" if us else f", {times(v / ours)} bloodgraph")
+        out.append(f'<div class="bench-row{us}" title="{h.escape(tip)}"><span class="who">{NAME[lib]}</span>'
+                   f'<span class="track"><span class="fill" style="width:{100 * v / top:.2f}%"></span></span>'
+                   f'<span class="val">{fmt(v)}</span></div>')
+    return "".join(out) + "</div>"
 
 
 def chart(graph="livejournal"):
-    with open(RESULTS) as f:
-        rows = [r for r in map(json.loads, f) if r["graph"] == graph and r["status"] == "ok"]
-    out = ['<div class="bench">']
-    for algo, title in PANELS:
-        best = {}
-        for r in rows:
-            if r["algo"] == algo:
-                best[r["lib"]] = min(r["compute_s"], best.get(r["lib"], float("inf")))
-        top = max(best[k] for k, _ in ENGINES if k in best)
-        out.append(f'<div class="bench-panel"><h3>{title}</h3>')
-        for key, name in ENGINES:
-            if key not in best:
-                out.append(f'<div class="bench-row is-missing"><span class="who">{name}</span>'
-                           '<span class="track"></span><span class="val">n/a</span></div>')
+    """Landing page: six bar panels for one graph."""
+    out = []
+    for algo, title in ALGOS:
+        items = []
+        for lib in HOME:
+            b = best(graph, algo, lib)
+            items.append((lib, b["compute_s"] if b else None, "n/a"))
+        out.append(bars(title, items, seconds))
+    return '<div class="bench">' + "".join(out) + "</div>"
+
+
+def summary(_):
+    def tally(threads, rivals):
+        won = total = 0
+        for g in PRESENT:
+            if DATASETS[g][1] == "heldout":
                 continue
-            v = best[key]
-            mine = key == "bloodgraph"
-            tip = f"{name}: {seconds(v)}" + ("" if mine else f", {v / best['bloodgraph']:.1f}x bloodgraph's time")
-            out.append(f'<div class="bench-row{" is-us" if mine else ""}" title="{h.escape(tip)}">'
-                       f'<span class="who">{name}</span><span class="track">'
-                       f'<span class="fill" style="width:{100 * v / top:.2f}%"></span></span>'
-                       f'<span class="val">{seconds(v)}</span></div>')
-        out.append("</div>")
-    out.append("</div>")
+            for a, _ in ALGOS:
+                mine = best(g, a, "bloodgraph", threads)
+                other = [best(g, a, l, threads if l != "cugraph" else None) for l in rivals]
+                other = [o["compute_s"] for o in other if o]
+                if mine and other:
+                    total += 1
+                    won += mine["compute_s"] < min(other)
+        return f"{won}/{total}"
+    cells = [(tally(None, CPU), "wins against CPU libraries"),
+             (tally(1, CPU), "wins with one thread each"),
+             (tally(None, ["cugraph"]), "wins against cuGraph on an RTX 4060"),
+             (big(max(r["edges"] for r in KERNEL)).replace(".2M", "M"), "edges in the largest graph")]
+    return '<div class="kpis">' + "".join(
+        f'<div class="stat"><span class="n">{n}</span><span class="l">{l}</span></div>' for n, l in cells) + "</div>"
+
+
+STEPS = [1.5, 3, 10, 30]
+
+
+def grid(which):
+    """Speedup grid: datasets by algorithms."""
+    rivals = ["cugraph"] if which == "gpu" else CPU
+    out = ['<div class="heat-wrap"><table class="heat"><thead><tr><th scope="col">Dataset</th>'
+           + "".join(f'<th scope="col">{t}</th>' for _, t in ALGOS) + "</tr></thead><tbody>"]
+    for g in PRESENT:
+        out.append(f'<tr><th scope="row">{DATASETS[g][0]}</th>')
+        for a, title in ALGOS:
+            mine = best(g, a, "bloodgraph")
+            other = [b for b in (best(g, a, l) for l in rivals) if b]
+            if not other:
+                out.append(f'<td class="h-none">{missing(g, a, rivals[0])}</td>')
+                continue
+            o = min(other, key=lambda r: r["compute_s"])
+            x = o["compute_s"] / mine["compute_s"]
+            step = "h-tie" if 0.95 < x < 1.05 else "h-loss" if x < 1 else f"h{sum(x >= s for s in STEPS)}"
+            tip = (f"{title} on {DATASETS[g][0]}: bloodgraph {seconds(mine['compute_s'])}, "
+                   f"{NAME[o['lib']]} {seconds(o['compute_s'])}")
+            out.append(f'<td class="{step}" title="{h.escape(tip)}">{times(x)}</td>')
+        out.append("</tr>")
+    key = [("h0", "up to 1.5×"), ("h1", "1.5–3×"), ("h2", "3–10×"), ("h3", "10–30×"), ("h4", "over 30×"),
+           ("h-tie", "tie (within 5%)"), ("h-loss", "slower")]
+    used = "".join(out)
+    legend = "".join(f'<span><i class="{c}"></i>{t}</span>' for c, t in key if f'"{c}"' in used)
+    return used + f'</tbody></table></div><div class="heat-key">{legend}</div>'
+
+
+def datasets(_):
+    out = ["<table><thead><tr><th>Dataset</th><th>What it is</th><th>Type</th>"
+           '<th style="text-align:right">Vertices</th><th style="text-align:right">Edges</th></tr></thead><tbody>']
+    for g in PRESENT:
+        name, group, what, url = DATASETS[g]
+        r = next(r for r in KERNEL if r["graph"] == g)
+        link = f'<a href="{url}">{name}</a>' if url else name
+        out.append(f"<tr><td>{link}</td><td>{what}</td><td>{GROUPS[group]}</td>"
+                   f'<td style="text-align:right">{r["n"]:,}</td><td style="text-align:right">{r["edges"]:,}</td></tr>')
+    return "".join(out) + "</tbody></table>"
+
+
+LO, HI = -3.1, 2.7  # log10 seconds: just under 1 ms to 500 s
+TICKS = [(-3, "1 ms"), (-2, "10 ms"), (-1, "0.1 s"), (0, "1 s"), (1, "10 s"), (2, "100 s")]
+
+
+def at(x):
+    return 100 * (min(max(math.log10(x), LO), HI) - LO) / (HI - LO)
+
+
+def dots(graph):
+    """Dot plot on one log axis, shared by every panel on the page."""
+    lines = "".join(f'<i style="left:{100 * (e - LO) / (HI - LO):.2f}%"></i>' for e, _ in TICKS)
+    axis = "".join(f'<b style="left:{100 * (e - LO) / (HI - LO):.2f}%">{t}</b>' for e, t in TICKS)
+    out = ['<div class="dots">']
+    for a, title in ALGOS:
+        out.append(f'<div class="bench-panel"><h3>{title}</h3>')
+        mine = best(graph, a, "bloodgraph")["compute_s"]
+        for lib, name in ENGINES:
+            b = best(graph, a, lib)
+            us = " is-us" if lib == "bloodgraph" else ""
+            if b:
+                t = b["compute_s"]
+                n = b["threads"]
+                how = "GPU" if lib == "cugraph" else f"{n} thread{'s' if n > 1 else ''}"
+                tip = f"{name}: {seconds(t)}, {how}" + ("" if us else f", {times(t / mine)} bloodgraph's time")
+                mark, val = f'<em style="left:{at(t):.2f}%"></em>', seconds(t)
+            else:
+                tip, mark, val = f"{name}: {missing(graph, a, lib)}", "", missing(graph, a, lib)
+            out.append(f'<div class="dot-row{us}" title="{h.escape(tip)}"><span class="who">{name}</span>'
+                       f'<span class="lane">{lines}{mark}</span><span class="val">{val}</span></div>')
+        out.append(f'<div class="dot-row dot-axis"><span></span><span class="lane">{axis}</span><span></span></div></div>')
+    return "".join(out) + "</div>"
+
+
+def table(graph, threads=None):
+    out = ["<table><thead><tr><th>Algorithm</th>"
+           + "".join(f'<th style="text-align:right">{n}</th>' for _, n in ENGINES) + "</tr></thead><tbody>"]
+    for a, title in ALGOS:
+        got = {l: best(graph, a, l, threads if l != "cugraph" else None) for l, _ in ENGINES}
+        low = min(b["compute_s"] for b in got.values() if b)
+        cells = []
+        for l, _ in ENGINES:
+            b = got[l]
+            s = seconds(b["compute_s"]) if b else missing(graph, a, l)
+            if b and a == "louvain":
+                s += f'<br><small>Q {b["modularity"]:.3f}</small>'
+            if b and b["compute_s"] == low:
+                s = f"<strong>{s}</strong>"
+            cells.append(f'<td style="text-align:right">{s}</td>')
+        out.append(f"<tr><td>{title}</td>{''.join(cells)}</tr>")
+    return "".join(out) + "</tbody></table>"
+
+
+def panels(group):
+    """One collapsible panel per dataset."""
+    out = []
+    for g in PRESENT:
+        name, kind, what, _ = DATASETS[g]
+        if kind != group:
+            continue
+        r = next(r for r in KERNEL if r["graph"] == g)
+        won = sum(best(g, a, "bloodgraph")["compute_s"] < min(
+            b["compute_s"] for b in (best(g, a, l) for l in CPU + ["cugraph"]) if b) for a, _ in ALGOS)
+        out.append(f'<details class="set"{" open" if g == "livejournal" else ""}><summary><span class="set-name">{name}</span>'
+                   f'<span class="set-meta">{big(r["n"])} vertices, {big(r["edges"])} edges</span>'
+                   f'<span class="set-won">fastest in {won} of {len(ALGOS)}</span></summary>'
+                   f'<div class="set-body">{dots(g)}{table(g)}</div></details>')
     return "".join(out)
 
 
+def single(_):
+    out = []
+    for g in PRESENT:
+        if best(g, "pagerank", "bloodgraph", 1):
+            r = next(r for r in KERNEL if r["graph"] == g)
+            out.append(f'<details class="set"><summary><span class="set-name">{DATASETS[g][0]}</span>'
+                       f'<span class="set-meta">{big(r["n"])} vertices, {big(r["edges"])} edges</span></summary>'
+                       f'<div class="set-body">{table(g, 1)}</div></details>')
+    return "".join(out)
+
+
+def scaling(graph):
+    """Time against threads, one small line chart per algorithm."""
+    libs = [("bloodgraph", "s-us"), ("networkit", "s-a"), ("graph-tool", "s-b")]
+    W, H, L, R, T, B = 300, 170, 44, 10, 10, 24
+    out = ['<div class="scale-key"><span><i class="s-us"></i>bloodgraph</span><span><i class="s-a"></i>NetworKit</span>'
+           '<span><i class="s-b"></i>graph-tool</span></div><div class="dots">']
+    for a, title in ALGOS:
+        series = []
+        for lib, cls in libs:
+            pts = {}
+            for r in rows(graph, a, lib):
+                if r["status"] == "ok":
+                    pts[r["threads"]] = r["compute_s"]
+            if len(pts) > 1:
+                series.append((lib, cls, sorted(pts.items())))
+        vals = [math.log10(v) for _, _, p in series for _, v in p]
+        lo, hi = math.floor(min(vals)), math.ceil(max(vals))
+
+        def x(t):
+            return L + (W - L - R) * (t - 1) / 27
+
+        def y(v):
+            return T + (H - T - B) * (hi - math.log10(v)) / (hi - lo)
+        svg = [f'<svg viewBox="0 0 {W} {H}" role="img" aria-label="{title}: time against threads">']
+        for e in range(lo, hi + 1):
+            v = 10.0 ** e
+            lab = f"{v * 1000:.0f} ms" if e < -1 else f"{v:g} s"
+            svg.append(f'<line class="g" x1="{L}" x2="{W - R}" y1="{y(v):.1f}" y2="{y(v):.1f}"/>'
+                       f'<text x="{L - 6}" y="{y(v) + 3.5:.1f}" text-anchor="end">{lab}</text>')
+        for t in (1, 8, 16, 28):
+            svg.append(f'<text x="{x(t):.1f}" y="{H - 6}" text-anchor="middle">{t}</text>')
+        for lib, cls, pts in reversed(series):
+            d = " ".join(f"{x(t):.1f},{y(v):.1f}" for t, v in pts)
+            svg.append(f'<polyline class="{cls}" points="{d}"/>')
+            for t, v in pts:
+                svg.append(f'<g class="{cls}"><circle cx="{x(t):.1f}" cy="{y(v):.1f}" r="4"/>'
+                           f'<circle class="hit" cx="{x(t):.1f}" cy="{y(v):.1f}" r="12"><title>{NAME[lib]}, {t} '
+                           f'thread{"s" if t > 1 else ""}: {seconds(v)}</title></circle></g>')
+        ours = dict(series[0][2])
+        gain = ours[1] / min(ours.values())
+        out.append(f'<div class="bench-panel"><h3>{title}</h3><p class="note">bloodgraph gains {times(gain)} from threads</p>'
+                   + "".join(svg) + "</svg></div>")
+    return "".join(out) + "</div>"
+
+
+def jobs(graph):
+    out = []
+    for a, title in ALGOS[:2] + ALGOS[3:4]:
+        got = {r["lib"]: r for r in JOBS if (r["graph"], r["algo"]) == (graph, a) and r["status"] == "ok"}
+        libs = [l for l, _ in ENGINES if l in got]
+        out.append(bars(f"{title}: time", [(l, got[l]["wall_s"], "") for l in libs], seconds))
+        out.append(bars(f"{title}: peak memory", [(l, got[l]["rss_mib"], "") for l in libs],
+                        lambda v: f"{v / 1024:.1f} GiB" if v >= 1024 else f"{v:.0f} MiB"))
+    return '<div class="bench bench-2">' + "".join(out) + "</div>"
+
+
+MAKE = {"chart": chart, "summary": summary, "grid": grid, "datasets": datasets, "panels": panels,
+        "single": single, "scaling": scaling, "jobs": jobs}
+
+
 def on_page_content(html, page, config, files):
-    if MARK in html:
-        html = html.replace(MARK, chart())
+    html = re.sub(r"<!-- bench:(\w+) ?(\w*) -->",
+                  lambda m: MAKE[m[1]](m[2]) if m[2] or m[1] != "chart" else chart(), html)
     if not page.meta.get("template"):
         html = re.sub(r"<h1[^>]*>.*?</h1>", "", html, count=1, flags=re.S)
     return html

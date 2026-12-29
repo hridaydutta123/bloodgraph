@@ -20,7 +20,7 @@ hide:
 
 <p class="lead">On a social network with 35 million connections, BloodGraph finished all six analyses ahead of every engine we tested, including NVIDIA cuGraph on an RTX 4060.</p>
 
-<!-- bench-chart -->
+<!-- bench:chart -->
 
 <p class="more" markdown>Time to finish; shorter is better. Bars are scaled per analysis. Intel i7-14700, com-LiveJournal. [See every result](benchmarks.md)</p>
 
