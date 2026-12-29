@@ -377,6 +377,7 @@ pub fn closeness(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -
 // ---- Louvain (multi-level) ----
 // Weighted CSR for one level. `selfw` is the internal weight folded into a
 // vertex (both directions counted), `strength` its total incident weight.
+// Empty `weights` means every arc weighs 1 (the input graph).
 struct Level {
     n: u64,
     offsets: Vec<u64>,
@@ -414,17 +415,20 @@ fn shuffled(n: u64) -> Vec<u32> {
     o
 }
 
-// Local moving until a sweep moves almost nothing. Returns moves made.
+// Local moving, starting from the partition in `comm` (labels < l.n), until a
+// sweep moves almost nothing. Returns moves made.
 fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
     let n = l.n;
     let tot = Vec.zeroed_atomic_u64(n);
     let size = Vec.zeroed_atomic_u32(n);
     let active = Vec.zeroed_atomic_u32(n);
     for v in 0..n {
-        size[v].store(1, .Relaxed);
-        tot[v].store(l.strength[v], .Relaxed);
+        let c = comm[v].load(.Relaxed).to_u64();
+        size[c].fetch_add(1, .Relaxed);
+        tot[c].fetch_add(l.strength[v], .Relaxed);
         active[v].store(1, .Relaxed);
     }
+    let unit = l.weights.len() == 0;
     let order = shuffled(n);
     let step: u64 = 512;
     let inv: f64 = 1.0 / m2.to_f64();
@@ -459,7 +463,7 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
                         if acc[c.to_u64()] == 0 {
                             touched.push(c);
                         }
-                        acc[c.to_u64()] += l.weights[i];
+                        acc[c.to_u64()] += if unit { 1 } else { l.weights[i] };
                     }
                     let kv: f64 = l.strength[v].to_f64() * inv;
                     let rest: f64 = tot[own.to_u64()].load(.Relaxed).to_f64() - l.strength[v].to_f64();
@@ -550,6 +554,7 @@ fn aggregate(l: view Level, comm: Vec<std.sync.Atomic<u32>>, k: u64, threads: u6
         fill[c] += 1;
     }
     let chunks = balanced(arcs, k, threads);
+    let unit = l.weights.len() == 0;
     let parts = std.tasks.for_n_bounded(chunks.len(), threads, { ci =>
         let p = Part { counts: Vec.new<u32>(), selfw: Vec.new<u64>(), targets: Vec.new<u32>(), weights: Vec.new<u64>() };
         let acc = Vec.filled<u64>(k, 0);
@@ -563,12 +568,12 @@ fn aggregate(l: view Level, comm: Vec<std.sync.Atomic<u32>>, k: u64, threads: u6
                 for i in l.offsets[v]..l.offsets[v + 1] {
                     let d = comm[l.targets[i].to_u64()].load(.Relaxed);
                     if d.to_u64() == c {
-                        inner += l.weights[i];
+                        inner += if unit { 1 } else { l.weights[i] };
                     } else {
                         if acc[d.to_u64()] == 0 {
                             touched.push(d);
                         }
-                        acc[d.to_u64()] += l.weights[i];
+                        acc[d.to_u64()] += if unit { 1 } else { l.weights[i] };
                     }
                 }
             }
@@ -647,28 +652,55 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs {
         offsets.push(targets.len());
         strength.push(g.offsets[v + 1] - g.offsets[v]);
     }
-    let weights = Vec.filled<u64>(targets.len(), 1);
-    let level = Level { n: n, offsets: offsets, targets: targets, weights: weights, selfw: selfw, strength: strength };
-    let depth: u64 = 0;
-    while depth < 32 {
-        let comm = identity(level.n);
-        // Racing moves cost the most on coarse levels, where one vertex carries
-        // a lot of weight and the work is small anyway: use fewer workers there.
-        let moves = local_move(level, comm, g.m, std.num.clamp(level.n / 16384, 1, t));
+    let first = Level { n: n, offsets: offsets, targets: targets, weights: Vec.new<u64>(), selfw: selfw, strength: strength };
+    let levels = Vec.new<Level>();
+    let folds = Vec.new<Vec<std.sync.Atomic<u32>>>();
+    levels.push(move first);
+    while levels.len() <= 32 {
+        let top = levels.len() - 1;
+        let comm = identity(levels[top].n);
+        let moves = local_move(levels[top], comm, g.m, workers(levels[top].n, t));
         if moves == 0 {
             break;
         }
-        let k = compact(comm, level.n);
-        for v in 0..n {
-            labels[v] = comm[labels[v]].load(.Relaxed).to_u64();
+        let k = compact(comm, levels[top].n);
+        let done = k == levels[top].n;
+        if !done {
+            let next = aggregate(levels[top], comm, k, t);
+            levels.push(move next);
         }
-        if k == level.n {
+        folds.push(move comm);
+        if done {
             break;
         }
-        level = aggregate(level, comm, k, t);
-        depth += 1;
+    }
+    // Refinement: carry the coarse partition back down, letting vertices of
+    // each finer level correct moves that were made as part of a larger block.
+    let part = identity(levels[levels.len() - 1].n);
+    let d = folds.len();
+    while d > 0 {
+        d -= 1;
+        let fold = folds[d];
+        let nd = levels[d].n;
+        let fine = Vec.zeroed_atomic_u32(nd);
+        for v in 0..nd {
+            let c = fold[v].load(.Relaxed).to_u64();
+            fine[v].store(part[c].load(.Relaxed), .Relaxed);
+        }
+        local_move(levels[d], fine, g.m, workers(nd, t));
+        part = move fine;
+    }
+    compact(part, n);
+    for v in 0..n {
+        labels[v] = part[v].load(.Relaxed).to_u64();
     }
     labels
+}
+
+// Racing moves cost the most on coarse levels, where one vertex carries a lot
+// of weight and the work is small anyway: use fewer workers there.
+fn workers(n: u64, t: u64) -> u64 {
+    std.num.clamp(n / 16384, 1, t)
 }
 
 // ---- Label propagation (asynchronous) ----
