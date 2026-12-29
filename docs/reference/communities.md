@@ -3,14 +3,14 @@
 ## `communities`
 
 ```
-communities <g.bgraph> [--algorithm label-prop|louvain|greedy] [--membership]
+communities <g.bgraph> [--algorithm louvain|label-prop|greedy] [--membership]
 ```
 
 | Algorithm | Method | Deterministic |
 |---|---|---|
-| `louvain` (default) | greedy modularity optimization | yes |
+| `louvain` (default) | multi-level modularity optimization with refinement | yes with 1 thread |
 | `greedy` | Clauset–Newman–Moore agglomeration; ties break to the smallest community-pair key | yes |
-| `label-prop` | label propagation | yes |
+| `label-prop` | asynchronous label propagation | yes with 1 thread |
 
 Default output: per-community `size` table. `--membership`: per-vertex
 `vertex` / `label` / `community` rows (works with every format).
@@ -19,18 +19,16 @@ Default output: per-community `size` table. `--membership`: per-vertex
 $ bloodgraph communities k.bgraph --algorithm louvain
 community  size
 ---------  ----
-0          6
-1          6
-2          2
-3          3
-4          11
-5          6
+0          11
+1          5
+2          12
+3          6
 ```
 
 **nx**: `greedy_modularity_communities` for `greedy` (identical sets and
 Q on Karate; only listing order may differ through tie-breaking),
-`community.louvain` for `louvain` (identical partition on the acceptance
-fixture).
+`louvain_communities` for `louvain` (a heuristic: compare modularity, not
+labels; 0.4198 on Karate).
 
 Complexity: Louvain ~O(m) per level; CNM O(merges × P) where P is the
 current inter-community pair count; fine up to a few thousand edges, use
@@ -49,8 +47,8 @@ Louvain modularity Q of the detected partition + community count.
 $ bloodgraph modularity-score k.bgraph
 metric           value
 ---------------  ------------------
-modularity_q     0.3613576594345825
-num_communities  6
+modularity_q     0.41978961209730437
+num_communities  4
 ```
 
 ## `conductance`

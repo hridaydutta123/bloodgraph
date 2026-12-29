@@ -66,8 +66,8 @@ $ bloodgraph modularity-score karate.bgraph
 ```
 metric           value
 ---------------  ------------------
-modularity_q     0.3613576594345825
-num_communities  6
+modularity_q     0.41978961209730437
+num_communities  4
 ```
 
 ## Tips

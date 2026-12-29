@@ -5,15 +5,15 @@ chapter is about how to keep it that way.
 
 ## The numbers
 
-Measured at 1M vertices / 10M arcs on a single core (see
+Compute time at 1M vertices / 10M arcs on one core of an i7-14700 (see
 [Benchmarks](../benchmarks.md) for the full table):
 
 | Workload | Time |
 |---|---|
 | import (streaming) | seconds, ~1 MiB buffer |
-| pagerank | 0.73 s |
-| k-core | 0.44 s |
-| components | 0.18 s |
+| pagerank | 0.42 s (0.05 s with 28 threads) |
+| k-core | 0.10 s |
+| components | 0.02 s |
 | peak RAM (generate BA) | ~104 MiB |
 
 ## Know before you run: `plan`
@@ -59,12 +59,19 @@ names cost a hash table.
 
 ## Threads
 
-`--threads K` switches supported hot paths (e.g. `pagerank`) to parallel
-implementations. Check `benchmark` for what parallelism buys on your
-machine:
+`--threads K` runs `import`, `pagerank`, `components`, `kcore`, `triangles`,
+`clustering`, `betweenness`, `closeness`, `harmonic` and `communities` on K
+workers. The default is 1.
+
+- Louvain and label propagation are deterministic with one thread; with more,
+  partitions vary slightly between runs. The other results do not depend on K
+  beyond floating-point rounding.
+- `betweenness` and `closeness` keep working arrays per thread, so memory
+  grows with K.
+- `--profile` prints load and compute time to stderr:
 
 ```console
-$ bloodgraph benchmark net.bgraph
+$ bloodgraph pagerank net.bgraph --threads 8 --profile --top 3
 ```
 
 ## Budget discipline

@@ -1,5 +1,7 @@
 # Head-to-head results — BloodGraph vs NetworkX vs python-igraph
 
+> Historical record. Current large-graph results: [SCALE_RESULTS.md](SCALE_RESULTS.md).
+
 Recorded 2026-12-26, instabox sandbox, AMD EPYC 4 vCPU / 7.8 GiB, Debian 13.
 Method: `bench/compare_networkx.py` — identical BA fixture (n=20,000,
 m=399,890 arcs), best of 3 runs, cold process per BloodGraph CLI invocation
@@ -14,7 +16,8 @@ SciPy), python-igraph 1.0.0 (C core).
 | kcore       |   <0.005 s | 0.220 s  | 0.002 s|
 | components  |   <0.005 s | 0.024 s  | 0.0004 s|
 
-- BloodGraph leads every measured workload; igraph is competitive on
+- (Corrected 2026-12-29: this said BloodGraph leads every workload. The table shows
+  igraph ahead on triangles, k-core and components.) igraph is competitive on
   triangles/kcore/components at this scale, BloodGraph's margin is largest
   on import and pagerank (6.5–50× vs NetworkX).
 - Peak RSS: BloodGraph ≤23 MiB across all runs on this fixture.
@@ -48,10 +51,12 @@ libraries re-parse the same CSV edge list on every run.
 |---|---:|---:|---:|
 | cold start | **~3 ms** | 0.66 s | 0.25 s |
 | import 1M-edge CSV | **0.55 s / 29 MiB** | 1.00 s / 265 MiB | 3.41 s / 352 MiB |
-| analyze job @ BA 100k* | **0.54 s / 101 MiB** | 25.4 s / 165 MiB | 257.5 s / 488 MiB |
+| ~~analyze job @ BA 100k*~~ WITHDRAWN | ~~0.54 s / 101 MiB~~ | 25.4 s / 165 MiB | 257.5 s / 488 MiB |
 | pagerank @ BA 1M** | **0.52 s / 94 MiB** | 4.26 s / 1009 MiB | 31.5 s / 2740 MiB |
 
-\* analyze job = top-5 pagerank + Louvain communities + GraphML export.
+\* **Withdrawn 2026-12-29:** bloodgraph ran label propagation here, not Louvain, with
+modularity near zero, so this row compared different algorithms.
+analyze job = top-5 pagerank + Louvain communities + GraphML export.
 BloodGraph also re-exports (3 cold invocations total, peak shown); the
 libraries export JSON in-process.
 

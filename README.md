@@ -4,13 +4,13 @@
 
 **Network science at wire speed.**
 A CLI-first graph analytics engine written in [Blood](https://blood-lang.org) —
-40+ algorithms, publication-grade figures, and a single 867 KB binary with
+40+ algorithms, publication-grade figures, and a single 1.4 MB binary with
 zero dependencies.
 
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-87%2F87-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-98%2F98-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20single%20binary-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
@@ -27,16 +27,19 @@ milliseconds** — the whole engine is one self-contained binary that streams yo
 edges, computes in CSR layout, and writes machine-readable output any
 script can consume.
 
-| | BloodGraph | NetworkX 3.7 | igraph 1.0 |
-|---|---|---|---|
-| Pagerank (400k arcs) | **< 5 ms** | 204 ms | 24 ms |
-| Peak memory, same job | **5.7 MiB** | 168.6 MiB | 74.1 MiB |
-| Cold start | **~3 ms** | ~200 ms | ~40 ms |
-| 1M-node pipeline | **single 867 KB binary** | Python + NumPy + SciPy | shared library + bindings |
+On com-LiveJournal (4M vertices, 35M edges) with 28 threads:
 
-*Best of 3, cold start, AMD EPYC 4 vCPU — full methodology in
-[bench/](bench/). Every claim is reproducible; no number in this README is
-untested.*
+| Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
+|---|---:|---:|---:|---:|---:|
+| PageRank | 1.49 | 7.79 | 4.91 | 14.9 | **0.68** |
+| Components | **0.046** | 0.70 | 1.08 | 1.45 | 0.074 |
+| k-core | **0.26** | 0.33 | 1.73 | 2.62 | 0.69 |
+| Triangles | **0.35** | 2.57 | 4.37 | 5.32 | 0.66 |
+| Louvain (modularity) | **3.16** (0.757) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
+| Betweenness, 16 sources | 4.87 | 12.8 | 12.4 | 29.8 | **1.94** |
+
+*Compute time, i7-14700. bloodgraph is the fastest CPU engine in 27 of 30 tests
+across five graphs; [Benchmarks](#benchmarks) lists where it loses.*
 
 ## Quick start
 
@@ -144,40 +147,44 @@ fully offline, drops straight into a paper or a slide deck.
 
 ## Benchmarks
 
-![BloodGraph vs NetworkX vs igraph](docs/benchmark.png)
+Across five graphs of 2M to 117M edges and six algorithms:
 
-**Scale — 1M vertices / 10M arcs, single thread:**
+- **Fastest CPU engine in 27 of 30 tests**, each library at its best thread
+  count, and in 21 of 24 with one thread each.
+- **Faster than cuGraph on an RTX 4060 in 17 of 24** tests where the graph fits
+  in 8 GB of GPU memory.
+- **Where it loses:** the GPU wins PageRank and sampled betweenness on the three
+  scale-free graphs, and ties Louvain time on one. rustworkx and NetworKit win
+  triangles on a grid, NetworKit wins k-core on Barabási–Albert 1M and
+  narrowly Louvain on the grid. NetworKit also usually finds slightly better
+  communities at 28 threads.
 
-| Workload | Wall | Peak RSS |
-|---|---:|---:|
-| generate (BA/ER/WS/SBM/…) | 3.12 s | 101 MiB |
-| load + pagerank | 1.13 s | 93 MiB |
-| load + k-core | 0.82 s | 94 MiB |
-| load + components | 0.32 s | 94 MiB |
+Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 
-**Whole jobs, cold process** (2026-12-29, see [docs/benchmarks.md](docs/benchmarks.md)):
+| Text file in, answer out | bloodgraph | graph-tool | cuGraph | NetworKit | igraph |
+|---|---:|---:|---:|---:|---:|
+| PageRank | **2.8 s / 0.9 GiB** | 7.9 s / 1.9 GiB | 6.6 s / 1.5 GiB | 19.0 s / 1.8 GiB | 25.3 s / 6.6 GiB |
+| Components | **1.3 s / 0.9 GiB** | 3.9 s / 1.9 GiB | 5.4 s / 1.4 GiB | 11.3 s / 1.8 GiB | 11.8 s / 6.6 GiB |
+| Triangles | **1.6 s / 0.9 GiB** | 7.1 s / 6.5 GiB | 6.0 s / 1.4 GiB | 15.3 s / 2.4 GiB | 15.9 s / 6.6 GiB |
 
-| Job | bloodgraph | python-igraph | NetworkX |
-|---|---:|---:|---:|
-| cold start | **~3 ms** | 0.66 s | 0.25 s |
-| import 1M-edge CSV | **0.55 s / 29 MiB** | 1.00 s / 265 MiB | 3.41 s / 352 MiB |
-| top-5 pagerank + Louvain + export @ BA 100k | **0.54 s / 101 MiB** | 25.4 s | 257.5 s |
-| pagerank @ 1M vertices / 10M arcs | **0.52 s / 94 MiB** | 4.26 s / 1009 MiB | 31.5 s / 2740 MiB |
+Every table, every loss and the method: **[bench/SCALE_RESULTS.md](bench/SCALE_RESULTS.md)**.
+Raw data: [bench/results/](bench/results/). Component, core and triangle counts are
+checked to be identical across engines, and PageRank against a reference.
 
-**Footprint:** 867 KB static binary · 48 MB on disk for 1M nodes / 10M arcs
-(zero overhead over raw CSR) · ~3 ms process launch.
+```sh
+python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
+```
 
-Reproduce everything: `python3 bench/job_bench.py` (whole-job), 
-`python3 bench/compare_networkx.py` (head-to-head),
-`python3 bench/full_compare.py` (all aspects), `python3 bench/cytoscape_bench.py`
-(layout). Recorded history in `bench/RESULTS.md`, `bench/FULL_RESULTS.md`,
-`bench/LAYOUT_RESULTS.md`.
+> **Correction (2026-12-29).** Earlier versions listed a "pagerank + Louvain" job at
+> 0.54 s against 25.4 s (igraph) and 257.5 s (NetworkX). bloodgraph was running label
+> propagation there, not Louvain, and its partition was close to random. That comparison
+> was invalid and has been withdrawn. Louvain has been rewritten and is measured above.
 
 ## Correctness & validation
 
 We treat correctness as a release gate, not a hope:
 
-- **87 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
+- **98 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
 - **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
   16 types), weighted betweenness (2.8e-14), SBM block recovery, greedy
   modularity (Karate Q exact to 1e-9), and

@@ -29,7 +29,7 @@ millions of vertices, entirely from the command line.
 <span class="cmd">$</span> <span class="cmd">bloodgraph pagerank</span> k.bgraph --top 3
 <span class="out">33  0.1009...   0  0.0969...   32  0.0716...</span>
 <span class="cmd">$</span> <span class="cmd">bloodgraph communities</span> k.bgraph --algorithm louvain
-<span class="out">✔ 6 communities · Q = 0.361 ·</span> <span class="num">78 edges</span></pre>
+<span class="out">✔ 4 communities · Q = 0.420 ·</span> <span class="num">78 edges</span></pre>
 </div>
 
 </div>
@@ -38,8 +38,8 @@ millions of vertices, entirely from the command line.
 
 <div class="stat"><span class="n">82</span><span class="l">commands</span></div>
 <div class="stat"><span class="n">1M</span><span class="l">vertices / 100 MiB</span></div>
-<div class="stat"><span class="n">0.73 s</span><span class="l">pagerank @ 1M</span></div>
-<div class="stat"><span class="n">87</span><span class="l">unit tests</span></div>
+<div class="stat"><span class="n">27/30</span><span class="l">fastest CPU engine</span></div>
+<div class="stat"><span class="n">98</span><span class="l">unit tests</span></div>
 <div class="stat"><span class="n">9</span><span class="l">families vs NetworkX</span></div>
 
 </div>
@@ -81,14 +81,14 @@ millions of vertices, entirely from the command line.
 
     ---
 
-    1M vertices / 10M arcs in ~100 MiB; PageRank in 0.73 s. Declarative
+    1M vertices / 10M arcs in ~100 MiB; PageRank in 0.05 s on 28 threads, 0.42 s on one. Declarative
     `run` pipelines load the graph once.
 
 -   :material-check-decagram:{ .lg .middle } **Correctness**
 
     ---
 
-    A release gate, not a hope: 87 hand-verified unit tests plus a NetworkX
+    A release gate, not a hope: 98 unit tests plus a NetworkX
     crosscheck on every push. Karate modularity matches NetworkX exactly.
 
 </div>
