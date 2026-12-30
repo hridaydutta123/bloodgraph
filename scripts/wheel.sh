@@ -22,9 +22,19 @@ case "$kind" in
     tag="manylinux_2_17_$arch.manylinux2014_$arch.musllinux_1_1_$arch"
     run blood build bloodgraph.main --target "$arch-unknown-linux-musl" -o "$out" ;;
   macos-arm64) tag=macosx_11_0_arm64; export MACOSX_DEPLOYMENT_TARGET=11.0; run blood build bloodgraph.main --target macos-arm64 -o "$out" ;;
-  macos-x64) tag=macosx_11_0_x86_64; export MACOSX_DEPLOYMENT_TARGET=11.0; run blood build bloodgraph.main --target macos-x64 -o "$out" ;;
+  macos-x64) tag=macosx_10_15_x86_64; export MACOSX_DEPLOYMENT_TARGET=10.15; run blood build bloodgraph.main --target macos-x64 -o "$out" ;;
   windows) tag=win_amd64; out="$out.exe"; run blood build bloodgraph.main -o "$out" ;;
 esac
+if [ "$(uname)" = Darwin ]; then
+  # the wheel must not promise an older macOS than the binary runs on
+  needs=$(otool -l "$out" | awk '$1 == "minos" { print $2; exit }')
+  says=$(echo "$tag" | awk -F_ '{ print $2 "." $3 }')
+  echo "binary needs macOS $needs, wheel says $says"
+  if [ -z "$needs" ] || [ "$(printf '%s\n' "$needs" "$says" | sort -V | tail -1)" != "$says" ]; then
+    echo "::error title=$kind::binary needs macOS $needs, wheel says $says"
+    exit 1
+  fi
+fi
 export BLOODGRAPH_BIN="$out" BLOODGRAPH_TAG="$tag"
 command -v cygpath >/dev/null && BLOODGRAPH_BIN=$(cygpath -w "$out")
 py=$(command -v python || command -v python3)
