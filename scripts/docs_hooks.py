@@ -10,6 +10,7 @@ import json
 import math
 import os
 import re
+import statistics
 
 RESULTS = os.path.join(os.path.dirname(__file__), "..", "bench", "results")
 ENGINES = [("bloodgraph", "bloodgraph"), ("networkit", "NetworKit"), ("graph-tool", "graph-tool"),
@@ -48,6 +49,7 @@ def load(name):
 
 KERNEL = load("scale_kernel.jsonl") + load("heldout_kernel.jsonl")
 JOBS = load("scale_job.jsonl")
+NX = load("nx_cugraph.jsonl")  # NVIDIA's nx-cugraph benchmark
 PRESENT = [g for g in DATASETS if any(r["graph"] == g for r in KERNEL)]
 
 
@@ -116,24 +118,50 @@ def chart(graph="livejournal"):
     return '<div class="bench">' + "".join(out) + "</div>"
 
 
-def summary(_):
-    def tally(threads, rivals):
-        won = total = 0
-        for g in PRESENT:
-            for a, _ in ALGOS:
-                mine = best(g, a, "bloodgraph", threads)
-                other = [best(g, a, l, threads if l != "cugraph" else None) for l in rivals]
-                other = [o["compute_s"] for o in other if o]
-                if mine and other:
-                    total += 1
-                    won += mine["compute_s"] < min(other)
-        return f"{won}/{total}"
-    cells = [(tally(None, CPU), "wins against CPU libraries"),
-             (tally(1, CPU), "wins with one thread each"),
-             (tally(None, ["cugraph"]), "wins against cuGraph on an RTX 4060"),
+def ratios(rivals, threads=None):
+    """How many times faster BloodGraph is than the best rival, for every dataset and algorithm."""
+    out = []
+    for g in PRESENT:
+        for a, _ in ALGOS:
+            mine = best(g, a, "bloodgraph", threads)
+            other = [b["compute_s"] for b in (best(g, a, l, threads if l != "cugraph" else None) for l in rivals) if b]
+            if mine and other:
+                out.append(min(other) / mine["compute_s"])
+    return out
+
+
+def won(xs):
+    return sum(x > 1 for x in xs)
+
+
+def summary():
+    """CPU page: the headline numbers."""
+    many, one = ratios(CPU), ratios(CPU, 1)
+    cells = [(f"{won(many)}/{len(many)}", "tests won, best thread count each"),
+             (f"{won(one)}/{len(one)}", "tests won, one thread each"),
+             (times(statistics.median(many)), "faster than the best rival, median test"),
              (big(max(r["edges"] for r in KERNEL)).replace(".2M", "M"), "edges in the largest graph")]
     return '<div class="kpis">' + "".join(
         f'<div class="stat"><span class="n">{n}</span><span class="l">{l}</span></div>' for n, l in cells) + "</div>"
+
+
+def score():
+    """Overview: one card per comparison, linked to its page."""
+    cpu, gpu = ratios(CPU), ratios(["cugraph"])
+    v = [nx_verdict(r) for r in NX]
+    up, level, down = (sum(x is not None and f(x) for x in v) for f in (lambda x: x >= TIE, nx_level, lambda x: x <= 1 / TIE))
+    cards = [("cpu/", "CPU libraries", "NetworKit, graph-tool, igraph, rustworkx, NetworkX", won(cpu), 0, len(cpu) - won(cpu)),
+             ("gpu/#cugraph", "NVIDIA cuGraph", "Our six analyses, compute time only", won(gpu), 0, len(gpu) - won(gpu)),
+             ("gpu/#nx-cugraph", "NVIDIA nx-cugraph", "NVIDIA's published benchmark, run by us", up, level, down)]
+    out = []
+    for url, name, what, w, t, l in cards:
+        parts = [(w, "s-win", "BloodGraph faster"), (t, "s-level", "level"), (l, "s-lose", "GPU faster")]
+        bar = "".join(f'<i class="{c}" style="flex:{n}"></i>' for n, c, _ in parts if n)
+        key = "".join(f'<span><i class="{c}"></i>{n} {k}</span>' for n, c, k in parts if n)
+        out.append(f'<a href="{url}"><strong>{name}</strong><small>{what}</small>'
+                   f'<span class="n">{w} of {w + t + l}</span><span class="score-bar">{bar}</span>'
+                   f'<span class="score-key">{key}</span></a>')
+    return '<div class="score">' + "".join(out) + "</div>"
 
 
 STEPS = [1.5, 3, 10, 30]
@@ -166,7 +194,7 @@ def grid(which):
     return used + f'</tbody></table></div><div class="heat-key">{legend}</div>'
 
 
-def datasets(_):
+def datasets():
     out = ["<table><thead><tr><th>Dataset</th><th>What it is</th><th>Type</th>"
            '<th style="text-align:right">Vertices</th><th style="text-align:right">Edges</th></tr></thead><tbody>']
     for g in PRESENT:
@@ -186,7 +214,7 @@ def at(x):
     return 100 * (min(max(math.log10(x), LO), HI) - LO) / (HI - LO)
 
 
-def dots(graph):
+def dots(graph, engines):
     """Dot plot on one log axis, shared by every panel on the page."""
     lines = "".join(f'<i style="left:{100 * (e - LO) / (HI - LO):.2f}%"></i>' for e, _ in TICKS)
     axis = "".join(f'<b style="left:{100 * (e - LO) / (HI - LO):.2f}%">{t}</b>' for e, t in TICKS)
@@ -194,7 +222,7 @@ def dots(graph):
     for a, title in ALGOS:
         out.append(f'<div class="bench-panel"><h3>{title}</h3>')
         mine = best(graph, a, "bloodgraph")["compute_s"]
-        for lib, name in ENGINES:
+        for lib, name in engines:
             b = best(graph, a, lib)
             us = " is-us" if lib == "bloodgraph" else ""
             if b:
@@ -211,14 +239,14 @@ def dots(graph):
     return "".join(out) + "</div>"
 
 
-def table(graph, threads=None):
+def table(graph, engines, threads=None):
     out = ["<table><thead><tr><th>Algorithm</th>"
-           + "".join(f'<th style="text-align:right">{n}</th>' for _, n in ENGINES) + "</tr></thead><tbody>"]
+           + "".join(f'<th style="text-align:right">{n}</th>' for _, n in engines) + "</tr></thead><tbody>"]
     for a, title in ALGOS:
-        got = {l: best(graph, a, l, threads if l != "cugraph" else None) for l, _ in ENGINES}
+        got = {l: best(graph, a, l, threads if l != "cugraph" else None) for l, _ in engines}
         low = min(b["compute_s"] for b in got.values() if b)
         cells = []
-        for l, _ in ENGINES:
+        for l, _ in engines:
             b = got[l]
             s = seconds(b["compute_s"]) if b else missing(graph, a, l)
             if b and a == "louvain":
@@ -230,31 +258,114 @@ def table(graph, threads=None):
     return "".join(out) + "</tbody></table>"
 
 
+NO_GPU = [e for e in ENGINES if e[0] != "cugraph"]
+
+
+def fold(graph, note, body, is_open=False):
+    """One collapsible dataset panel."""
+    r = next(r for r in KERNEL if r["graph"] == graph)
+    return (f'<details class="set"{" open" if is_open else ""}><summary><span class="set-name">{DATASETS[graph][0]}</span>'
+            f'<span class="set-meta">{big(r["n"])} vertices, {big(r["edges"])} edges</span>'
+            f'<span class="set-won">{note}</span></summary><div class="set-body">{body}</div></details>')
+
+
 def panels(group):
-    """One collapsible panel per dataset."""
+    """CPU page: every engine, one panel per dataset."""
     out = []
     for g in PRESENT:
-        name, kind, what, _ = DATASETS[g]
-        if kind != group:
-            continue
-        r = next(r for r in KERNEL if r["graph"] == g)
-        won = sum(best(g, a, "bloodgraph")["compute_s"] < min(
-            b["compute_s"] for b in (best(g, a, l) for l in CPU + ["cugraph"]) if b) for a, _ in ALGOS)
-        out.append(f'<details class="set"{" open" if g == "livejournal" else ""}><summary><span class="set-name">{name}</span>'
-                   f'<span class="set-meta">{big(r["n"])} vertices, {big(r["edges"])} edges</span>'
-                   f'<span class="set-won">fastest in {won} of {len(ALGOS)}</span></summary>'
-                   f'<div class="set-body">{dots(g)}{table(g)}</div></details>')
+        if DATASETS[g][1] == group:
+            xs = [min(b["compute_s"] for b in (best(g, a, l) for l in CPU) if b) / best(g, a, "bloodgraph")["compute_s"]
+                  for a, _ in ALGOS]
+            out.append(fold(g, f"{times(min(xs))} to {times(max(xs))} faster", dots(g, NO_GPU) + table(g, NO_GPU), g == "livejournal"))
     return "".join(out)
 
 
-def single(_):
+def versus():
+    """GPU page: BloodGraph and cuGraph, one panel per dataset."""
+    two = [e for e in ENGINES if e[0] in ("bloodgraph", "cugraph")]
     out = []
     for g in PRESENT:
-        if best(g, "pagerank", "bloodgraph", 1):
-            r = next(r for r in KERNEL if r["graph"] == g)
-            out.append(f'<details class="set"><summary><span class="set-name">{DATASETS[g][0]}</span>'
-                       f'<span class="set-meta">{big(r["n"])} vertices, {big(r["edges"])} edges</span></summary>'
-                       f'<div class="set-body">{table(g, 1)}</div></details>')
+        pairs = [(best(g, a, "bloodgraph"), best(g, a, "cugraph")) for a, _ in ALGOS]
+        pairs = [(m, o) for m, o in pairs if o]
+        note = f"faster in {sum(m['compute_s'] < o['compute_s'] for m, o in pairs)} of {len(pairs)}" if pairs else "does not fit on the GPU"
+        out.append(fold(g, note, table(g, two)))
+    return "".join(out)
+
+
+def single():
+    return "".join(fold(g, "", table(g, NO_GPU, 1)) for g in PRESENT if best(g, "pagerank", "bloodgraph", 1))
+
+
+TIE = 1.1  # nx-cugraph benchmark: closer than 10% counts as level
+NX_GRAPHS = [("netscience", "netscience", "5.5K edges"), ("amazon0302", "amazon0302", "1.2M edges"),
+             ("citpatents", "cit-Patents", "16.5M edges"), ("livejournal", "soc-LiveJournal1", "68.5M edges")]
+NX_NAMES = {
+    "pagerank": "PageRank", "hits": "HITS", "eigenvector_centrality": "Eigenvector", "katz_centrality": "Katz",
+    "out_degree_centrality": "Out-degree", "betweenness_centrality, k=10": "Betweenness, k=10",
+    "betweenness_centrality, k=100": "Betweenness, k=100", "is_weakly_connected": "Is it connected?",
+    "number_weakly_connected_components": "Component count", "weakly_connected_components": "Components",
+    "overall_reciprocity": "Reciprocity", "single_source_shortest_path_length": "Distances from one",
+    "descendants": "Descendants", "triangles": "Triangles", "clustering": "Clustering",
+    "average_clustering": "Average clustering", "transitivity": "Transitivity", "core_number": "k-core",
+    "louvain_communities": "Louvain"}
+
+
+def nx_verdict(r):
+    """GPU time over BloodGraph's, or None where the two cannot be compared."""
+    if r["bloodgraph"] is None or r["nx_cugraph"] is None or r["algo"] == "katz_centrality":
+        return None  # Katz: each side picks its own alpha
+    return r["nx_cugraph"] / r["bloodgraph"]
+
+
+def nx_level(x):
+    return 1 / TIE < x < TIE
+
+
+def nx_time(s):
+    return ("–" if s is None else f"{s * 1e6:.0f} µs" if s < 1e-3 else f"{s * 1000:.1f} ms" if s < 0.1 else
+            f"{s:.2f} s" if s < 100 else f"{s:,.0f} s")
+
+
+def nxgrid():
+    """NVIDIA's benchmark in one table: algorithms by graphs."""
+    out = ['<div class="heat-wrap"><table class="heat heat-nx"><thead><tr><th scope="col">Analysis</th>'
+           + "".join(f'<th scope="col">{n}<br><small>{size}</small></th>' for _, n, size in NX_GRAPHS) + "</tr></thead><tbody>"]
+    for a, name in NX_NAMES.items():
+        out.append(f'<tr><th scope="row">{name}</th>')
+        for g, graph, _ in NX_GRAPHS:
+            r = next((r for r in NX if (r["graph"], r["algo"]) == (g, a)), None)
+            x = nx_verdict(r) if r else None
+            if x is None:
+                why = "not applicable" if not r else "not compared" if r["nx_cugraph"] is not None else "GPU " + r["why"]
+                out.append(f'<td class="h-none">{why}</td>')
+                continue
+            tip = f'{a} on {graph}: bloodgraph {nx_time(r["bloodgraph"])}, nx-cugraph {nx_time(r["nx_cugraph"])}'
+            step, label = (("h-tie", "level") if nx_level(x) else ("h-loss", f"GPU {times(1 / x)}") if x < 1 else
+                           (f"h{sum(x >= s for s in STEPS)}", times(x)))
+            out.append(f'<td class="{step}" title="{h.escape(tip)}">{label}</td>')
+        out.append("</tr>")
+    return "".join(out) + ('</tbody></table></div><div class="heat-key"><span><i class="h1"></i>BloodGraph faster (darker: by more)</span>'
+                           '<span><i class="h-tie"></i>level (within 10%)</span><span><i class="h-loss"></i>GPU faster</span></div>')
+
+
+def nxtables():
+    out = []
+    for g, graph, size in reversed(NX_GRAPHS):
+        body = ["<table><thead><tr><th>Function</th>" + "".join(f'<th style="text-align:right">{t}</th>' for t in (
+            "BloodGraph, CPU", "nx-cugraph, RTX 4060", "NVIDIA's page, RTX 3090", "NVIDIA's page, NetworkX")) + "</tr></thead><tbody>"]
+        n = [0, 0, 0]
+        for r in (r for r in NX if r["graph"] == g):
+            x = nx_verdict(r)
+            mine, gpu = nx_time(r["bloodgraph"]), nx_time(r["nx_cugraph"]) if r["nx_cugraph"] is not None else r["why"]
+            if x is not None:
+                n[1 if nx_level(x) else 0 if x > 1 else 2] += 1
+                if not nx_level(x):
+                    mine, gpu = (f"<strong>{mine}</strong>", gpu) if x > 1 else (mine, f"<strong>{gpu}</strong>")
+            body.append(f"<tr><td>{r['algo']}</td>" + "".join(f'<td style="text-align:right">{c}</td>' for c in (
+                mine, gpu, nx_time(r["published_gpu"]), nx_time(r["published_networkx"]))) + "</tr>")
+        out.append(f'<details class="set"><summary><span class="set-name">{graph}</span><span class="set-meta">{size}</span>'
+                   f'<span class="set-won">BloodGraph {n[0]}, level {n[1]}, GPU {n[2]}</span></summary>'
+                   f'<div class="set-body">{"".join(body)}</tbody></table></div></details>')
     return "".join(out)
 
 
@@ -303,24 +414,33 @@ def scaling(graph):
     return "".join(out) + "</div>"
 
 
-def jobs(graph):
+def jobs(graph, kind):
     out = []
     for a, title in ALGOS[:2] + ALGOS[3:4]:
         got = {r["lib"]: r for r in JOBS if (r["graph"], r["algo"]) == (graph, a) and r["status"] == "ok"}
-        libs = [l for l, _ in ENGINES if l in got]
+        libs = [l for l, _ in ENGINES if l in got and l in ["bloodgraph"] + (["cugraph"] if kind == "gpu" else CPU)]
         out.append(bars(f"{title}: time", [(l, got[l]["wall_s"], "") for l in libs], seconds))
         out.append(bars(f"{title}: peak memory", [(l, got[l]["rss_mib"], "") for l in libs],
                         lambda v: f"{v / 1024:.1f} GiB" if v >= 1024 else f"{v:.0f} MiB"))
     return '<div class="bench bench-2">' + "".join(out) + "</div>"
 
 
-MAKE = {"chart": chart, "summary": summary, "grid": grid, "datasets": datasets, "panels": panels,
-        "single": single, "scaling": scaling, "jobs": jobs}
+MAKE = {f.__name__: f for f in (chart, summary, score, grid, datasets, panels, versus, single, scaling, jobs,
+                                nxgrid, nxtables)}
 
 
 def on_page_content(html, page, config, files):
-    html = re.sub(r"<!-- bench:(\w+) ?(\w*) -->",
-                  lambda m: MAKE[m[1]](m[2]) if m[2] or m[1] != "chart" else chart(), html)
+    html = re.sub(r"<!-- bench:(\w+)([\w ]*) -->", lambda m: MAKE[m[1]](*m[2].split()), html)
     if not page.meta.get("template"):
         html = re.sub(r"<h1[^>]*>.*?</h1>", "", html, count=1, flags=re.S)
     return html
+
+
+def on_post_build(config):
+    """Keep the old address of the GPU page working."""
+    old = os.path.join(config["site_dir"], "nx-cugraph")
+    os.makedirs(old, exist_ok=True)
+    with open(os.path.join(old, "index.html"), "w") as f:
+        f.write('<!doctype html><meta charset="utf-8"><title>Moved</title>'
+                '<link rel="canonical" href="../benchmarks/gpu/"><meta http-equiv="refresh" content="0; url=../benchmarks/gpu/#nx-cugraph">'
+                '<a href="../benchmarks/gpu/#nx-cugraph">This page has moved.</a>')

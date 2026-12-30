@@ -10,7 +10,7 @@ chapter is about how to keep it that way.
 ## The numbers
 
 Compute time at 1M vertices / 10M arcs on one core of an i7-14700 (see
-[Benchmarks](../benchmarks.md) for the full table):
+[Benchmarks](../benchmarks/cpu.md) for the full table):
 
 | Workload | Time |
 |---|---|
@@ -87,5 +87,5 @@ $ bloodgraph pagerank net.bgraph --threads 8 --profile --top 3
   subgraph usually carries the structure you care about.
 - `sample --vertices N` gives a uniform vertex-induced sample for quick
   looks.
-- The [benchmarks](../benchmarks.md) page documents the exact machine and
+- [How we test](../benchmarks/method.md) documents the exact machine and
   flags behind every number, so you can reproduce them.

@@ -9,8 +9,8 @@ connections. **82 commands in a single 1.4 MB file**, written in
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-100%2F100-brightgreen)](#correctness--validation)
-[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20single%20binary-lightgrey)](#installation)
+[![Tests](https://img.shields.io/badge/unit%20tests-109%2F109-brightgreen)](#correctness--validation)
+[![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#installation)
 
 [Quick start](#quick-start) · [Installation](#installation) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
 
@@ -26,7 +26,8 @@ connections. **82 commands in a single 1.4 MB file**, written in
 - **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
   memory.
 - **Win all 66 speed tests against five CPU libraries** across 11 networks (two are
-  near-ties), and 48 of 60 against NVIDIA cuGraph on an RTX 4060.
+  near-ties), and 48 of 60 against NVIDIA cuGraph on an RTX 4060. On NVIDIA's own
+  benchmark the GPU [wins more often](#compared-with-gpus).
 
 ### GPU-class speed, on a CPU
 
@@ -49,7 +50,7 @@ PageRank on the same network, starting from a text file: load it, analyze it, ex
 
 <sub>Intel i7-14700, NVIDIA RTX 4060 8 GB. Each engine at its best thread count. cuGraph also uses
 GPU memory, which is not shown. [Interactive results](https://hridaydutta123.github.io/bloodgraph/benchmarks/) ·
-[ties and limits](#benchmarks)</sub>
+[wins and losses](#benchmarks)</sub>
 
 ## Quick start
 
@@ -157,34 +158,54 @@ fully offline, drops straight into a paper or a slide deck.
 
 ## Benchmarks
 
-How many times faster BloodGraph is, across 11 networks of 1 to 117 million edges.
-Explore every engine and dataset on the
-**[benchmarks page](https://hridaydutta123.github.io/bloodgraph/benchmarks/)**.
+BloodGraph runs on the CPU only. We compared it with CPU libraries and with NVIDIA's GPU libraries
+on one desktop PC (Intel i7-14700, RTX 4060). See every result on the **[benchmarks site](https://hridaydutta123.github.io/bloodgraph/benchmarks/)**.
+
+| Compared with | Test | BloodGraph faster | Level | Other faster |
+|---|---|---:|---:|---:|
+| [Five CPU libraries](#compared-with-cpu-libraries) | 6 analyses, 11 networks | **66** | – | 0 |
+| [NVIDIA cuGraph](#compared-with-gpus) | 6 analyses, 10 networks, compute time only | **48** | – | 12 |
+| [NVIDIA nx-cugraph](#compared-with-gpus) | NVIDIA's published benchmark, run by us | 14 | 11 | **44** |
+
+### Compared with CPU libraries
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-grid-dark.svg">
-  <img src="docs/img/readme-grid-light.svg" alt="Speedup grids by dataset and algorithm, against the best CPU library and against cuGraph." width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-cpu-dark.svg">
+  <img src="docs/img/readme-cpu-light.svg" alt="Speedup grid by dataset and algorithm against the best CPU library." width="100%">
 </picture>
 
-- **Against five CPU libraries: fastest in all 66 tests**, each library at its best of
-  1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
-- **Against cuGraph on an RTX 4060: faster in 48 of 60 tests** where the graph fits in
-  8 GB of GPU memory. BloodGraph leads most at k-core and Louvain. cuGraph is faster at
-  some triangle counts and PageRanks, and several results are close to a tie. The 4060 is an
-  entry-level card; expect a larger GPU to do better.
-- **It held up on networks it had not seen.** Six of the 11 were added after the code was
-  frozen. That first run won 33 of 36 against CPU libraries.
-  We then sped up PageRank, k-core and components, partly using those six, and the
-  results here come from that version.
+- **Fastest in all 66 tests** against NetworKit, graph-tool, igraph, rustworkx and NetworkX, each
+  library at its best of 1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
 - **Too close to call:** NetworKit is within 5% at k-core on Amazon and Barabási–Albert.
+- **It held up on networks it had not seen.** Six of the 11 were added after the code was
+  frozen. That first run won 33 of 36. We then sped up PageRank, k-core and components, partly
+  using those six, and the results here come from that version.
 - **Community quality** is level with NetworKit: mean modularity is slightly higher
   on LiveJournal and the grid, and about 0.001 lower on YouTube and Barabási–Albert.
-- **On NVIDIA's own [nx-cugraph benchmark](https://hridaydutta123.github.io/bloodgraph/nx-cugraph/)**,
-  which times whole Python calls with the graph already on the GPU, the GPU is faster in 44 of 69
-  tests, BloodGraph in 14, and 11 are level. BloodGraph leads at Louvain (up to 6×), k-core and
-  connected components.
-- **Limits:** one machine and six algorithms. With one CPU thread, cuGraph is faster on
-  most tests.
+
+[All CPU results](https://hridaydutta123.github.io/bloodgraph/benchmarks/cpu/)
+
+### Compared with GPUs
+
+No GPU? You can still get close, and sometimes win.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-gpu-dark.svg">
+  <img src="docs/img/readme-gpu-light.svg" alt="Speedup grid by dataset and algorithm against cuGraph on an RTX 4060." width="100%">
+</picture>
+
+- **cuGraph, NVIDIA's GPU library: BloodGraph is faster in 48 of 60 tests** where the network fits in
+  8 GB of GPU memory. It leads most at k-core and Louvain. cuGraph is faster at some triangle
+  counts and PageRanks, and four results are within 5%. With one CPU thread, cuGraph wins most tests.
+- **nx-cugraph, which runs NetworkX code on the GPU: the GPU is faster in 44 of 69 tests**, BloodGraph
+  in 14, and 11 are level. This is NVIDIA's own benchmark. It covers more analyses and times whole
+  Python calls with the network already on the GPU. BloodGraph leads at Louvain (up to 6×), k-core and
+  connected components. NVIDIA has ended nx-cugraph; cuGraph continues.
+- **A larger GPU should do better.** The RTX 4060 is an entry-level card.
+
+[All GPU results and why the two tests differ](https://hridaydutta123.github.io/bloodgraph/benchmarks/gpu/)
+
+### Exact times
 
 <details>
 <summary><b>Exact times on LiveJournal</b></summary>
@@ -208,7 +229,8 @@ Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 
 </details>
 
-Every table and the method: **[bench/SCALE_RESULTS.md](bench/SCALE_RESULTS.md)**.
+How we test: **[hardware, datasets and rules](https://hridaydutta123.github.io/bloodgraph/benchmarks/method/)**. Every table:
+[bench/SCALE_RESULTS.md](bench/SCALE_RESULTS.md).
 Raw data: [bench/results/](bench/results/). Component, core and triangle counts are
 checked to be identical across engines, and PageRank against a reference.
 

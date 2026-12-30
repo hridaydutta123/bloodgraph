@@ -20,7 +20,7 @@ fast. In Python, results no longer pass through JSON.
 - `bfs --from V`: hops to every reachable vertex. `components --membership`: the component of
   every vertex.
 - Python: `distances`, `clustering`, `vertex_triangles`, `component_sets`, `reciprocity`, `katz`.
-- A comparison on [NVIDIA's nx-cugraph benchmark](https://hridaydutta123.github.io/bloodgraph/nx-cugraph/).
+- A comparison on [NVIDIA's nx-cugraph benchmark](https://hridaydutta123.github.io/bloodgraph/benchmarks/gpu/).
 
 ### Changed
 - `hits` and `eigenvector` stop at a change of 1e-10 of the total score, not 1e-10 in absolute terms.

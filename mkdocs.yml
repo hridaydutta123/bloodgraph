@@ -75,8 +75,11 @@ nav:
       - Visualization: reference/visualization.md
       - One-page cheat sheet: COMMANDS.md
   - Examples gallery: gallery.md
-  - Benchmarks: benchmarks.md
-  - NVIDIA's benchmark: nx-cugraph.md
+  - Benchmarks:
+      - Overview: benchmarks/index.md
+      - Compared with CPU libraries: benchmarks/cpu.md
+      - Compared with GPUs: benchmarks/gpu.md
+      - How we test: benchmarks/method.md
   - Correctness: correctness.md
   - About: about.md
 

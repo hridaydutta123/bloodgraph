@@ -74,9 +74,10 @@ def job(theme, c):
 
 def grid(theme, c):
     graphs = d.PRESENT
-    cw, ch, left, body, y = 128, 38, 188, [], 0
-    for title, rivals in (("Times faster than the best CPU library", d.CPU),
-                          ("Times faster than cuGraph on an RTX 4060", ["cugraph"])):
+    cw, ch, left = 128, 38, 188
+    for kind, title, rivals in (("cpu", "Times faster than the best CPU library", d.CPU),
+                                ("gpu", "Times faster than cuGraph on an RTX 4060", ["cugraph"])):
+        body, y = [], 0
         body.append(text(0, y + 20, title, c["ink"], 17, 700))
         for i, (_, name) in enumerate(d.ALGOS):
             body.append(text(left + cw * (i + .5), y + 48, name, c["mute"], 13.5, 600, "middle"))
@@ -100,8 +101,7 @@ def grid(theme, c):
                 body.append(f'<rect x="{x + 1.5}" y="{y + 1.5}" width="{cw - 3}" height="{ch - 3}" rx="6" '
                             f'fill="{fill}" stroke="{stroke}"/>' + text(x + cw / 2, y + 24.5, label, ink, size, weight, "middle"))
             y += ch
-        y += 26
-    save(f"readme-grid-{theme}.svg", y - 20, "".join(body), "How many times faster bloodgraph is, by dataset and algorithm.")
+        save(f"readme-{kind}-{theme}.svg", y + 6, "".join(body), title + ", by dataset and algorithm.")
 
 
 def hero():

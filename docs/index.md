@@ -22,7 +22,7 @@ hide:
 
 <!-- bench:chart -->
 
-<p class="more" markdown>Time to finish; shorter is better. Bars are scaled per analysis. Intel i7-14700, com-LiveJournal. [See every result](benchmarks.md)</p>
+<p class="more" markdown>Time to finish; shorter is better. Bars are scaled per analysis. Intel i7-14700, com-LiveJournal. [See every result](benchmarks/index.md)</p>
 
 ## From raw data to finished figure
 
