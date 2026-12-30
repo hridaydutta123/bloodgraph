@@ -10,7 +10,7 @@ Graphs live in a .bgraph file; each call runs the bundled engine on it.
 import array, json, os, subprocess, sys, tempfile, weakref
 
 __all__ = ["Graph", "from_networkx", "read", "BloodGraphError"]
-_BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "bloodgraph")
+_BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "bloodgraph" + (".exe" if os.name == "nt" else ""))
 
 
 class BloodGraphError(RuntimeError):
@@ -18,10 +18,12 @@ class BloodGraphError(RuntimeError):
 
 
 def _call(*args):
-    p = subprocess.run([_BIN, *map(str, args)], capture_output=True, text=True)
+    p = subprocess.run([_BIN, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8")
     if p.returncode:
         text = (p.stderr or p.stdout).strip()
-        raise BloodGraphError(text.removeprefix("bloodgraph: ") if text else f"exit code {p.returncode}")
+        if text.startswith("bloodgraph: "):
+            text = text[len("bloodgraph: "):]
+        raise BloodGraphError(text or f"exit code {p.returncode}")
     return p.stdout
 
 
@@ -239,4 +241,6 @@ def read(path, *, directed=False, weighted=False, compact=True, threads=1):
 
 
 def _main():
+    if os.name == "nt":
+        sys.exit(subprocess.call([_BIN, *sys.argv[1:]]))
     os.execv(_BIN, ["bloodgraph", *sys.argv[1:]])

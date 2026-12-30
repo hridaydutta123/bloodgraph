@@ -10,3 +10,4 @@ __pycache__/
 /python/build/
 /python/src/*.egg-info/
 /python/src/bloodgraph/bin/
+/bloodgraph-*

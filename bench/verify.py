@@ -857,6 +857,12 @@ def write_dot(G, path):
         f.write("}\n")
 
 
+def read_json(path):
+    d = json.load(open(path))
+    d.setdefault("links", d["edges"])  # the name NetworkX used before 3.6
+    return nx.node_link_graph(d)
+
+
 def write_json(G, path):
     json.dump(nx.node_link_data(G), open(path, "w"))  # integer ids, as NetworkX writes them
 
@@ -871,7 +877,7 @@ FORMATS = {
     ".graphml": (nx.read_graphml, nx.write_graphml),
     ".net": (nx.read_pajek, lambda G, p: nx.write_pajek(nx.relabel_nodes(G, str), p)),
     ".dot": (read_dot, write_dot),
-    ".json": (lambda p: nx.node_link_graph(json.load(open(p))), write_json),
+    ".json": (read_json, write_json),
 }
 
 

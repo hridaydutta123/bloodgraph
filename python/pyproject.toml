@@ -7,10 +7,10 @@ name = "bloodgraph"
 dynamic = ["version"]
 description = "Fast network analysis: PageRank, communities, centrality and more, on graphs up to 100M+ edges"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.8"
 license = "MIT"
 keywords = ["graph", "network", "pagerank", "community detection", "centrality", "networkx"]
-classifiers = ["Operating System :: POSIX :: Linux", "Topic :: Scientific/Engineering"]
+classifiers = ["Operating System :: POSIX :: Linux", "Operating System :: MacOS", "Operating System :: Microsoft :: Windows", "Topic :: Scientific/Engineering"]
 
 [project.urls]
 Homepage = "https://hridaydutta123.github.io/bloodgraph/"
@@ -23,4 +23,4 @@ bloodgraph = "bloodgraph:_main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-bloodgraph = ["bin/bloodgraph", "py.typed"]
+bloodgraph = ["bin/bloodgraph*", "py.typed"]
