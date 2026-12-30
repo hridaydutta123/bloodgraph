@@ -6,9 +6,8 @@ hide:
 
 # Getting started
 
-BloodGraph is a single self-contained Linux binary (x86-64, needs only
-glibc 2.34 or newer: Ubuntu 22.04, Debian 12, RHEL 9). No interpreter, no runtime, no packages: download it and go,
-or build from source if you're elsewhere.
+BloodGraph is one self-contained program with no dependencies. It runs on Linux (x86-64 and
+ARM64), macOS 15 or newer, and Windows.
 
 ## Install
 
@@ -28,7 +27,20 @@ g.pagerank(threads=8)
 g.communities()
 ```
 
+It needs Python 3.8 or newer. If pip answers `externally-managed-environment` (Ubuntu 24.04,
+Debian 12, Homebrew), use a virtual environment:
+
+```console
+$ python3 -m venv env
+$ env/bin/pip install bloodgraph
+```
+
+If it answers `No matching distribution found`, update pip first:
+`python3 -m pip install --upgrade pip`.
+
 ### Release binary, without Python
+
+For Linux x86-64 with glibc 2.34 or newer (Ubuntu 22.04, Debian 12, RHEL 9):
 
 ```console
 $ curl -fsSLO https://github.com/hridaydutta123/bloodgraph/releases/latest/download/bloodgraph

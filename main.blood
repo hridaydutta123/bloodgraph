@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.38.1";
+pub const VERSION: str = "bloodgraph 0.38.2";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 

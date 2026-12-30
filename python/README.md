@@ -22,8 +22,24 @@ big.pagerank(threads=8)
 big.run("robustness", strategy="random")  # any command, as rows
 ```
 
-No dependencies. Linux x86-64 with glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+, RHEL 9+).
+No dependencies. Python 3.8 or newer on:
+
+| System | Processors |
+|---|---|
+| Linux, including Alpine | x86-64, ARM64 |
+| macOS 15 or newer | Apple silicon, Intel |
+| Windows | x86-64 |
+
 Installing it also gives you the `bloodgraph` command.
+
+## If the install fails
+
+- **`externally-managed-environment`** (Ubuntu 24.04, Debian 12, Homebrew): the system's Python
+  does not accept packages. Use a virtual environment:
+  `python3 -m venv env && env/bin/pip install bloodgraph`. For the command only:
+  `pipx install bloodgraph`.
+- **`No matching distribution found`**: update pip (`python3 -m pip install --upgrade pip`), then
+  check that your system is in the table above and your Python is 64-bit.
 
 For large graphs, `bg.read` a file: building a graph from Python objects is limited by
 Python's own speed.

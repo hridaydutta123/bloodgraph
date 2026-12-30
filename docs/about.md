@@ -17,7 +17,7 @@ correctness and published benchmarks.
 , including the honest entries about implementations that were pulled
   instead of shipped.
 - **Releases**: [GitHub Releases](https://github.com/hridaydutta123/bloodgraph/releases)
-  ships the static Linux binary.
+  ships the Linux binary and the Python packages.
 
 ## Citing
 

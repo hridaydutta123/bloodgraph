@@ -98,8 +98,8 @@ sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bgraph
 ```
 
 That's it — one self-contained binary: no interpreter, no packages, no
-virtual environment. (The release binary links glibc; anywhere that's a
-problem, build from source above.) CI builds and smoke-tests the binary on every commit.
+virtual environment. (The release binary needs Linux x86-64 with glibc 2.34+; elsewhere,
+use `pip install bloodgraph`.) CI builds and smoke-tests the binary on every commit.
 
 ## What's inside
 
@@ -227,7 +227,9 @@ g.pagerank()        # {33: 0.1009, 0: 0.0970, ...}
 g.communities()     # [{...}, {...}, ...]
 ```
 
-Linux x86-64, Python 3.9+, no dependencies. Details: [python/README.md](python/README.md).
+Linux (x86-64, ARM64), macOS 15+ and Windows, Python 3.8+, no dependencies. If pip says
+`externally-managed-environment` (Ubuntu 24.04, Debian 12), install it in a virtual environment:
+`python3 -m venv env && env/bin/pip install bloodgraph`. Details: [python/README.md](python/README.md).
 
 ## Correctness & validation
 

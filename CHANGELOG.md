@@ -1,3 +1,17 @@
+## 0.38.2 — 2026-12-30
+
+### Fixed
+- `pip install bloodgraph` found no package on most systems: 0.38.1 only had one for Linux
+  x86-64 with glibc 2.34 or newer. There are now packages for:
+  - older Linux and Alpine (such as Ubuntu 20.04, Debian 11 and RHEL 8), x86-64 and ARM64
+  - macOS 15 and newer, Apple silicon and Intel
+  - Windows, x86-64
+- Python 3.8 is supported.
+
+The package for older Linux is a static build, about 40% slower at Louvain and k-core. pip picks
+the faster one where it runs. Each package is installed and tested on its own system before
+release. The full correctness audit runs on Linux and macOS, not yet on Windows.
+
 ## 0.38.1 — 2026-12-30
 
 ### Fixed
