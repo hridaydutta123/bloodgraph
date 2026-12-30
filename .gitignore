@@ -11,3 +11,4 @@ __pycache__/
 /python/src/*.egg-info/
 /python/src/bloodgraph/bin/
 /bloodgraph-*
+cufile.log

@@ -1,0 +1,48 @@
+# Road to 1.0
+
+**What 1.0 promises:** the answers are right, the same command gives the same answer, problems are
+explained, and nothing you rely on changes before 2.0.
+
+Each version ships when every check in its list passes, not on a date. All existing checks (unit tests,
+the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python tests) must pass every time.
+
+## 0.41: clear and predictable
+
+- [ ] A wrong option, value, file or vertex gets a message that names it and says what to do.
+- [ ] No option is accepted and then ignored.
+- [ ] A damaged `.bgraph` file is refused with a message. Check: thousands of files with random damage, no crash.
+- [ ] Bad weights in a text file are reported with their line number.
+- [ ] Every command shown in the docs is run by a test.
+- [ ] A release no longer fails because GitHub has no free Mac.
+
+## 0.42: the same answer every time
+
+- [ ] `--deterministic` gives identical output on every run, with any number of threads.
+- [ ] Without it, the docs say which analyses can differ, and by how much.
+- [ ] The cost in speed is measured and published.
+
+## 0.43: missing analyses, current comparisons
+
+- [ ] Personalized PageRank and k-truss, checked against NetworkX.
+- [ ] Both GPU comparisons run again on the current cuGraph release. Losses are published like wins.
+
+## 0.44: hard conditions
+
+- [ ] Full disk, too little memory and interrupted runs leave no half-written files and give a message.
+- [ ] Every file reader survives damaged input.
+- [ ] Networks of 100 million edges or more pass on a PC with 32 GB of memory.
+
+## 1.0 release candidate, then 1.0
+
+- [ ] Commands, options, output columns, exit codes, Python functions and the `.bgraph` format are written
+      down as stable, and a test fails if one changes.
+- [ ] Files written by earlier versions still open.
+- [ ] A guide for people coming from NetworkX.
+- [ ] The candidate installs from PyPI on Linux, Windows and Mac. Then only fixes until 1.0.
+
+Try the candidate on your own networks and [tell us](https://github.com/hridaydutta123/bloodgraph/issues)
+what breaks. That is the one check we cannot run ourselves.
+
+## Not in 1.0
+
+GPU support, running across several machines, and changing a network while it is analyzed.

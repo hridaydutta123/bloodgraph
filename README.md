@@ -268,6 +268,8 @@ Ready-to-run tutorials in [`examples/`](examples/):
 
 ## Contributing
 
+What comes next: **[the road to 1.0](ROADMAP.md)**.
+
 Issues and pull requests are welcome — bug reports with a repro command are
 especially useful. Keep in mind:
 
