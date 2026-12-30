@@ -122,8 +122,8 @@ jobs:
           - {os: ubuntu-latest, kind: fast, arch: x64}
           - {os: ubuntu-latest, kind: static, arch: x64}
           - {os: ubuntu-24.04-arm, kind: static, arch: arm64}
-          - {os: macos-14, kind: macos-arm64, arch: arm64}
-          - {os: macos-14, kind: macos-x64, arch: x64}
+          - {os: macos-latest, kind: macos-arm64, arch: arm64}
+          - {os: macos-latest, kind: macos-x64, arch: x64}
           - {os: windows-latest, kind: windows, arch: x64}
     runs-on: ${{ matrix.os }}
     defaults:
@@ -152,7 +152,7 @@ jobs:
             mkdir -p "$RUNNER_TEMP/blood" && cd "$RUNNER_TEMP/blood"
             gh release download v0.0.27 -R anomalyco/blood -p blood-0.0.27-windows-x86_64.zip -p SHA256SUMS.txt
             grep windows-x86_64.zip SHA256SUMS.txt | sha256sum -c
-            unzip -q blood-0.0.27-windows-x86_64.zip
+            python -m zipfile -e blood-0.0.27-windows-x86_64.zip .
             cygpath -w "$PWD/bin" >> "$GITHUB_PATH"
           else
             for i in 1 2 3 4 5; do
