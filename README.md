@@ -261,8 +261,8 @@ Ready-to-run tutorials in [`examples/`](examples/):
 - **Streaming ingestion**: text never fully resident — a 10 GB edge list
   imports in a ~1 MiB buffer with a two-pass CSR build.
 - **Determinism**: every generator and sampled algorithm takes `--seed`;
-  same seed, same answer. (Community detection with several threads varies
-  slightly between runs.)
+  same seed, same answer. `--deterministic` makes every command's output
+  identical on every run, with any number of threads.
 - **CLI-native**: `table | csv | tsv | json | jsonl` on stdout, diagnostics
   on stderr, distinct exit codes — composes with `jq`, `awk`, and cron.
 

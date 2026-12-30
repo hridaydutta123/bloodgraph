@@ -162,6 +162,14 @@ def test_engine_stays_loaded_and_recovers():
     assert process.poll() is not None  # freed with its graph
 
 
+def test_deterministic_answers():
+    g = bg.from_networkx(nx.barabasi_albert_graph(40000, 4, seed=1))
+    for ask in (g.pagerank, lambda **k: g.betweenness(samples=20, **k), g.communities, lambda **k: g.communities("label-prop", **k)):
+        first = ask(threads=4, deterministic=True)
+        assert all(ask(threads=t, deterministic=True) == first for t in (1, 2, 3, 4))
+    close(g.pagerank(threads=4, deterministic=True), g.pagerank())
+
+
 def test_threads_share_a_graph():
     g = bg.Graph([(i, i * i % 300) for i in range(300)])
     want, got = (g.pagerank(), g.degree()), []

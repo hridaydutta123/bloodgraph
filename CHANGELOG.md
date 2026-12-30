@@ -1,3 +1,20 @@
+## 0.42.0 — 2026-12-30
+
+The same answer every time.
+
+### Added
+- `--deterministic`: identical output on every run, with any number of threads. In Python, `deterministic=True`
+  for `pagerank`, `betweenness` and `communities`. [What varies without it, and what it costs](https://hridaydutta123.github.io/bloodgraph/userguide/scale/#the-same-answer-every-time).
+- `bench/steady.py`: runs every analysis with different numbers of threads and compares the output, on each push.
+
+### Changed
+- HITS, eigenvector and Katz scores no longer depend on the number of threads, with or without the option.
+
+### Fixed
+- Label propagation found poor groups when neighboring vertices had neighboring numbers. On eight networks with 12
+  clear groups it reached a modularity of 0.00 to 0.32 with one thread; igraph and NetworkX reach 0.73 to 0.74, and
+  now so does bloodgraph. Its results differ from earlier versions.
+
 ## 0.41.0 — 2026-12-30
 
 The first step on the [road to 1.0](ROADMAP.md): clear and predictable.

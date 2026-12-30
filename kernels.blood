@@ -50,6 +50,9 @@ fn balanced(offsets: Vec<u64>, n: u64, parts: u64) -> Vec<Chunk> {
     out
 }
 
+// A fixed number of pieces, for sums whose order must not depend on the threads.
+const PARTS: u64 = 256;
+
 fn parts_for(t: u64) -> u64 {
     if t == 1 { 1 } else { t * 16 }
 }
@@ -281,6 +284,95 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
             part[i] = std.f64.from_bits(rank[c * block + i].load(.Relaxed)) / total;
         }
     });
+    out
+}
+
+// Writes the rank each vertex passes along an arc; returns the rank held by vertices without any.
+fn publish(g: view bloodgraph.graph.Graph, part: Chunk, rank: Vec<std.sync.Atomic<u64>>, share: Vec<std.sync.Atomic<u64>>) -> f64 {
+    let dd: f64 = 0.0;
+    for v in part.lo..part.hi {
+        let x = std.f64.from_bits(rank[v].load(.Relaxed));
+        let deg = g.offsets[v + 1] - g.offsets[v];
+        if deg == 0 {
+            dd += x;
+        } else {
+            share[v].store((x / deg.to_f64()).to_bits(), .Relaxed);
+        }
+    }
+    dd
+}
+
+// The same scores on every run and with every number of threads (--deterministic).
+// The vertices are updated in WAVES groups, one after the other. Within a group each
+// thread reads only values from before it, and they are replaced together at its end.
+// No over-relaxed sweeps here, unlike above: with values replaced together they can
+// diverge on tight clusters. Plain sweeps always converge.
+const WAVES: u64 = 16;
+
+pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let out = Vec.filled<f64>(n, 0.0);
+    if n == 0 {
+        return out;
+    }
+    let t = fit(threads, g);
+    let inv: f64 = 1.0 / n.to_f64();
+    let rank = Vec.zeroed_atomic_u64(n);
+    let share = Vec.zeroed_atomic_u64(n);
+    let chunks = balanced(gi.offsets, n, WAVES * 32);
+    let nc = chunks.len();
+    let lost = std.tasks.for_n_bounded(nc, t, { c =>
+        for v in chunks[c].lo..chunks[c].hi {
+            rank[v].store(inv.to_bits(), .Relaxed);
+        }
+        publish(g, chunks[c], rank, share)
+    });
+    let dangling: f64 = 0.0;
+    for x in lost.view_of() {
+        dangling += x;
+    }
+    let mass: f64 = 1.0;
+    let it: u64 = 0;
+    while it < max_iter {
+        let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
+        let diff: f64 = 0.0;
+        dangling = 0.0;
+        mass = 0.0;
+        for wave in 0..WAVES {
+            let lo = nc * wave / WAVES;
+            let hi = nc * (wave + 1) / WAVES;
+            let errs = std.tasks.for_n_bounded(hi - lo, t, { k =>
+                let e: f64 = 0.0;
+                let sumx: f64 = 0.0;
+                for v in chunks[lo + k].lo..chunks[lo + k].hi {
+                    let sum: f64 = 0.0;
+                    for w in gi.targets.view_of()[gi.offsets[v]..gi.offsets[v + 1]] {
+                        sum += std.f64.from_bits(share[w.to_u64()].load(.Relaxed));
+                    }
+                    let old = std.f64.from_bits(rank[v].load(.Relaxed));
+                    let d = base + damping * sum - old;
+                    e += if d < 0.0 { 0.0 - d } else { d };
+                    sumx += old + d;
+                    rank[v].store((old + d).to_bits(), .Relaxed);
+                }
+                (e, sumx)
+            });
+            let pools = std.tasks.for_n_bounded(hi - lo, t, { k => publish(g, chunks[lo + k], rank, share) });
+            for k in 0..errs.len() {
+                diff += errs[k].0;
+                mass += errs[k].1;
+                dangling += pools[k];
+            }
+        }
+        diff /= mass;
+        it += 1;
+        if diff < tol {
+            break;
+        }
+    }
+    for v in 0..n {
+        out[v] = std.f64.from_bits(rank[v].load(.Relaxed)) / mass;
+    }
     out
 }
 
@@ -556,16 +648,16 @@ struct Visit {
 // ---- Betweenness (Brandes) ----
 // Same strided sources and scaling as algos.betweenness_approx. Sources are
 // assigned round-robin, so a given thread count always sums in the same order.
-pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+pub fn betweenness(g: view bloodgraph.graph.Graph, samples: u64, threads: u64, steady: bool) -> Vec<f64> needs { std.tasks.Tasks } {
     if g.directed {
         let gi = transpose(g, threads);
-        betweenness_pull(g, gi, samples, threads)
+        betweenness_pull(g, gi, samples, threads, steady)
     } else {
-        betweenness_pull(g, g, samples, threads)
+        betweenness_pull(g, g, samples, threads, steady)
     }
 }
 
-pub fn betweenness_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, samples: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+pub fn betweenness_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, samples: u64, threads: u64, steady: bool) -> Vec<f64> needs { std.tasks.Tasks } {
     let n = g.n;
     let bc = Vec.filled<f64>(n, 0.0);
     if n == 0 {
@@ -579,8 +671,9 @@ pub fn betweenness_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.grap
             return scores;
         }
     }
-    let t = std.num.min(clamp_threads(threads), s);
-    let parts = std.tasks.for_n_bounded(t, t, { w =>
+    // the scores are sums over `groups` of sources, so their number decides the last digits
+    let groups = std.num.min(if steady { 32 } else { clamp_threads(threads) }, s);
+    let parts = std.tasks.for_n_bounded(groups, clamp_threads(threads), { w =>
         let acc = Vec.filled<f64>(n, 0.0);
         let st = Vec.filled<Visit>(n, Visit { sigma: 0.0, dist: std.u32.MAX });
         let order = Vec.with_capacity<u32>(n);
@@ -629,7 +722,7 @@ pub fn betweenness_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.grap
             for x in order.view_of() {
                 st[x.to_u64()].dist = std.u32.MAX;
             }
-            si += t;
+            si += groups;
         }
         acc
     });
@@ -923,10 +1016,10 @@ struct Part {
 // ids tend to share neighbors, so this keeps the cache warm. Visiting in id order lets
 // one community snowball along runs of consecutive ids (grids, rings).
 @overflow(wrap)
-fn shuffled(n: u64) -> Vec<u32> {
+fn shuffled(n: u64, run: u64) -> Vec<u32> {
     let o = Vec.with_capacity<u32>(n);
     let s: u64 = 0x9E3779B97F4A7C15;
-    let blocks = (n + 1023) / 1024;
+    let blocks = (n + run - 1) / run;
     let first = Vec.with_capacity<u32>(blocks);
     for b in 0..blocks {
         first.push(b.to_u32());
@@ -942,8 +1035,8 @@ fn shuffled(n: u64) -> Vec<u32> {
     }
     for b in first.view_of() {
         let at = o.len();
-        let lo = b.to_u64() * 1024;
-        for v in lo..std.num.min(lo + 1024, n) {
+        let lo = b.to_u64() * run;
+        for v in lo..std.num.min(lo + run, n) {
             o.push(v.to_u32());
         }
         i = o.len() - at;
@@ -973,7 +1066,7 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
         active[v].store(1, .Relaxed);
     }
     let unit = l.weights.len() == 0;
-    let order = shuffled(n);
+    let order = shuffled(n, 1024);
     let step: u64 = 512;
     let inv: f64 = 1.0 / m2.to_f64();
     let all_moves: u64 = 0;
@@ -1096,6 +1189,213 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
     all_moves
 }
 
+// A vertex that wants to move, with its arc weights to its old and new community.
+struct Move {
+    v: u32,
+    to: u32,
+    own_w: u64,
+    to_w: u64,
+}
+
+const BATCHES: u64 = 64;
+
+// Adds up weights per community around one vertex, in order of first appearance.
+// A list is enough for most vertices; hubs also get a hash table of places in it.
+struct Tally {
+    keys: Vec<u32>,
+    sums: Vec<u64>,
+    slots: Vec<u32>,
+    used: Vec<u32>,
+    mask: u64,
+}
+
+fn tally() -> Tally {
+    Tally { keys: Vec.with_capacity<u32>(64), sums: Vec.with_capacity<u64>(64), slots: Vec.new<u32>(), used: Vec.new<u32>(), mask: 0 }
+}
+
+// Start over, for a vertex with `degree` arcs.
+fn Tally.clear(mut tl: Tally, degree: u64) {
+    tl.keys.clear();
+    tl.sums.clear();
+    for i in tl.used.view_of() {
+        tl.slots[i.to_u64()] = std.u32.MAX;
+    }
+    tl.used.clear();
+    tl.mask = 0;
+    if degree > 48 {
+        if tl.slots.len() < degree * 2 {
+            let size: u64 = 128;
+            while size < degree * 2 {
+                size *= 2;
+            }
+            tl.slots = Vec.filled<u32>(size, std.u32.MAX);
+        }
+        tl.mask = tl.slots.len() - 1;
+    }
+}
+
+fn Tally.add(mut tl: Tally, key: u32, weight: u64) {
+    let at: u64 = 0;
+    if tl.mask == 0 {
+        while at < tl.keys.len() && tl.keys[at] != key {
+            at += 1;
+        }
+    } else {
+        let slot = spread(key) & tl.mask;
+        while tl.slots[slot] != std.u32.MAX && tl.keys[tl.slots[slot].to_u64()] != key {
+            slot = (slot + 1) & tl.mask;
+        }
+        if tl.slots[slot] == std.u32.MAX {
+            tl.slots[slot] = tl.keys.len().to_u32();
+            tl.used.push(slot.to_u32());
+        }
+        at = tl.slots[slot].to_u64();
+    }
+    if at == tl.keys.len() {
+        tl.keys.push(key);
+        tl.sums.push(weight);
+    } else {
+        tl.sums[at] += weight;
+    }
+}
+
+fn Tally.of(tl: Tally, key: u32) -> u64 {
+    for i in 0..tl.keys.len() {
+        if tl.keys[i] == key {
+            return tl.sums[i];
+        }
+    }
+    0
+}
+@overflow(wrap)
+fn spread(key: u32) -> u64 {
+    (key.to_u64() * 0x9E3779B97F4A7C15) >> 32
+}
+
+// Local moving with one answer for every number of threads. In each batch the threads
+// only choose, from the state before the batch; the moves are then made in order.
+fn local_move_steady(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
+    let n = l.n;
+    let tot = Vec.zeroed_atomic_u64(n);
+    let size = Vec.zeroed_atomic_u32(n);
+    let active = Vec.zeroed_atomic_u32(n);
+    for v in 0..n {
+        let c = comm[v].load(.Relaxed).to_u64();
+        size[c].fetch_add(1, .Relaxed);
+        tot[c].fetch_add(l.strength[v], .Relaxed);
+        active[v].store(1, .Relaxed);
+    }
+    let unit = l.weights.len() == 0;
+    let order = shuffled(n, 1024);
+    let inv: f64 = 1.0 / m2.to_f64();
+    let all_moves: u64 = 0;
+    for _sweep in 0..32 {
+        let sum: u64 = 0;
+        for b in 0..BATCHES {
+            let lo = n * b / BATCHES;
+            let hi = n * (b + 1) / BATCHES;
+            let pieces = (hi - lo) / 512 + 1;
+            let wishes = std.tasks.for_n_bounded(pieces, threads, { p =>
+                let out = Vec.new<Move>();
+                let near = tally();
+                for oi in (lo + (hi - lo) * p / pieces)..(lo + (hi - lo) * (p + 1) / pieces) {
+                    let v = order[oi].to_u64();
+                    if active[v].load(.Relaxed) == 0 {
+                        continue;
+                    }
+                    active[v].store(0, .Relaxed);
+                    let own = comm[v].load(.Relaxed);
+                    let s = l.offsets[v];
+                    let e = l.offsets[v + 1];
+                    if s == e {
+                        continue;
+                    }
+                    let kv: f64 = l.strength[v].to_f64() * inv;
+                    let rest: f64 = tot[own.to_u64()].load(.Relaxed).to_f64() - l.strength[v].to_f64();
+                    near.clear(e - s);
+                    for i in s..e {
+                        near.add(comm[l.targets[i].to_u64()].load(.Relaxed), if unit { 1 } else { l.weights[i] });
+                    }
+                    let own_w = near.of(own);
+                    let best = own;
+                    let best_w: u64 = 0;
+                    let gain: f64 = own_w.to_f64() - rest * kv;
+                    for i in 0..near.keys.len() {
+                        let c = near.keys[i];
+                        if c != own {
+                            let x: f64 = near.sums[i].to_f64() - tot[c.to_u64()].load(.Relaxed).to_f64() * kv;
+                            if x > gain + 1.0e-10 {
+                                gain = x;
+                                best = c;
+                                best_w = near.sums[i];
+                            }
+                        }
+                    }
+                    if best != own {
+                        out.push(Move { v: v.to_u32(), to: best, own_w: own_w, to_w: best_w });
+                    }
+                }
+                out
+            });
+            let moved = std.tasks.for_n_bounded(1, 1, { _one =>
+                let kept = Vec.new<u32>();
+                for wish in wishes.view_of() {
+                    for m in wish.view_of() {
+                        let v = m.v.to_u64();
+                        let own = comm[v].load(.Relaxed).to_u64();
+                        let to = m.to.to_u64();
+                        // the communities may have grown since the choice was made
+                        let kv: f64 = l.strength[v].to_f64() * inv;
+                        let rest = tot[own].load(.Relaxed).to_f64() - l.strength[v].to_f64();
+                        let better = m.to_w.to_f64() - tot[to].load(.Relaxed).to_f64() * kv > m.own_w.to_f64() - rest * kv + 1.0e-10;
+                        let swap = to > own && size[own].load(.Relaxed) == 1 && size[to].load(.Relaxed) == 1;
+                        if better && !swap {
+                            size[own].fetch_sub(1, .Relaxed);
+                            size[to].fetch_add(1, .Relaxed);
+                            tot[own].fetch_sub(l.strength[v], .Relaxed);
+                            tot[to].fetch_add(l.strength[v], .Relaxed);
+                            comm[v].store(m.to, .Relaxed);
+                            kept.push(m.v);
+                        }
+                    }
+                }
+                kept
+            });
+            let kept = moved[0].view_of();
+            sum += kept.len();
+            let parts = kept.len() / 512 + 1;
+            std.tasks.for_n_unordered(parts, threads, { p =>
+                for k in (kept.len() * p / parts)..(kept.len() * (p + 1) / parts) {
+                    let v = kept[k].to_u64();
+                    let c = comm[v].load(.Relaxed);
+                    for i in l.offsets[v]..l.offsets[v + 1] {
+                        let u = l.targets[i].to_u64();
+                        if comm[u].load(.Relaxed) != c {
+                            active[u].store(1, .Relaxed);
+                        }
+                    }
+                }
+            });
+        }
+        all_moves += sum;
+        if sum <= n / 1000 {
+            break;
+        }
+    }
+    all_moves
+}
+
+// With `steady`, the outcome does not depend on the threads. Small levels run on one.
+fn settle(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64, steady: bool) -> u64 needs { std.tasks.Tasks } {
+    if !steady {
+        local_move(l, comm, m2, workers(l.n, threads))
+    } else if l.n < 32768 {
+        local_move(l, comm, m2, 1)
+    } else {
+        local_move_steady(l, comm, m2, threads)
+    }
+}
+
 // Renumber communities to 0..k in place; returns k.
 fn compact(comm: Vec<std.sync.Atomic<u32>>, n: u64) -> u64 {
     let map = Vec.filled<u32>(n, std.u32.MAX);
@@ -1202,7 +1502,7 @@ fn identity(n: u64) -> Vec<std.sync.Atomic<u32>> {
 // Modularity optimization: local moving, fold communities into vertices,
 // repeat until no level moves anything. Deterministic with threads == 1;
 // with more threads, moves race benignly and partitions may vary slightly.
-pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Vec<u64> needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
     if g.directed {
         fail bloodgraph.algos.AlgoError.NeedsUndirected;
     }
@@ -1239,7 +1539,7 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs {
     while levels.len() <= 32 {
         let top = levels.len() - 1;
         let comm = identity(levels[top].n);
-        let moves = local_move(levels[top], comm, g.m, workers(levels[top].n, t));
+        let moves = settle(levels[top], comm, g.m, t, steady);
         if moves == 0 {
             break;
         }
@@ -1267,7 +1567,7 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs {
             let c = fold[v].load(.Relaxed).to_u64();
             fine[v].store(part[c].load(.Relaxed), .Relaxed);
         }
-        local_move(levels[d], fine, g.m, workers(nd, t));
+        settle(levels[d], fine, g.m, t, steady);
         part = move fine;
     }
     compact(part, n);
@@ -1289,15 +1589,22 @@ fn workers(n: u64, t: u64) -> u64 {
 // range is favored.
 @overflow(wrap)
 fn tie(l: u32, v: u64, round: u64) -> u64 {
-    let x = (l.to_u64() + v * 31 + round * 131) * 0x9E3779B97F4A7C15;
-    x ^ (x >> 32)
+    let x = (l.to_u64() ^ (v << 32) ^ (round << 58)) * 0x9E3779B97F4A7C15;
+    x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9;
+    x = (x ^ (x >> 27)) * 0x94D049BB133111EB;
+    x ^ (x >> 31)
 }
 
-pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } {
+const RUN: u64 = 16;
+
+pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Vec<u64> needs { std.tasks.Tasks } {
     let n = g.n;
-    let t = clamp_threads(threads);
+    if steady && n >= 32768 {
+        return label_prop_steady(g, clamp_threads(threads));
+    }
+    let t = if steady { 1 } else { clamp_threads(threads) };
     let lab = identity(n);
-    let order = shuffled(n);
+    let order = shuffled(n, RUN);
     let round: u64 = 0;
     while round < 20 && n > 0 {
         let cursor = std.sync.Atomic.new(0u64);
@@ -1357,6 +1664,68 @@ pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> need
     if n > 0 {
         compact(lab, n);
     }
+    let out = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        out.push(lab[v].load(.Relaxed).to_u64());
+    }
+    out
+}
+
+// One answer for every number of threads: in each batch they only choose, from the
+// labels before the batch, and the new labels are written afterwards.
+fn label_prop_steady(g: view bloodgraph.graph.Graph, t: u64) -> Vec<u64> needs { std.tasks.Tasks } {
+    let n = g.n;
+    let lab = identity(n);
+    let next = Vec.zeroed_atomic_u32(n);
+    let order = shuffled(n, RUN);
+    for r in 0..20 {
+        let sum: u64 = 0;
+        for b in 0..BATCHES {
+            let lo = n * b / BATCHES;
+            let len = n * (b + 1) / BATCHES - lo;
+            let pieces = len / 512 + 1;
+            let changed = std.tasks.for_n_bounded(pieces, t, { p =>
+                let near = tally();
+                let ch: u64 = 0;
+                for oi in (lo + len * p / pieces)..(lo + len * (p + 1) / pieces) {
+                    let v = order[oi].to_u64();
+                    let own = lab[v].load(.Relaxed);
+                    near.clear(g.offsets[v + 1] - g.offsets[v]);
+                    for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                        near.add(lab[w.to_u64()].load(.Relaxed), 1);
+                    }
+                    let best = own;
+                    let bc = near.of(own);
+                    let bt = std.u64.MAX;
+                    for i in 0..near.keys.len() {
+                        let c = near.keys[i];
+                        let k = near.sums[i];
+                        if k > bc || k == bc && best != own && tie(c, v, r) > bt {
+                            bc = k;
+                            best = c;
+                            bt = tie(c, v, r);
+                        }
+                    }
+                    next[v].store(best, .Relaxed);
+                    ch += if best != own { 1 } else { 0 };
+                }
+                ch
+            });
+            std.tasks.for_n_unordered(t, t, { w =>
+                for oi in (lo + len * w / t)..(lo + len * (w + 1) / t) {
+                    let v = order[oi].to_u64();
+                    lab[v].store(next[v].load(.Relaxed), .Relaxed);
+                }
+            });
+            for x in changed.view_of() {
+                sum += x;
+            }
+        }
+        if sum <= n / 1000 {
+            break;
+        }
+    }
+    compact(lab, n);
     let out = Vec.with_capacity<u64>(n);
     for v in 0..n {
         out.push(lab[v].load(.Relaxed).to_u64());
@@ -1926,8 +2295,8 @@ pub fn transpose(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.gra
 // ---- Power iterations: eigenvector, HITS, Katz ----
 // Vectors are f64 bits in atomics. A vector that changes from sweep to sweep
 // keeps both versions, at 0..n and n..2n. Every sum runs over one vertex's
-// list in order, so the thread count can only change the last bits, through
-// the norms.
+// list in order, and the norms add up PARTS partial sums in order, so the result
+// does not depend on the number of threads.
 struct Size {
     top: f64,
     squares: f64,
@@ -2325,7 +2694,7 @@ fn length(a: Vec<f64>) -> f64 {
 }
 
 fn even(n: u64, t: u64) -> Vec<Chunk> {
-    let parts = std.num.min(parts_for(t), n / 1024 + 1);
+    let parts = std.num.min(PARTS, n / 1024 + 1);
     let out = Vec.new<Chunk>();
     for p in 0..parts {
         out.push(Chunk { lo: n * p / parts, hi: n * (p + 1) / parts });
@@ -2355,7 +2724,7 @@ pub fn eigenvector(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<f64> nee
 // Scaled so the highest score is 1.
 pub fn eigenvector_pull(gi: view bloodgraph.graph.Graph, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
     let t = fit(threads, gi);
-    let s = Step { hubs: false, ins: balanced(gi.offsets, gi.n, parts_for(t)), outs: Vec.new<Chunk>(), mid: Vec.zeroed_atomic_u64(0) };
+    let s = Step { hubs: false, ins: balanced(gi.offsets, gi.n, PARTS), outs: Vec.new<Chunk>(), mid: Vec.zeroed_atomic_u64(0) };
     // Without cycles many vectors solve the equation, so take the limit directly.
     let chains: Option<Vec<f64>> = if gi.directed && !finds_cycle(gi) { longest_chains(gi) } else { .None };
     let x = if chains is .Some(limit) { limit } else { dominant(s, gi, gi, 1.0e-10, 2000, threads) };
@@ -2379,7 +2748,7 @@ pub fn hits(g: view bloodgraph.graph.Graph, max_iter: u64, threads: u64) -> bloo
 pub fn hits_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, max_iter: u64, threads: u64) -> bloodgraph.algos.Hits needs { std.tasks.Tasks } {
     let n = g.n;
     let t = fit(threads, g);
-    let s = Step { hubs: true, ins: balanced(gi.offsets, n, parts_for(t)), outs: balanced(g.offsets, n, parts_for(t)), mid: Vec.zeroed_atomic_u64(n) };
+    let s = Step { hubs: true, ins: balanced(gi.offsets, n, PARTS), outs: balanced(g.offsets, n, PARTS), mid: Vec.zeroed_atomic_u64(n) };
     let hubs = dominant(s, g, gi, 1.0e-10, max_iter, threads);
     // authorities belong to the final hubs: one more half step
     let h = Vec.zeroed_atomic_u64(n);
@@ -2403,7 +2772,7 @@ pub fn katz(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<f64> needs { st
 pub fn katz_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
     let n = g.n;
     let t = fit(threads, g);
-    let chunks = balanced(gi.offsets, n, parts_for(t));
+    let chunks = balanced(gi.offsets, n, PARTS);
     let most: u64 = 1;
     for v in 0..n {
         most = std.num.max(most, g.offsets[v + 1] - g.offsets[v]);

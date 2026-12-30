@@ -7,7 +7,8 @@ description: "The whole command surface on a single page."
 Every command reads a `.bgraph` graph (or ingests text on the fly) and writes
 to stdout. `--format table|csv|tsv|json|jsonl` works everywhere; diagnostics
 go to stderr. `--top N` truncates per-vertex listings to the N highest
-scores. Exit codes: 1 problem with the data, 2 wrong command or option.
+scores. `--threads K` uses K processor threads, and `--deterministic` makes the output
+[identical on every run](userguide/scale.md#the-same-answer-every-time). Exit codes: 1 problem with the data, 2 wrong command or option.
 
 ## Ingest / store
 

@@ -321,14 +321,18 @@ class Graph:
         """Degree divided by the number of other vertices."""
         return self._scores("degree", centrality=True)
 
-    def pagerank(self, *, weighted=False, threads=1):
-        return self._scores("pagerank", weighted=weighted, threads=threads)
+    def pagerank(self, *, weighted=False, threads=1, deterministic=False):
+        """With several threads the last digits vary from run to run, unless deterministic=True."""
+        return self._scores("pagerank", weighted=weighted, threads=threads, deterministic=deterministic)
 
-    def betweenness(self, *, weighted=False, samples=None, threads=1):
-        """Unnormalized. Exact, or estimated from `samples` source vertices."""
+    def betweenness(self, *, weighted=False, samples=None, threads=1, deterministic=False):
+        """Unnormalized. Exact, or estimated from `samples` source vertices.
+
+        deterministic=True makes even the last digits independent of `threads`."""
         if samples is None and weighted:
             samples = 0
-        return self._scores("betweenness", weighted=weighted, samples=samples, exact=samples is None, threads=threads)
+        return self._scores("betweenness", weighted=weighted, samples=samples, exact=samples is None,
+                            threads=threads, deterministic=deterministic)
 
     def closeness(self, *, weighted=False, threads=1):
         return self._scores("closeness-weighted") if weighted else self._scores("closeness", threads=threads)
@@ -410,9 +414,11 @@ class Graph:
 
     # ---- communities
 
-    def communities(self, algorithm="louvain", *, threads=1):
-        """List of vertex sets, largest first: louvain, greedy or label-prop."""
-        return _groups(*self._columns("communities", algorithm=algorithm, membership=True, threads=threads))
+    def communities(self, algorithm="louvain", *, threads=1, deterministic=False):
+        """List of vertex sets, largest first: louvain, greedy or label-prop.
+
+        With several threads the sets vary slightly from run to run, unless deterministic=True."""
+        return _groups(*self._columns("communities", algorithm=algorithm, membership=True, threads=threads, deterministic=deterministic))
 
 
     # ---- figures

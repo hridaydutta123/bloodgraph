@@ -17,9 +17,9 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 
 ## 0.42: the same answer every time
 
-- [ ] `--deterministic` gives identical output on every run, with any number of threads.
-- [ ] Without it, the docs say which analyses can differ, and by how much.
-- [ ] The cost in speed is measured and published.
+- [x] `--deterministic` gives identical output on every run, with any number of threads.
+- [x] Without it, the docs say which analyses can differ, and by how much.
+- [x] The cost in speed is measured and published.
 
 ## 0.43: missing analyses, current comparisons
 

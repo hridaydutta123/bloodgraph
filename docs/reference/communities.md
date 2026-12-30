@@ -12,9 +12,9 @@ communities <g.bgraph> [--algorithm louvain|label-prop|greedy] [--membership]
 
 | Algorithm | Method | Deterministic |
 |---|---|---|
-| `louvain` (default) | multi-level modularity optimization with refinement | yes with 1 thread |
+| `louvain` (default) | multi-level modularity optimization with refinement | with 1 thread or `--deterministic` |
 | `greedy` | Clauset–Newman–Moore agglomeration; ties break to the smallest community-pair key | yes |
-| `label-prop` | asynchronous label propagation | yes with 1 thread |
+| `label-prop` | asynchronous label propagation | with 1 thread or `--deterministic` |
 
 All three use the graph's structure only: edge weights are ignored, and
 directed graphs are refused.

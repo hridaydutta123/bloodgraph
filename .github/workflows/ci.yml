@@ -105,6 +105,9 @@ jobs:
       - name: Bad input, damaged files and every command in the docs
         run: python3 bench/robust.py --seed ${{ github.run_number }}
 
+      - name: The same answer on every run, with any number of threads
+        run: python3 bench/steady.py
+
       - name: PageRank accuracy on a busy CPU
         run: python3 bench/pagerank_stress.py --seconds 20
 

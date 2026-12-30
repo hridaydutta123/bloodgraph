@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.41.0";
+pub const VERSION: str = "bloodgraph 0.42.0";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }
@@ -25,6 +25,7 @@ struct Opts {
     to_name: str,
     threads: u64,
     profile: bool,
+    steady: bool,
     algorithm: str,
     model: str,
     algorithms: str,
@@ -59,6 +60,7 @@ fn default_opts() -> Opts {
         to_name: "",
         threads: 1,
         profile: false,
+        steady: false,
         algorithm: "",
         model: "",
         algorithms: "",
@@ -176,6 +178,7 @@ transform / generate / run:
 
 common flags: --format table|csv|tsv|json|jsonl  --top N  --directed  --seed N
                --threads K  --profile  --weights  --membership  --exact  -o <path>
+               --deterministic   the same output on every run, whatever --threads is
 ";
 
 // ---------- CLI parsing ----------
@@ -313,7 +316,7 @@ filter -o
 sample --vertices -o
 visualize -o";
 
-const COMMON: str = "--format -f --top --threads --profile";
+const COMMON: str = "--format -f --top --threads --deterministic --profile";
 
 // How many single-letter changes turn `a` into `b`.
 fn typos(a: str, b: str) -> u64 {
@@ -485,6 +488,8 @@ fn switch(mut opts: Opts, a: str) -> bool {
         opts.model = "in";
     } else if a == "--vertex" || a == "--per-vertex" {
         opts.model = "vertex";
+    } else if a == "--deterministic" {
+        opts.steady = true;
     } else if a == "--profile" {
         opts.profile = true;
     } else if a == "--membership" || a == "--per-community" {
@@ -1226,7 +1231,11 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.pagerank_weighted(g, 0.85, 1.0e-8, 100)?
         } else {
-            bloodgraph.kernels.pagerank_pull(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
+            if p.opts.steady {
+                bloodgraph.kernels.pagerank_steady(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
+            } else {
+                bloodgraph.kernels.pagerank_pull(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
+            }
         };
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "pagerank")?;
@@ -1245,9 +1254,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.betweenness_weighted_approx(g, p.opts.samples)?
         } else if p.opts.model == "exact" {
-            bloodgraph.kernels.betweenness_pull(g, gi, g.n, p.opts.threads)
+            bloodgraph.kernels.betweenness_pull(g, gi, g.n, p.opts.threads, p.opts.steady)
         } else {
-            bloodgraph.kernels.betweenness_pull(g, gi, p.opts.samples, p.opts.threads)
+            bloodgraph.kernels.betweenness_pull(g, gi, p.opts.samples, p.opts.threads, p.opts.steady)
         };
         lap(p, "compute", t0);
         let name = if p.opts.model == "weighted" { "weighted_betweenness" } else { "betweenness" };
@@ -2343,11 +2352,11 @@ if p.cmd == "dyad-census" {
     }
     if p.cmd == "communities" {
         let labels = if p.opts.algorithm == "" || p.opts.algorithm == "louvain" {
-            bloodgraph.kernels.louvain(g, p.opts.threads)?
+            bloodgraph.kernels.louvain(g, p.opts.threads, p.opts.steady)?
         } else if p.opts.algorithm == "greedy" || p.opts.algorithm == "greedy-modularity" {
             bloodgraph.algos.greedy_modularity(g)?
         } else if p.opts.algorithm == "label-prop" {
-            bloodgraph.kernels.label_prop(g, p.opts.threads)
+            bloodgraph.kernels.label_prop(g, p.opts.threads, p.opts.steady)
         } else {
             usage("unknown algorithm '${p.opts.algorithm}'. Use louvain, label-prop or greedy")?;
             Vec.new<u64>()
@@ -2794,6 +2803,7 @@ fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, st
     let opts = default_opts();
     opts.threads = p.opts.threads;
     opts.profile = p.opts.profile;
+    opts.steady = p.opts.steady;
     let graph_path = "";
     let algos = Vec.new<str>();
     for e in bloodgraph.minitoml.parse(std.sys.Fs.read_text(p.input)?)?.view_of() {

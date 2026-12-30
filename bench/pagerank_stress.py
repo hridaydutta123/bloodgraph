@@ -40,11 +40,14 @@ with tempfile.TemporaryDirectory() as tmp:
     rivals = [threading.Thread(target=noise) for _ in range(6)]
     for r in rivals:
         r.start()
-    worst, runs, end = 0.0, 0, time.time() + seconds
+    worst, runs, steady, end = 0.0, 0, set(), time.time() + seconds
     try:
         while time.time() < end:
             t = (cores, max(2, cores // 2), 3)[runs % 3]
-            out = subprocess.run([BG, "pagerank", g, "--threads", str(t), "--top", str(N), "--format", "csv"], check=True, capture_output=True, text=True).stdout
+            mode = ["--deterministic"] * (runs % 2)
+            out = subprocess.run([BG, "pagerank", g, *mode, "--threads", str(t), "--top", str(N), "--format", "csv"], check=True, capture_output=True, text=True).stdout
+            if mode:
+                steady.add(out)
             rows = np.array(out.split("\n", 1)[1].replace(",", " ").split(), float).reshape(N, -1)
             got = np.zeros(N)
             got[rows[:, 0].astype(int)] = rows[:, -1]
@@ -53,5 +56,5 @@ with tempfile.TemporaryDirectory() as tmp:
         done.set()
         for r in rivals:
             r.join()
-print(f"{runs} runs on a busy CPU, worst L1 error {worst:.1e}")
-sys.exit(worst > 1e-7 or not runs)
+print(f"{runs} runs on a busy CPU, worst L1 error {worst:.1e}, {len(steady)} different answer(s) with --deterministic")
+sys.exit(worst > 1e-7 or len(steady) != 1)

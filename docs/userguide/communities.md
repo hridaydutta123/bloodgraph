@@ -5,7 +5,8 @@ description: "Split a network into groups and measure how good the split is."
 # Communities
 
 *How does this network split into groups?* Three detectors, one quality
-score, all deterministic.
+score. With several threads, `louvain` and `label-prop` vary slightly between runs;
+[`--deterministic`](scale.md#the-same-answer-every-time) prevents that.
 
 ## The three algorithms
 

@@ -67,10 +67,6 @@ names cost a hash table.
 `clustering`, `betweenness`, `closeness`, `harmonic` and `communities` on K
 workers. The default is 1.
 
-- Louvain and label propagation are deterministic with one thread; with more,
-  partitions vary slightly between runs. Parallel PageRank agrees to
-  about 1e-7 in total. The other results do not depend on K beyond floating-point
-  rounding.
 - `betweenness` and `closeness` keep working arrays per thread, so memory
   grows with K.
 - `--profile` prints load and compute time to stderr:
@@ -78,6 +74,42 @@ workers. The default is 1.
 ```console
 $ bloodgraph pagerank net.bgraph --threads 8 --profile --top 3
 ```
+
+## The same answer every time
+
+Most commands print the same output on every run, whatever `--threads` is. With several
+threads, four do not:
+
+| Analysis | What can change between runs |
+|---|---|
+| `pagerank` | the last digits; all scores together move by less than 1e-7 |
+| `betweenness` | the 15th digit, and only with a different `--threads` |
+| `communities` (Louvain) | some vertices change group; the quality (modularity) stays within about 0.004 |
+| `communities --algorithm label-prop` | more vertices change group; the quality varies by about 0.01, more on small networks |
+
+Add `--deterministic` for identical output, on every run and with any number of threads:
+
+```console
+$ bloodgraph communities net.bgraph --threads 8 --deterministic
+```
+
+In Python: `g.pagerank(threads=8, deterministic=True)`, and the same for `betweenness` and
+`communities`. The price, as calculation time on an i7-14700 with 28 threads:
+
+| Network | Analysis | Normal | `--deterministic` |
+|---|---|---|---|
+| cit-Patents, directed | PageRank | 0.14 s | 0.19 s |
+| cit-Patents, undirected | PageRank | 0.19 s | 0.85 s |
+| soc-LiveJournal1, directed | PageRank | 0.69 s | 2.00 s |
+| soc-LiveJournal1, undirected | PageRank | 0.41 s | 2.13 s |
+| soc-LiveJournal1, undirected | Louvain | 3.80 s | 3.21 s |
+| soc-LiveJournal1, undirected | label propagation | 1.80 s | 1.05 s |
+| soc-LiveJournal1, undirected | betweenness, 10 sources | 1.37 s | 1.37 s |
+
+On smaller networks and with fewer threads, the community methods also get slower: up to
+6 times on a network that takes a hundredth of a second, about 1.3 times for Louvain with 8 threads.
+
+The promise is for one version of bloodgraph: a new version may improve a method and change its output.
 
 ## Budget discipline
 
