@@ -141,14 +141,14 @@ jobs:
 
   mac-arm-2:
     name: wheel macos-arm64 (2)
-    if: ${{ !cancelled() && needs.mac-arm-1.result != 'success' }}
+    if: ${{ !cancelled() && (needs.mac-arm-1.result == 'failure' || needs.mac-arm-1.result == 'cancelled') }}
     needs: mac-arm-1
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-arm64, arch: arm64}
 
   mac-arm-3:
     name: wheel macos-arm64 (3)
-    if: ${{ !cancelled() && needs.mac-arm-2.result != 'success' }}
+    if: ${{ !cancelled() && (needs.mac-arm-2.result == 'failure' || needs.mac-arm-2.result == 'cancelled') }}
     needs: mac-arm-2
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-arm64, arch: arm64}
@@ -160,14 +160,14 @@ jobs:
 
   mac-intel-2:
     name: wheel macos-x64 (2)
-    if: ${{ !cancelled() && needs.mac-intel-1.result != 'success' }}
+    if: ${{ !cancelled() && (needs.mac-intel-1.result == 'failure' || needs.mac-intel-1.result == 'cancelled') }}
     needs: mac-intel-1
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-x64, arch: x64}
 
   mac-intel-3:
     name: wheel macos-x64 (3)
-    if: ${{ !cancelled() && needs.mac-intel-2.result != 'success' }}
+    if: ${{ !cancelled() && (needs.mac-intel-2.result == 'failure' || needs.mac-intel-2.result == 'cancelled') }}
     needs: mac-intel-2
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-x64, arch: x64}
