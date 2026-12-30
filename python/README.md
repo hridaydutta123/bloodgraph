@@ -27,7 +27,7 @@ No dependencies. Python 3.8 or newer on:
 | System | Processors |
 |---|---|
 | Linux, including Alpine | x86-64, ARM64 |
-| macOS 15 or newer | Apple silicon, Intel |
+| macOS 15 or newer | Apple silicon |
 | Windows | x86-64 |
 
 Installing it also gives you the `bloodgraph` command.
