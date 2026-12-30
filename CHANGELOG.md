@@ -16,7 +16,7 @@ LiveJournal (4.8 million vertices, 68 million arcs) with 28 threads:
 fast. In Python, results no longer pass through JSON.
 
 ### Added
-- **A package for macOS 15 and newer** on Apple silicon.
+- **Packages for macOS 15 and newer**, Apple silicon and Intel.
 - `bfs --from V`: hops to every reachable vertex. `components --membership`: the component of
   every vertex.
 - Python: `distances`, `clustering`, `vertex_triangles`, `component_sets`, `reciprocity`, `katz`.
