@@ -267,7 +267,8 @@ Ready-to-run tutorials in [`examples/`](examples/):
 
 ## Contributing
 
-What comes next: **[the road to 1.0](ROADMAP.md)**.
+From 1.0 on, your scripts keep working: **[what stays the same](https://hridaydutta123.github.io/bloodgraph/reference/stability/)**.
+How we got here: [the road to 1.0](ROADMAP.md).
 
 Issues and pull requests are welcome — bug reports with a repro command are
 especially useful. Keep in mind:

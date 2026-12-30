@@ -114,7 +114,7 @@ def test_errors_and_empty():
 
 def test_command_line():
     out = subprocess.run([sys.executable, "-c", "import bloodgraph,sys; sys.argv=['x','--version']; bloodgraph._main()"], capture_output=True, text=True).stdout
-    assert out.startswith("bloodgraph 0.")
+    assert re.fullmatch(r"bloodgraph \d+\.\d+\.\d+", out.strip())
 
 
 def test_new_calls_match_networkx(G, tmp_path):

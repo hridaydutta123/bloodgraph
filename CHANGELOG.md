@@ -1,3 +1,11 @@
+## 1.0.0 — 2026-12-30
+
+The first stable version. Commands, options, columns, exit statuses, Python functions and the `.bgraph` format
+[stay as they are](https://hridaydutta123.github.io/bloodgraph/reference/stability/) in every 1.x version.
+
+The program is the same as 0.45.0, which passed 57,300 comparisons with NetworkX, igraph and SciPy without a
+mismatch, 12,000 damaged files and 192 interrupted saves, and installs from PyPI on Linux, Windows and Mac.
+
 ## 0.45.0 — 2026-12-30
 
 The candidate for 1.0: every command on large networks, clear behavior when something runs out, and a promise of

@@ -1,4 +1,6 @@
-# Road to 1.0
+# The road to 1.0
+
+Done: 1.0.0 is out. This page keeps the checks each version had to pass.
 
 **What 1.0 promises:** the answers are right, the same command gives the same answer, problems are
 explained, and nothing you rely on changes before 2.0.
@@ -40,10 +42,10 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
       down as stable, and a test fails if one changes.
 - [x] Files written by earlier versions still open.
 - [x] A guide for people coming from NetworkX.
-- [ ] The candidate installs from PyPI on Linux, Windows and Mac. Then only fixes until 1.0.
+- [x] The candidate installs from PyPI on Linux, Windows and Mac. Then only fixes until 1.0.
 
-Try the candidate on your own networks and [tell us](https://github.com/hridaydutta123/bloodgraph/issues)
-what breaks. That is the one check we cannot run ourselves.
+Try it on your own networks and [tell us](https://github.com/hridaydutta123/bloodgraph/issues) what breaks. That
+is the one check we cannot run ourselves.
 
 ## Not in 1.0
 
