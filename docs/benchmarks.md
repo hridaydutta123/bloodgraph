@@ -22,7 +22,8 @@ rustworkx and NetworkX. Every engine gets its best thread count.
 
 ### Against a GPU
 
-The same comparison with NVIDIA cuGraph on an RTX 4060 with 8 GB of memory.
+The same comparison with NVIDIA cuGraph on an RTX 4060 with 8 GB of memory, an entry-level
+card. Expect a larger GPU to do better, above all on the big graphs.
 
 <!-- bench:grid gpu -->
 
@@ -49,8 +50,7 @@ has no matching function; NetworkX and rustworkx were not run on the larger grap
 ### More real networks
 
 These six were added after BloodGraph had been optimized on the five above. In that first
-run, with the code frozen, it won 33 of 36 tests against CPU libraries and 34 of 36 against
-cuGraph. PageRank, k-core and components were then improved, partly using these networks. The results
+run, with the code frozen, it won 33 of 36 tests against CPU libraries. PageRank, k-core and components were then improved, partly using these networks. The results
 below are from the improved version.
 
 <!-- bench:panels heldout -->
@@ -88,8 +88,8 @@ faster than single-threaded BloodGraph in most of these tests.
   averages slightly higher on LiveJournal and the grid, and about 0.001 lower on YouTube
   and Barabási–Albert. The other datasets were scored from single runs.
 - **Tuning.** BloodGraph was optimized using the social and synthetic datasets, and its
-  PageRank, k-core and components also using the other six. The other libraries ran as released, with default settings.
-- **Hardware.** These are results from one machine. A larger GPU may change the comparison.
+  PageRank, k-core and components also using the other six. The CPU libraries ran as released, with default settings.
+- **Hardware.** These are results from one machine.
 
 ??? note "How we measured"
 
@@ -102,6 +102,11 @@ faster than single-threaded BloodGraph in most of these tests.
       engine alike. com-DBLP, for example, has 317,080 vertices with edges.
     - Betweenness is estimated from 16 source vertices. NetworKit, NetworkX and cuGraph
       choose their own sources, and these scores were not cross-checked at this scale.
+    - cuGraph uses a 6.5 GB memory pool, as RAPIDS recommends. Its PageRank ran with 32- and
+      64-bit weights, and the faster run within the error limit counts. On LiveJournal the 32-bit
+      run took 0.275 s and just missed the limit (1.1e-7).
+    - Until 30 December 2026 this page showed cuGraph without the memory pool, which made it
+      look slower than it is. The text-file runs above still use the old setup.
     - cuGraph times leave out copying the graph to the GPU. Orkut does not fit in 8 GB, and
       that is not counted as a win.
 

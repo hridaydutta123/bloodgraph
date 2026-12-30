@@ -25,10 +25,10 @@ connections. **82 commands in a single 1.4 MB file**, written in
 - **Every connected group in that network in 23 milliseconds.**
 - **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
   memory.
-- **Win all 66 speed tests against five CPU libraries**, and all 60 against NVIDIA
-  cuGraph on an RTX 4060, across 11 networks. Two are near-ties.
+- **Win all 66 speed tests against five CPU libraries** across 11 networks (two are
+  near-ties), and 48 of 60 against NVIDIA cuGraph on an RTX 4060.
 
-### Beats a GPU. Runs on a CPU.
+### GPU-class speed, on a CPU
 
 Time to analyze LiveJournal, a social network with 4 million people and 35 million
 friendships. Shorter is better.
@@ -168,29 +168,31 @@ Explore every engine and dataset on the
 
 - **Against five CPU libraries: fastest in all 66 tests**, each library at its best of
   1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
-- **Against cuGraph on an RTX 4060: fastest in all 60 tests** where the graph fits in
-  8 GB of GPU memory. BloodGraph uses the CPU only.
+- **Against cuGraph on an RTX 4060: faster in 48 of 60 tests** where the graph fits in
+  8 GB of GPU memory. BloodGraph leads most at k-core and Louvain. cuGraph is faster at
+  some triangle counts and PageRanks, and several results are close to a tie. The 4060 is an
+  entry-level card; expect a larger GPU to do better.
 - **It held up on networks it had not seen.** Six of the 11 were added after the code was
-  frozen. That first run won 33 of 36 against CPU libraries and 34 of 36 against cuGraph.
+  frozen. That first run won 33 of 36 against CPU libraries.
   We then sped up PageRank, k-core and components, partly using those six, and the
   results here come from that version.
 - **Too close to call:** NetworKit is within 5% at k-core on Amazon and Barabási–Albert.
 - **Community quality** is level with NetworKit: mean modularity is slightly higher
   on LiveJournal and the grid, and about 0.001 lower on YouTube and Barabási–Albert.
 - **Limits:** one machine and six algorithms. With one CPU thread, cuGraph is faster on
-  most tests. A larger GPU may change the comparison.
+  most tests.
 
 <details>
 <summary><b>Exact times on LiveJournal</b></summary>
 
 | Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
 |---|---:|---:|---:|---:|---:|
-| PageRank | **0.29** | 7.79 | 4.91 | 14.9 | 0.68 |
-| Components | **0.022** | 0.23 | 1.07 | 1.45 | 0.074 |
-| k-core | **0.12** | 0.33 | 1.72 | 2.62 | 0.69 |
-| Triangles | **0.33** | 2.57 | 4.37 | 5.32 | 0.66 |
-| Louvain (modularity) | **1.76** (0.766) | 8.50 (0.764) | n/a | 232 (0.755) | 22.0 (0.753) |
-| Betweenness, 16 sources | **1.24** | 12.8 | 12.2 | 29.8 | 1.94 |
+| PageRank | **0.29** | 7.79 | 4.91 | 14.9 | 0.68 (0.28 in 32-bit, error 1.1e-7) |
+| Components | **0.022** | 0.23 | 1.07 | 1.45 | 0.045 |
+| k-core | **0.12** | 0.33 | 1.72 | 2.62 | 0.53 |
+| Triangles | **0.33** | 2.57 | 4.37 | 5.32 | 0.39 |
+| Louvain (modularity) | **1.76** (0.766) | 8.50 (0.764) | n/a | 232 (0.755) | 16.1 (0.753) |
+| Betweenness, 16 sources | **1.24** | 12.8 | 12.2 | 29.8 | 1.80 |
 
 Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
 

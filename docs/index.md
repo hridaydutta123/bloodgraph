@@ -16,9 +16,9 @@ hide:
 <div class="stat"><span class="n">0</span><span class="l">packages to install</span></div>
 </div>
 
-## Beats a GPU. Runs on a CPU.
+## GPU-class speed, on a CPU
 
-<p class="lead">On a social network with 35 million connections, BloodGraph finished all six analyses ahead of every engine we tested, including NVIDIA cuGraph on an RTX 4060.</p>
+<p class="lead">On a social network with 35 million connections, BloodGraph finished all six analyses ahead of every CPU engine we tested, and at or ahead of the speed of NVIDIA cuGraph on an entry-level RTX 4060.</p>
 
 <!-- bench:chart -->
 

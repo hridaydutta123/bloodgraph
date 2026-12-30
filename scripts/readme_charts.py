@@ -120,14 +120,14 @@ def hero():
                 if other:
                     n, w = n + 1, w + (d.best(g, a, "bloodgraph")["compute_s"] < min(other))
         return f"{w}/{n}"
-    stats = [(won(d.CPU), "CPU speed tests won"), (won(["cugraph"]), "GPU speed tests won"),
+    stats = [(won(d.CPU), "CPU speed tests won"), (won(["cugraph"]), "won against cuGraph, RTX 4060"),
              ("117M", "edges on a desktop PC"), ("0", "packages to install")]
     s = ['<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c93542"/>'
          '<stop offset=".45" stop-color="#b3202e"/><stop offset="1" stop-color="#7f1018"/></linearGradient></defs>'
          f'<rect width="{W}" height="330" rx="16" fill="url(#g)"/>', net(-110, 150), net(715, 5),
          text(W / 2, 98, "BloodGraph", "#fff", 68, 800, "middle", ' letter-spacing="-2.5"'),
          text(W / 2, 142, "Understand huge networks in seconds.", "#fff", 23, 600, "middle"),
-         text(W / 2, 172, "Beats a GPU. Runs on a CPU. One download.", "#ffe3e6", 17, 400, "middle"),
+         text(W / 2, 172, "GPU-class speed, on a CPU. One download.", "#ffe3e6", 17, 400, "middle"),
          '<rect x="90" y="212" width="780" height="88" rx="12" fill="#1b0a0c" fill-opacity=".82"/>']
     for i, (n, label) in enumerate(stats):
         x = 90 + 195 * (i + .5)

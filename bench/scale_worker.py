@@ -171,15 +171,18 @@ def networkx_lib(n, src, dst, algo, t):
 
 
 def cugraph_lib(n, src, dst, algo, t):
+    import rmm
+    # a memory pool, as RAPIDS recommends; without one many calls take twice as long
+    rmm.reinitialize(pool_allocator=True, initial_pool_size=int(float(os.environ.get("CUGRAPH_POOL_GB", 6.5)) * 2**30))
     import cudf
     import cugraph
     df = cudf.DataFrame({"s": src.astype(np.int32), "d": dst.astype(np.int32)})
     g = cugraph.Graph(directed=False)
-    # cuGraph's rank precision follows the weight type; without float64 weights
-    # it cannot reach the 1e-8 tolerance every other engine runs at.
+    # cuGraph's rank precision follows the weight type. float32 is faster but does
+    # not always converge at 1e-8, so both are run and the faster valid one counts.
     weight = {}
     if algo == "pagerank":
-        df["w"] = np.ones(len(src))
+        df["w"] = np.ones(len(src), dtype=os.environ.get("CUGRAPH_FLOAT", "float64"))
         weight = {"weight": "w"}
     g.from_cudf_edgelist(df, source="s", destination="d", renumber=True, **weight)
     del df
