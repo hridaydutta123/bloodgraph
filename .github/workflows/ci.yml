@@ -136,45 +136,93 @@ jobs:
       arch: ${{ matrix.arch }}
 
   # Blood runs only on Apple silicon, so the Intel wheel is built there and tested
-  # under Rosetta. GitHub is often short of Macs and then gives up on a job, so each
-  # gets three tries, and a release does not wait: publish-mac-* add each wheel as
-  # soon as it passes.
-  # These use always(): cancelled() is also true when GitHub gave up on an earlier try.
+  # under Rosetta. GitHub is often short of those Macs and gives up on a job after 15
+  # minutes. So a mac-v tag first looks for wheels that already passed for that release,
+  # and a release does not wait: publish-mac-* add each wheel as soon as it passes.
+  mac-saved:
+    if: startsWith(github.ref, 'refs/tags/mac-v')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      arm: ${{ steps.find.outputs.arm }}
+      intel: ${{ steps.find.outputs.intel }}
+    steps:
+      - name: Find wheels built and tested from the release's own commit
+        id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=${GITHUB_REF_NAME#mac-}
+          sha=$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)
+          runs=$(gh run list --commit "$sha" --workflow ci.yml --event push --json databaseId --jq '.[].databaseId')
+          find_wheel() {
+            for run in $runs; do
+              if gh run download "$run" -n "$2" -D "$1" && ls "$1/bloodgraph-${tag#v}-"*.whl; then
+                echo "$1=true" >> "$GITHUB_OUTPUT"
+                echo "::notice::$1: $2 from run $run, commit $sha"
+                return
+              fi
+            done
+          }
+          find_wheel arm wheel-macos-arm64-arm64
+          find_wheel intel wheel-macos-x64-x64
+
+      - uses: actions/upload-artifact@v4
+        if: steps.find.outputs.arm == 'true'
+        with:
+          name: wheel-macos-arm64-saved
+          path: arm/*.whl
+
+      - uses: actions/upload-artifact@v4
+        if: steps.find.outputs.intel == 'true'
+        with:
+          name: wheel-macos-x64-saved
+          path: intel/*.whl
+
+  # Retries test for "not success": a job that never got a machine reports neither
+  # failure nor cancelled to the jobs that need it.
   mac-arm-1:
     name: wheel macos-arm64 (1)
+    if: ${{ always() && needs.mac-saved.outputs.arm != 'true' }}
+    needs: [mac-saved]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-arm64, arch: arm64}
 
   mac-arm-2:
     name: wheel macos-arm64 (2)
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.mac-arm-1.result == 'failure' || needs.mac-arm-1.result == 'cancelled') }}
-    needs: mac-arm-1
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.mac-saved.outputs.arm != 'true' && needs.mac-arm-1.result != 'success' }}
+    needs: [mac-saved, mac-arm-1]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-latest, kind: macos-arm64, arch: arm64}
 
   mac-arm-3:
     name: wheel macos-arm64 (3)
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.mac-arm-2.result == 'failure' || needs.mac-arm-2.result == 'cancelled') }}
-    needs: mac-arm-2
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.mac-saved.outputs.arm != 'true' && needs.mac-arm-1.result != 'success' && needs.mac-arm-2.result != 'success' }}
+    needs: [mac-saved, mac-arm-1, mac-arm-2]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-arm64, arch: arm64}
 
   mac-intel-1:
     name: wheel macos-x64 (1)
+    if: ${{ always() && needs.mac-saved.outputs.intel != 'true' }}
+    needs: [mac-saved]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-x64, arch: x64}
 
   mac-intel-2:
     name: wheel macos-x64 (2)
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.mac-intel-1.result == 'failure' || needs.mac-intel-1.result == 'cancelled') }}
-    needs: mac-intel-1
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.mac-saved.outputs.intel != 'true' && needs.mac-intel-1.result != 'success' }}
+    needs: [mac-saved, mac-intel-1]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-latest, kind: macos-x64, arch: x64}
 
   mac-intel-3:
     name: wheel macos-x64 (3)
-    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && (needs.mac-intel-2.result == 'failure' || needs.mac-intel-2.result == 'cancelled') }}
-    needs: mac-intel-2
+    if: ${{ always() && startsWith(github.ref, 'refs/tags/') && needs.mac-saved.outputs.intel != 'true' && needs.mac-intel-1.result != 'success' && needs.mac-intel-2.result != 'success' }}
+    needs: [mac-saved, mac-intel-1, mac-intel-2]
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-x64, arch: x64}
 
@@ -266,9 +314,9 @@ jobs:
 
   publish-mac-arm:
     if: >-
-      ${{ always() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') &&
+      ${{ always() && (needs.mac-saved.outputs.arm == 'true' || needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') &&
       (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.pypi.result == 'success') }}
-    needs: [pypi, mac-arm-1, mac-arm-2, mac-arm-3]
+    needs: [pypi, mac-saved, mac-arm-1, mac-arm-2, mac-arm-3]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -284,7 +332,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "${GITHUB_REF_NAME#mac-}" dist/*.whl --clobber
+        run: |  # keep a wheel that is already there, as PyPI does
+          tag=${GITHUB_REF_NAME#mac-}
+          have=$(gh release view "$tag" --json assets --jq '.assets[].name')
+          for f in dist/*.whl; do
+            grep -qxF "$(basename "$f")" <<<"$have" || gh release upload "$tag" "$f"
+          done
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
@@ -293,9 +346,9 @@ jobs:
 
   publish-mac-intel:
     if: >-
-      ${{ always() && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
+      ${{ always() && (needs.mac-saved.outputs.intel == 'true' || needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
       (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.pypi.result == 'success') }}
-    needs: [pypi, mac-intel-1, mac-intel-2, mac-intel-3]
+    needs: [pypi, mac-saved, mac-intel-1, mac-intel-2, mac-intel-3]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -311,7 +364,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "${GITHUB_REF_NAME#mac-}" dist/*.whl --clobber
+        run: |  # keep a wheel that is already there, as PyPI does
+          tag=${GITHUB_REF_NAME#mac-}
+          have=$(gh release view "$tag" --json assets --jq '.assets[].name')
+          for f in dist/*.whl; do
+            grep -qxF "$(basename "$f")" <<<"$have" || gh release upload "$tag" "$f"
+          done
 
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
