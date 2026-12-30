@@ -13,21 +13,10 @@ them needs another package.
 import bloodgraph as bg
 
 g = bg.read("lesmis.csv")
-g.plot("network", "figure.pdf")                       # or .svg
-g.plot("ranking", "top.pdf", by="betweenness", width="column")
-g.plot("network")                                     # shown in Jupyter
+g.plot("network", "figure.pdf")
 ```
 
-18 kinds are ready to use. The [gallery](../gallery.md) shows each with its code:
-
-| Show | Kinds |
-|---|---|
-| The network | `network` `ego` `path` `circle` `cores` `arc` `two_sides` `matrix` |
-| Who matters | `ranking` `compare` `profile` `correlation` |
-| The whole | `degrees` `robustness` `distances` `communities` `mixing` `clustering` |
-
-`bg.figures.panel([...])` puts several in one file, lettered (a), (b), (c).
-`bg.figures.degree_distributions({"name": graph, ...})` compares networks in one chart.
+The [gallery](../gallery.md) shows all 18 kinds with their code, sizes and colors.
 
 ## Interactive viewer
 
@@ -37,7 +26,8 @@ $ bloodgraph visualize net.bgraph -o net.html
 
 Open `net.html` in any browser. Features: force-directed layout,
 Okabe–Ito colorblind-safe community palette (communities detected
-automatically), curved edges, zoom and pan. On a million-vertex graph the
+automatically), curved edges, zoom and pan. It is one file that works offline, so you can send it to a
+colleague. On a million-vertex graph the
 viewer streams; see [scale](scale.md).
 
 ## Publication SVG
@@ -66,8 +56,11 @@ $ bloodgraph degree-distribution ba.bgraph --svg -o dist.svg
 For graphs beyond ~100k vertices, or when you want a specific JS stack:
 
 ```console
-$ bloodgraph export net.bgraph -o net.json     # node-link JSON
+$ bloodgraph export net.bgraph -o net.json      # node-link JSON: Cytoscape.js, D3
+$ bloodgraph export net.bgraph -o net.graphml   # Gephi, Cytoscape
 ```
+
+![Karate club in Cytoscape](../img/karate_cytoscape.png)
 
 `net.json` loads directly into Cytoscape.js, D3 (force or hive plots),
 and `nx.node_link_graph`, with the same round-trip losslessness as every export.

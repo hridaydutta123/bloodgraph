@@ -12,7 +12,7 @@ connections. **82 commands in a single 1.4 MB file**, written in
 [![Tests](https://img.shields.io/badge/unit%20tests-112%2F112-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#installation)
 
-[Quick start](#quick-start) · [Installation](#installation) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Benchmarks](#benchmarks) · [Visualization](#visualization) · [Correctness](#correctness--validation) · [Contributing](#contributing)
+[Installation](#installation) · [Quick start](#quick-start) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Figures](#figures-for-your-paper) · [Benchmarks](#benchmarks) · [Correctness](#correctness--validation) · [Contributing](#contributing)
 
 </div>
 
@@ -23,12 +23,8 @@ connections. **82 commands in a single 1.4 MB file**, written in
 - **PageRank over 117 million connections in 0.7 seconds.** That is the Orkut social
   network, once loaded, on the CPU. The same graph does not fit on our 8 GB GPU.
 - **Every connected group in that network in 23 milliseconds.**
-- **Go from a 500 MB text file to an answer in under 2 seconds**, using 0.9 GiB of
-  memory.
-- **Win all 66 speed tests against five CPU libraries** across 11 networks (two are
-  near-ties), and 48 of 60 against NVIDIA cuGraph on an RTX 4060.
-- **Beat the GPU in 46 of 70 tests of NVIDIA's own benchmark**, with 8 level. The GPU
-  [keeps the lead](#compared-with-gpus) at PageRank and most betweenness runs.
+- **Faster than five CPU libraries in every speed test**, and faster than an NVIDIA RTX 4060 in
+  most. The GPU keeps the lead at PageRank and most betweenness runs. [All scores](#benchmarks)
 
 ### GPU-class speed, on a CPU
 
@@ -42,7 +38,7 @@ friendships. Shorter is better.
 
 ### From raw file to answer
 
-PageRank on the same network, starting from a text file: load it, analyze it, exit.
+PageRank on the same network, starting from a 500 MB text file: load it, analyze it, exit.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/img/readme-job-dark.svg">
@@ -50,12 +46,13 @@ PageRank on the same network, starting from a text file: load it, analyze it, ex
 </picture>
 
 <sub>Intel i7-14700, NVIDIA RTX 4060 8 GB. Each engine at its best thread count. cuGraph also uses
-GPU memory, which is not shown. [Interactive results](https://hridaydutta123.github.io/bloodgraph/benchmarks/) ·
-[wins and losses](#benchmarks)</sub>
+GPU memory, which is not shown.</sub>
 
 ### Figures for your paper
 
 ```python
+import bloodgraph as bg
+
 g = bg.read("lesmis.csv")
 g.plot("network", "figure.pdf")
 ```
@@ -68,7 +65,30 @@ g.plot("network", "figure.pdf")
 18 kinds of figure as PDF or SVG, with no other package.
 **[See the gallery](https://hridaydutta123.github.io/bloodgraph/gallery/)**
 
+## Installation
+
+```sh
+pip install bloodgraph
+```
+
+This installs the Python package and the `bloodgraph` command, on Linux (x86-64, ARM64), macOS 15+
+and Windows, with Python 3.8+. If pip says `externally-managed-environment` (Ubuntu 24.04, Debian 12),
+use a virtual environment: `python3 -m venv env && env/bin/pip install bloodgraph`.
+
+Without Python: download the Linux binary from
+[Releases](https://github.com/hridaydutta123/bloodgraph/releases) (x86-64, glibc 2.34+), or build it
+with the [Blood toolchain](https://blood-lang.org):
+
+```sh
+git clone https://github.com/hridaydutta123/bloodgraph
+cd bloodgraph
+blood build
+sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bloodgraph
+```
+
 ## Quick start
+
+### Command line
 
 ```console
 $ bloodgraph generate --model barabasi-albert --nodes 10000 --m 3 --seed 42 -o net.bgraph
@@ -104,19 +124,18 @@ $ bloodgraph run experiment.toml
 pipeline complete in 12 ms (graph loaded once)
 ```
 
-## Installation
+### Python
 
-```sh
-git clone https://github.com/hridaydutta123/bloodgraph
-cd bloodgraph
-blood build                                  # requires the Blood toolchain (blood-lang.org)
-sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bloodgraph
-sudo ln -sf "$PWD/bloodgraph" /usr/local/bin/bgraph
+```python
+import networkx as nx
+import bloodgraph as bg
+
+g = bg.from_networkx(nx.karate_club_graph())   # or bg.read("edges.txt")
+g.pagerank()        # {0: 0.0970, 1: 0.0529, ...}
+g.communities()     # [{...}, {...}, ...]
 ```
 
-That's it — one self-contained binary: no interpreter, no packages, no
-virtual environment. (The release binary needs Linux x86-64 with glibc 2.34+; elsewhere,
-use `pip install bloodgraph`.) CI builds and smoke-tests the binary on every commit.
+More: [python/README.md](python/README.md)
 
 ## What's inside
 
@@ -125,7 +144,7 @@ betweenness (sampled / exact / **weighted**), closeness (plain / weighted),
 harmonic (plain / weighted), eigenvector, Katz, Burt's constraint
 (structural holes), strength.
 
-**Structure** — components, SCC, bipartite check + weighted one-mode projection, triangles, bipartite check, average neighbor degree, clustering (global/local/
+**Structure** — components, SCC, bipartite check + weighted one-mode projection, triangles, average neighbor degree, clustering (global/local/
 weighted), k-core, assortativity, reciprocity, dyad census, **triad census**
 (all 16 Davis–Leinhardt types), rich-club, radius/center/periphery/Wiener, degree distribution (+ power-law
 fit), efficiency, small-world σ, spectral radius, diameter, eccentricity,
@@ -141,36 +160,13 @@ matching, 2-approx vertex cover, link prediction (Jaccard, Adamic–Adar,
 resource allocation, PA), robustness curves.
 
 **I/O** — text edge lists (streamed, header rows auto-skipped), GraphML, Pajek `.net`, Graphviz DOT,
-node-link JSON, weighted CSV — all importable **and** exportable, with
-roundtrips verified against NetworkX in the acceptance harness.
+node-link JSON, weighted CSV — all importable **and** exportable.
 
 **Generators** — Barabási–Albert (exact linear preferential attachment via
 Fenwick tree), Erdős–Rényi, Watts–Strogatz, stochastic block model,
-configuration model, complete, star, grid, random regular. All seeded and
-deterministic.
+configuration model, complete, star, grid, random regular.
 
-Full documentation site — guides, tutorials, gallery, benchmarks:
-**https://hridaydutta123.github.io/bloodgraph/** · one-page reference:
-**[docs/COMMANDS.md](docs/COMMANDS.md)**.
-
-## Visualization
-
-Publication-grade output straight from the CLI — force-directed layout,
-Okabe–Ito colorblind-safe community palette, curved edges:
-
-```console
-$ bloodgraph import karate.csv -o karate.bgraph
-$ bloodgraph visualize karate.bgraph --svg -o karate.svg    # static, for papers
-$ bloodgraph visualize karate.bgraph -o karate.html         # interactive, pan/zoom
-$ bloodgraph degree-distribution karate.bgraph --svg -o dist.svg
-```
-
-| Zachary Karate Club | Degree distribution (BA, n=5000) |
-|---|---|
-| ![Karate Club visualization](docs/karate_render.png) | ![Degree distribution figure](docs/degree_distribution.png) |
-
-Every pixel is computed and drawn in Blood — no external JavaScript, works
-fully offline, drops straight into a paper or a slide deck.
+Every command on one page: **[docs/COMMANDS.md](docs/COMMANDS.md)**.
 
 ## Benchmarks
 
@@ -191,8 +187,8 @@ on one desktop PC (Intel i7-14700, RTX 4060). See every result on the **[benchma
   <img src="docs/img/readme-cpu-light.svg" alt="Speedup grid by dataset and algorithm against the best CPU library." width="100%">
 </picture>
 
-- **Fastest in all 66 tests** against NetworKit, graph-tool, igraph, rustworkx and NetworkX, each
-  library at its best of 1, 8, 16 and 28 threads, and in 60 of 60 with one thread each.
+- **Each library ran at its best** of 1, 8, 16 and 28 threads: NetworKit, graph-tool, igraph,
+  rustworkx and NetworkX. With one thread each, BloodGraph won 60 of 60.
 - **Too close to call:** NetworKit is within 5% at k-core on Amazon and Barabási–Albert.
 - **It held up on networks it had not seen.** Six of the 11 were added after the code was
   frozen. That first run won 33 of 36. We then sped up PageRank, k-core and components, partly
@@ -211,70 +207,28 @@ No GPU? You can match one, and often beat it. Our networks, calculation only:
   <img src="docs/img/readme-gpu-light.svg" alt="Speedup grid by dataset and algorithm against cuGraph on an RTX 4060." width="100%">
 </picture>
 
-- **cuGraph, NVIDIA's GPU library: BloodGraph is faster in 48 of 60 tests** where the network fits in
-  8 GB of GPU memory. It leads most at k-core and Louvain. cuGraph is faster at some triangle
-  counts and PageRanks, and four results are within 5%. With one CPU thread, cuGraph wins most tests.
-- **NVIDIA's own benchmark, whole Python calls: BloodGraph is faster in 46 of 70 tests**, the GPU in 16,
-  and 8 are level. Both sides have the network in memory. BloodGraph leads at Louvain (up to 10×),
-  k-core, connected components and reciprocity. nx-cugraph leads at PageRank, HITS and eigenvector on
-  the three larger networks where it finished. NVIDIA has ended nx-cugraph; cuGraph continues.
-- **The same networks, calculation only: 23 to 14.** The GPU wins more of these on the two largest
-  networks: 5 to 4 on cit-Patents and 6 to 3 on LiveJournal.
+- **Our networks:** BloodGraph leads most at k-core and Louvain. cuGraph is faster at some triangle
+  counts and PageRanks, and four results are within 5%. Only networks that fit in 8 GB of GPU memory
+  count. With one CPU thread, cuGraph wins most tests.
+- **NVIDIA's benchmark, whole Python calls:** both sides have the network in memory. BloodGraph leads at
+  Louvain (up to 10×), k-core, connected components and reciprocity. nx-cugraph leads at PageRank, HITS
+  and eigenvector on the three larger networks where it finished. NVIDIA has ended nx-cugraph; cuGraph
+  continues.
+- **NVIDIA's networks, calculation only:** the GPU wins more on the two largest, 5 to 4 on cit-Patents
+  and 6 to 3 on LiveJournal.
 - **A larger GPU should do better.** The RTX 4060 is an entry-level card.
 
 [All GPU results, wins and losses](https://hridaydutta123.github.io/bloodgraph/benchmarks/gpu/)
 
-### Exact times
-
-<details>
-<summary><b>Exact times on LiveJournal</b></summary>
-
-| Algorithm (seconds) | bloodgraph | NetworKit | graph-tool | igraph | cuGraph, RTX 4060 |
-|---|---:|---:|---:|---:|---:|
-| PageRank | **0.29** | 7.79 | 4.91 | 14.9 | 0.68 (0.28 in 32-bit, error 1.1e-7) |
-| Components | **0.022** | 0.23 | 1.07 | 1.45 | 0.045 |
-| k-core | **0.12** | 0.33 | 1.72 | 2.62 | 0.53 |
-| Triangles | **0.33** | 2.57 | 4.37 | 5.32 | 0.39 |
-| Louvain (modularity) | **1.76** (0.766) | 8.50 (0.764) | n/a | 232 (0.755) | 16.1 (0.753) |
-| Betweenness, 16 sources | **1.24** | 12.8 | 12.2 | 29.8 | 1.80 |
-
-Whole jobs on LiveJournal, cold process, including parsing the 500 MB text file:
-
-| Text file in, answer out | bloodgraph | graph-tool | cuGraph | NetworKit | igraph |
-|---|---:|---:|---:|---:|---:|
-| PageRank | **1.6 s / 0.9 GiB** | 7.9 s / 1.9 GiB | 6.6 s / 1.5 GiB | 19.0 s / 1.8 GiB | 25.3 s / 6.6 GiB |
-| Components | **1.3 s / 0.9 GiB** | 3.9 s / 1.9 GiB | 5.4 s / 1.4 GiB | 11.3 s / 1.8 GiB | 11.8 s / 6.6 GiB |
-| Triangles | **1.6 s / 0.9 GiB** | 7.1 s / 6.5 GiB | 6.0 s / 1.4 GiB | 15.3 s / 2.4 GiB | 15.9 s / 6.6 GiB |
-
-</details>
+### Check the numbers
 
 How we test: **[hardware, datasets and rules](https://hridaydutta123.github.io/bloodgraph/benchmarks/method/)**. Every table:
 [bench/SCALE_RESULTS.md](bench/SCALE_RESULTS.md).
-Raw data: [bench/results/](bench/results/). Component, core and triangle counts are
-checked to be identical across engines, and PageRank against a reference.
+Raw data: [bench/results/](bench/results/).
 
 ```sh
 python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
 ```
-
-## Python
-
-```sh
-pip install bloodgraph
-```
-
-```python
-import networkx as nx
-import bloodgraph as bg
-
-g = bg.from_networkx(nx.karate_club_graph())   # or bg.read("edges.txt")
-g.pagerank()        # {0: 0.0970, 1: 0.0529, ...}
-g.communities()     # [{...}, {...}, ...]
-```
-
-Linux (x86-64, ARM64), macOS 15+ and Windows, Python 3.8+, no dependencies. If pip says
-`externally-managed-environment` (Ubuntu 24.04, Debian 12), install it in a virtual environment:
-`python3 -m venv env && env/bin/pip install bloodgraph`. Details: [python/README.md](python/README.md).
 
 ## Correctness & validation
 
@@ -285,17 +239,10 @@ We treat correctness as a release gate, not a hope:
   disconnected, self-loops, repeated edges): 6,400+ comparisons, 0 mismatches
 - **Real graphs** — cores, components, triangles, clustering, degrees and PageRank match
   igraph at every vertex on five networks of up to 4.3M edges
-- **112 unit tests** — `scripts/bt.sh blood test`
-- **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
-  16 types), weighted betweenness (2.8e-14), SBM block recovery, greedy
-  modularity (Karate Q exact to 1e-9), and
-  property checks for coloring / independent set / matching / vertex cover
-- **Karate Club acceptance** — every command validated against NetworkX
-  *and* igraph against literature values (triangles = 45, diameter = 5,
-  k-core = 4), plus lossless export→reimport roundtrips
-- **CI** runs the full gate on every push
+- **Published answers** — the Karate Club network's known results are checked before every release
+- **112 unit tests**, and the full gate in CI on every push
 
-`python3 bench/verify.py` · `python3 bench/pagerank_stress.py` · `python3 bench/crosscheck.py` · `python3 bench/karate_check.py`
+[What is checked, and how](https://hridaydutta123.github.io/bloodgraph/correctness/)
 
 ## Examples
 
@@ -328,6 +275,8 @@ especially useful. Keep in mind:
 scripts/bt.sh blood test          # unit tests (wraps a known flaky compiler query)
 python3 bench/crosscheck.py       # correctness gate
 python3 bench/karate_check.py     # acceptance gate
+python3 bench/verify.py           # full audit
+python3 bench/pagerank_stress.py  # PageRank under load
 ```
 
 The pinned Blood 0.0.23 compiler has a flaky query trap — `scripts/*.sh`

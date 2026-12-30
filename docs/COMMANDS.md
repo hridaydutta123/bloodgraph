@@ -31,7 +31,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `closeness` / `closeness-weighted` | Unweighted / Dijkstra closeness. |
 | `harmonic [--weighted]` | Harmonic centrality, unweighted or weighted. |
 | `eigenvector` | Power iteration. |
-| `katz` | Attenuated walks. |
+| `katz [--weighted]` | Attenuated walks; weighted uses arc weights via a weighted transpose (α = 0.5/λmax bound). |
 | `constraint [--weighted]` | Burt structural holes (matches NetworkX to 1.7e-16). |
 | `strength` | Weighted degree. |
 
@@ -47,7 +47,6 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
 | `bipartite [--membership]` | BFS 2-coloring check; reports an odd-cycle conflict vertex when not bipartite. |
 | `bipartite-projection [--side 0] -o out.bgraph` | Weighted one-mode projection of a bipartite graph. Pairs of same-side vertices joined with weight = shared opposite-side neighbors (matches `nx.weighted_projected_graph`). |
-| `katz [--weighted]` | Katz centrality; weighted uses arc weights via a weighted transpose (α = 0.5/λmax bound). |
 | `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
 | `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
 | `density`, `diameter --approximate`, `diameter --exact`, `eccentricity`, `average-path-length`, `radius`, `center`, `periphery`, `wiener-index`, `small-world`, `spectral-radius`, `efficiency`, `efficiency-per-vertex`, `reachability` | Global structure. Exact distance metrics are all-pairs BFS and match NetworkX exactly (verified in the acceptance harness). |
@@ -83,15 +82,4 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `run <pipeline.toml>` | Declarative batch: graph loaded once. |
 | `benchmark`, `plan --algorithm A` | Timing report / resource estimate. |
 
-## Validation discipline
-
-- `python3 bench/verify.py` audits every computing command against NetworkX,
-  igraph, SciPy or the written-out definition on random graphs.
-- 112 unit tests: `scripts/bt.sh blood test`.
-- `python3 bench/crosscheck.py` runs NetworkX cross-validation: 9 algorithm
-  families + triad census (exact, 16 types) + weighted betweenness +
-  SBM block recovery + structure-command property checks.
-- `python3 bench/karate_check.py` runs Karate Club acceptance vs NetworkX AND
-  igraph, including Pajek/DOT export→reimport roundtrips.
-
-No performance claim ships without a recorded run in `bench/`.
+How every command is checked: [Correctness](correctness.md).

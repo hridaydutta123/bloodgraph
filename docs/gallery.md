@@ -41,35 +41,8 @@ Open **Code** under any figure to copy it. To follow along, download the example
   and convert it with Inkscape.
 - PDF covers Western European letters. For names in other scripts, use SVG.
 
-## Interactive and other tools
-
-??? note "Explore a network in the browser"
-
-    One HTML file with zoom and pan. It works offline, so you can send it to a colleague.
-
-    ```console
-    $ bloodgraph import karate.csv -o karate.bgraph
-    $ bloodgraph visualize karate.bgraph -o karate.html
-    ```
-
-??? note "Continue in Cytoscape, Gephi or D3"
-
-    Export the network and style it there.
-
-    ```console
-    $ bloodgraph export karate.bgraph -o karate.json      # Cytoscape.js, D3
-    $ bloodgraph export karate.bgraph -o karate.graphml   # Gephi, Cytoscape
-    ```
-
-    ![Karate club in Cytoscape](img/karate_cytoscape.png)
-
-??? note "Figures from the command line"
-
-    ```console
-    $ bloodgraph visualize karate.bgraph --svg -o karate.svg
-    $ bloodgraph degree-distribution karate.bgraph --svg -o degrees.svg
-    $ bloodgraph report karate.bgraph --html -o report.html
-    ```
+Want an interactive viewer, figures from the command line, or an export to Cytoscape, Gephi or D3?
+See [Visualizing](userguide/visualize.md).
 
 ??? note "Data sources"
 

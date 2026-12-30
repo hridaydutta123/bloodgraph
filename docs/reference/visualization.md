@@ -33,8 +33,6 @@ $ bloodgraph visualize k.bgraph --svg -o karate.svg
 wrote SVG (FR layout, 34 vertices) -> karate.svg
 ```
 
-![Karate Club](../img/karate_fresh.svg)
-
 ## `layout`
 
 ```
@@ -53,4 +51,4 @@ degree-distribution <g.bgraph> --svg -o dist.svg
 Two-panel publication figure: the P(k) histogram and the log-log CCDF,
 the standard power-law diagnostic pair.
 
-![Degree distribution figure](../img/ba_degree_dist.svg)
+Examples of both figures: [Visualizing](../userguide/visualize.md).
