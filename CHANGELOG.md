@@ -4,7 +4,7 @@
 - `pip install bloodgraph` found no package on most systems: 0.38.1 only had one for Linux
   x86-64 with glibc 2.34 or newer. There are now packages for:
   - older Linux and Alpine (such as Ubuntu 20.04, Debian 11 and RHEL 8), x86-64 and ARM64
-  - macOS 15 and newer, Apple silicon and Intel
+  - macOS 15 and newer, Apple silicon and Intel (added to this release after their tests pass)
   - Windows, x86-64
 - Python 3.8 is supported.
 
