@@ -1,3 +1,10 @@
+## 0.38.1 — 2026-12-30
+
+### Fixed
+- The downloads of 0.38.0 and earlier did not start on Ubuntu 22.04, RHEL 9 and other systems
+  with glibc older than 2.36. Releases now run on glibc 2.34 and newer, and are tested on
+  Ubuntu 22.04, Rocky Linux 9 and Debian 12 before they are published.
+
 ## 0.38.0 — 2026-12-30
 
 ### Added

@@ -145,7 +145,7 @@ jobs:
       - name: Build
         run: |
           for i in 1 2 3 4 5; do
-            if blood build -o bloodgraph; then exit 0; fi
+            if bash scripts/portable_build.sh bloodgraph; then exit 0; fi
             echo "retrying (known flaky 0.0.23 query compiler)"
           done
           exit 1
@@ -155,6 +155,14 @@ jobs:
           ./bloodgraph doctor
           ./bloodgraph generate --model barabasi-albert --nodes 1000 --m 3 --seed 42 -o /tmp/net.bgraph
           ./bloodgraph pagerank /tmp/net.bgraph --top 3
+
+      - name: Runs on older systems
+        run: |
+          for image in ubuntu:22.04 rockylinux:9 debian:12; do
+            docker run --rm -v "$PWD:/w:ro" "$image" sh -ec '
+              /w/bloodgraph import /w/bench/fixtures/karate.csv -o /tmp/k.bgraph
+              /w/bloodgraph pagerank /tmp/k.bgraph --top 1 --threads 2'
+          done
 
       - name: Attach binary to the release
         env:
