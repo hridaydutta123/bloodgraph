@@ -1,57 +1,58 @@
-"""How close are the PageRank scores of nx-cugraph and BloodGraph to the true ones?
+"""How accurate are the iterative scores, and what does equal accuracy cost?
 
-usage: nx_cugraph_accuracy.py ref|gpu|ours DIRECTED.bgraph WORKDIR
-Run `ref` first (SciPy, iterated until nothing changes), then the other two.
-`gpu` also times nx-cugraph with a tolerance that gives BloodGraph's accuracy.
+usage: nx_cugraph_accuracy.py gpu|ours DIRECTED.bgraph [algo ...]
+
+For PageRank, HITS and eigenvector centrality this prints the time of a call and the
+error of its answer, measured the same way for both sides, without either library:
+apply the defining equation once more and see how far the scores move, as a share of
+their total. `gpu` runs nx-cugraph with its default tolerance, then with smaller ones.
 """
 import json, sys, time
 import numpy as np
+from graph_error import Reference, load_bgraph
 
-mode, path, work = sys.argv[1:]
-raw = np.memmap(path, dtype=np.uint8, mode="r")
-n, m = (int(x) for x in np.frombuffer(raw[8:24], dtype="<u8"))
-off = np.frombuffer(raw[32:32 + 8 * (n + 1)], dtype="<u8").astype(np.int64)
-dst = np.frombuffer(raw[32 + 8 * (n + 1):32 + 8 * (n + 1) + 4 * m], dtype="<u4").astype(np.int32)
-
-if mode == "ref":
-    import scipy.sparse as sp
-    out = np.diff(off).astype(float)
-    P = sp.csr_array((np.ones(m), dst, off), shape=(n, n)).T.tocsr()
-    x, inv, sink = np.full(n, 1 / n), np.divide(1, out, where=out > 0, out=np.zeros(n)), out == 0
-    for i in range(400):
-        y = 0.85 * (P @ (x * inv)) + (0.15 + 0.85 * x[sink].sum()) / n
-        y /= y.sum()
-        step, x = np.abs(y - x).sum(), y
-        if step < 1e-14:
-            break
-    np.save(f"{work}/ref.npy", x)
-    print(json.dumps({"sweeps": i + 1, "last_step": step}))
-    sys.exit()
-
-ref = np.load(f"{work}/ref.npy")
+side, path, *only = sys.argv[1:]
+n, off, dst = load_bgraph(path)
+ERROR = Reference(n, off, dst).error
 
 
-def report(label, call):
-    times = []
-    for _ in range(4):
-        t = time.perf_counter()
-        r = call()
-        times.append(time.perf_counter() - t)
-    x = np.fromiter((r[k] for k in range(n)) if mode == "gpu" else r.values(), float, n)
-    top = lambda v: set(np.argpartition(-v, 100)[:100].tolist())
-    print(json.dumps({"who": label, "seconds": sorted(times[1:])[1], "l1_error": float(np.abs(x - ref).sum()),
-                      "top100_right": len(top(x) & top(ref))}), flush=True)
+def report(algo, label, call):
+    if only and algo not in only:
+        return
+    try:
+        times = []
+        for i in range(4):
+            t = time.perf_counter()
+            r = call()
+            times.append(time.perf_counter() - t)
+            if i and sum(times) > 15:
+                break
+        r = r[0] if algo == "hits" else r
+        x = np.fromiter((r[k] for k in range(n)) if side == "gpu" else r.values(), float, n)
+        row = {"seconds": sorted(times[1:])[(len(times) - 1) // 2], "error": ERROR(algo, x)}
+    except Exception as e:
+        row = {"failed": f"{type(e).__name__}: {str(e)[:80]}"}
+    print(json.dumps({"algo": algo, "who": label, **row}), flush=True)
 
 
-if mode == "ours":
+if side == "ours":
     import bloodgraph as bg
     g = bg.read(path)
-    report("bloodgraph", lambda: g.pagerank(threads=28))
+    report("pagerank", "bloodgraph", lambda: g.pagerank(threads=28))
+    report("hits", "bloodgraph", lambda: g.hits(threads=28))
+    report("eigenvector_centrality", "bloodgraph", lambda: g.eigenvector(threads=28))
 else:
     import rmm
     rmm.reinitialize(pool_allocator=True, initial_pool_size=6 * 2**30)
     import cupy as cp, networkx as nx, nx_cugraph as nxcg
     G = nxcg.DiGraph.from_coo(n, cp.asarray(np.repeat(np.arange(n, dtype=np.int32), np.diff(off))), cp.asarray(dst))
-    report("nx-cugraph, default", lambda: nx.pagerank(G, backend="cugraph"))
-    for step in (1e-6, 1e-8):
-        report(f"nx-cugraph, total step < {step:g}", lambda: nx.pagerank(G, tol=step / n, max_iter=1000, backend="cugraph"))
+    K = dict(backend="cugraph")
+    report("pagerank", "default", lambda: nx.pagerank(G, **K))
+    for s in (1e-6, 1e-8):
+        report("pagerank", f"tol={s:g}/n", lambda: nx.pagerank(G, tol=s / n, max_iter=1000, **K))
+    report("hits", "default", lambda: nx.hits(G, **K))
+    for s in (1e-10, 1e-12):
+        report("hits", f"tol={s:g}", lambda: nx.hits(G, tol=s, max_iter=10000, **K))
+    report("eigenvector_centrality", "default", lambda: nx.eigenvector_centrality(G, max_iter=150, **K))
+    for s in (1e-8, 1e-10):
+        report("eigenvector_centrality", f"tol={s:g}/n", lambda: nx.eigenvector_centrality(G, tol=s / n, max_iter=10000, **K))

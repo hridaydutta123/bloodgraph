@@ -3,8 +3,8 @@
 usage: nx_cugraph_ours.py DIRECTED.bgraph UNDIRECTED.bgraph THREADS [algo ...]
 
 Timed like nx_cugraph_worker.py: one warm-up, then the median of three calls,
-each from the Python call until its Python result exists. Every call also starts
-the engine and reads the graph file, which the GPU side has already loaded.
+each from the Python call until its Python result exists. The engine has the graph
+in memory already, as the GPU does.
 """
 import json, sys, time
 import bloodgraph as bg
@@ -16,14 +16,8 @@ D, U = bg.read(directed), bg.read(undirected)
 
 def hub():
     """The vertex with most in- plus out-arcs, as NVIDIA picks it."""
-    total = D.degree()
-    for r in D.run("degree", "--in", top=max(len(D), 1)):
-        total[r["vertex"]] += r["in_degree"]
-    return max(total, key=total.get)
-
-
-def average(d):
-    return sum(d.values()) / len(d)
+    out, into = D.degree(), D.in_degree()
+    return max(out, key=lambda v: out[v] + into[v])
 
 
 A = {
@@ -31,7 +25,7 @@ A = {
     "hits": lambda: D.hits(**T),
     "eigenvector_centrality": lambda: D.eigenvector(**T),
     "katz_centrality": lambda: D.katz(**T),
-    "out_degree_centrality": lambda: {v: d / (len(D) - 1) for v, d in D.degree().items()},
+    "out_degree_centrality": lambda: D.degree_centrality(),
     "betweenness_centrality, k=10": lambda: D.betweenness(samples=10, **T),
     "betweenness_centrality, k=100": lambda: D.betweenness(samples=100, **T),
     "is_weakly_connected": lambda: D.components(**T)["components"] == 1,
@@ -39,10 +33,10 @@ A = {
     "weakly_connected_components": lambda: D.component_sets(**T),
     "overall_reciprocity": lambda: D.reciprocity(**T),
     "single_source_shortest_path_length": lambda: D.distances(H, **T),
-    "descendants": lambda: D.distances(H, **T).keys() - {H},
+    "descendants": lambda: D.reachable(H, **T),
     "triangles": lambda: U.vertex_triangles(**T),
     "clustering": lambda: U.clustering(**T),
-    "average_clustering": lambda: average(U.clustering(**T)),
+    "average_clustering": lambda: U.average_clustering(**T),
     "transitivity": lambda: U.transitivity(**T),
     "core_number": lambda: U.core_numbers(**T),
     "louvain_communities": lambda: U.communities(**T),

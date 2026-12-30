@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.39.0";
+pub const VERSION: str = "bloodgraph 0.40.0";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -232,6 +232,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             if opts.model != "weighted" {
                 opts.model = "local";
             }
+        } else if a == "--average" {
+            opts.model = "average";
         } else if a == "--centrality" {
             opts.model = "centrality";
         } else if a == "--exact" {
@@ -720,7 +722,16 @@ fn cmd_degree(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.S
         degs.set(v, bloodgraph.graph.degree(g, v))?;
     }
     if p.opts.fmt == bloodgraph.out.Format.Raw {
-        bloodgraph.out.raw_ints(degs)?;
+        if p.opts.model == "centrality" {
+            let by: f64 = if g.n > 1 { (g.n - 1).to_f64() } else { 1.0 };
+            let shares = Vec.with_capacity<f64>(g.n);
+            for d in degs.view_of() {
+                shares.push(d.to_f64() / by);
+            }
+            bloodgraph.out.raw_floats(shares)?;
+        } else {
+            bloodgraph.out.raw_ints(degs)?;
+        }
         return 0;
     }
     let k = if p.opts.has_top { p.opts.top } else { g.n };
@@ -751,6 +762,10 @@ fn cmd_degree(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.S
 
 fn cmd_degree_in(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Stdio } fails { std.sys.IoError, bloodgraph.out.FmtErr, std.NotFound } {
     let degs = bloodgraph.algos.in_degrees(g)?;
+    if p.opts.fmt == bloodgraph.out.Format.Raw {
+        bloodgraph.out.raw_ints(degs)?;
+        return 0;
+    }
     let k = if p.opts.has_top { p.opts.top } else { g.n };
     let pick = top_u64(degs, k)?;
     let cols = Vec.new<str>();
@@ -851,6 +866,12 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
     let t0 = std.perf.now_ns();
     let g = load_graph(p.input, p.opts.threads)?;
     lap(p, "load", t0);
+    let gi = bloodgraph.graph.new(0, true);
+    answer(p, g, mut gi)?
+}
+
+// Runs one command on a loaded graph. `gi` keeps the reversed arcs once they are needed.
+fn answer(p: Parsed, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     let opts = p.opts.clone();
     if opts.has_from {
         opts.from = find_vertex(g, opts.from_name)?;
@@ -858,7 +879,101 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
     if opts.has_to {
         opts.to = find_vertex(g, opts.to_name)?;
     }
-    return dispatch(Parsed { cmd: p.cmd.clone(), input: p.input.clone(), opts: opts }, g)?;
+    // an undirected graph is its own reverse, but reciprocity needs sorted lists
+    let as_is = !g.directed && p.cmd != "reciprocity";
+    if !as_is && wants_incoming(p) && gi.n != g.n {
+        let t0 = std.perf.now_ns();
+        gi = bloodgraph.kernels.transpose(g, p.opts.threads);
+        lap(p, "reverse", t0);
+    }
+    let q = Parsed { cmd: p.cmd.clone(), input: p.input.clone(), opts: opts };
+    if as_is {
+        dispatch(q, g, g)?
+    } else {
+        dispatch(q, g, gi)?
+    }
+}
+
+fn wants_incoming(p: Parsed) -> bool {
+    p.opts.model != "weighted" && (p.cmd == "pagerank" || p.cmd == "betweenness" || p.cmd == "eigenvector" || p.cmd == "hits" || p.cmd == "katz" || p.cmd == "reciprocity")
+}
+
+// ---- serve: answer many commands on one loaded graph ----
+// The Python package keeps `bloodgraph serve GRAPH THREADS` running. It writes requests to
+// stdin: u64 length | arguments, each ended by a zero byte. The reply on stdout is
+// frames of u64 kind | u64 length | bytes: 1 output, 2 a message, and 3 last, where
+// the length field holds the exit status and no bytes follow. End of input stops it.
+layer Framed: std.sys.Stdio needs { std.sys.Stdio } {
+    fn read_in(mut into: std.bytes.Bytes) -> u64 fails { std.sys.IoError } {
+        let _ = into;
+        0u64
+    }
+    fn write_out(bytes: [u8]) fails { std.sys.IoError } {
+        frame(1, bytes.len())?;
+        std.sys.Stdio.write_out(bytes)?;
+    }
+    fn write_err_bytes(bytes: [u8]) fails { std.sys.IoError } {
+        say(bytes)?;
+    }
+    fn eprintln(s: str) {
+        let line = "$s\n";
+        let _ = try say(line);
+    }
+    fn is_tty(fd: i32) -> bool {
+        let _ = fd;
+        false
+    }
+}
+
+fn say(bytes: [u8]) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    frame(2, bytes.len())?;
+    std.sys.Stdio.write_out(bytes)?;
+}
+
+fn frame(kind: u64, len: u64) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let head = std.bytes.Bytes.new();
+    head.push_u64_le(kind);
+    head.push_u64_le(len);
+    std.sys.Stdio.write_out(head.view_of())?;
+}
+
+// Reads until `into` holds `need` bytes; false if the input ended first.
+fn filled(mut into: std.bytes.Bytes, need: u64) -> bool needs { std.sys.Stdio } fails { std.sys.IoError } {
+    while into.len() < need {
+        if std.sys.Stdio.read_in(mut into)? == 0 {
+            return false;
+        }
+    }
+    true
+}
+
+fn serve(path: str, threads: u64) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
+    let g = load_graph(path, threads)?;
+    let gi = bloodgraph.graph.new(0, true);
+    let inbox = std.bytes.Bytes.new();
+    frame(3, 0)?; // the graph is loaded
+    while true {
+        if !filled(mut inbox, 8)? {
+            return 0;
+        }
+        let head = std.bytes.Reader.new(inbox.view_of());
+        let need = 8 + (head.u64_le() ?? 0);
+        if !filled(mut inbox, need)? {
+            return 0;
+        }
+        let args = Vec.new<str>();
+        let from: u64 = 8;
+        for i in 8..need {
+            if inbox.view_of()[i] == 0 {
+                args.push(inbox.to_str_range(from, i)?);
+                from = i + 1;
+            }
+        }
+        inbox.consume(need);
+        let code = provide { Framed } { outcome(args, true, g, mut gi) };
+        frame(3, code.to_u64())?;
+    }
+    0
 }
 
 // The vertex the user means by `--from X`: the name shown in every output, which
@@ -885,11 +1000,12 @@ fn has_raw(p: Parsed) -> bool {
     let c = p.cmd;
     c == "pagerank" || c == "eigenvector" || c == "katz" || c == "hits" || c == "betweenness" || c == "closeness" ||
         c == "closeness-weighted" || c == "harmonic" || c == "kcore" || c == "bfs" ||
-        (c == "clustering" && p.opts.model != "") || (c == "triangles" && p.opts.model == "vertex") ||
+        (c == "clustering" && p.opts.model != "" && p.opts.model != "average") || (c == "triangles" && p.opts.model == "vertex") ||
         ((c == "communities" || c == "components") && p.opts.membership)
 }
 
-fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+// `gi` holds g with its arcs reversed, for the commands `wants_incoming` names.
+fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     if p.cmd == "plan" {
         return cmd_plan(p, g)?;
     }
@@ -900,7 +1016,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_stats(p, g)?;
     }
     if p.cmd == "degree" {
-        if p.opts.fmt == bloodgraph.out.Format.Raw && p.opts.model != "" {
+        if p.opts.fmt == bloodgraph.out.Format.Raw && p.opts.model != "" && p.opts.model != "in" && p.opts.model != "centrality" {
             fail bloodgraph.out.FmtErr.BadFormat;
         }
         if p.opts.model == "in" {
@@ -916,13 +1032,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.pagerank_weighted(g, 0.85, 1.0e-8, 100)?
         } else {
-            bloodgraph.kernels.pagerank(g, 0.85, 1.0e-8, 100, p.opts.threads)?
+            bloodgraph.kernels.pagerank_pull(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
         };
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "pagerank")?;
     }
     if p.cmd == "eigenvector" {
-        let scores = bloodgraph.kernels.eigenvector(g, p.opts.threads);
+        let scores = bloodgraph.kernels.eigenvector_pull(gi, p.opts.threads);
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "eigenvector")?;
     }
@@ -935,9 +1051,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.betweenness_weighted_approx(g, p.opts.samples)?
         } else if p.opts.model == "exact" {
-            bloodgraph.kernels.betweenness(g, g.n, p.opts.threads)
+            bloodgraph.kernels.betweenness_pull(g, gi, g.n, p.opts.threads)
         } else {
-            bloodgraph.kernels.betweenness(g, p.opts.samples, p.opts.threads)
+            bloodgraph.kernels.betweenness_pull(g, gi, p.opts.samples, p.opts.threads)
         };
         lap(p, "compute", t0);
         let name = if p.opts.model == "weighted" { "weighted_betweenness" } else { "betweenness" };
@@ -973,7 +1089,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "hits" {
-        let r = bloodgraph.kernels.hits(g, 10000, p.opts.threads);
+        let r = bloodgraph.kernels.hits_pull(g, gi, 10000, p.opts.threads);
         lap(p, "compute", t0);
         if p.opts.fmt == bloodgraph.out.Format.Raw {
             let both = Vec.new<Vec<f64>>();
@@ -1000,7 +1116,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "reciprocity" {
-        let r = bloodgraph.kernels.reciprocity(g, p.opts.threads);
+        let r = bloodgraph.kernels.reciprocity_pull(g, gi, p.opts.threads);
         lap(p, "compute", t0);
         let list = Vec.new<str>();
         list.push("reciprocity");
@@ -1202,7 +1318,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.katz_weighted(g, 0.0, 1.0, 200, 1.0e-8)?
         } else {
-            bloodgraph.kernels.katz(g, p.opts.threads)
+            bloodgraph.kernels.katz_pull(g, gi, p.opts.threads)
         };
         lap(p, "compute", t0);
         let name = if p.opts.model == "weighted" { "weighted_katz" } else { "katz" };
@@ -1404,6 +1520,18 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             let scores = bloodgraph.kernels.clustering_local(g, p.opts.threads)?;
             lap(p, "compute", t0);
             return cmd_scored(p, g, scores, "clustering")?;
+        }
+        if p.opts.model == "average" {
+            let sum: f64 = 0.0;
+            for c in bloodgraph.kernels.clustering_local(g, p.opts.threads)?.view_of() {
+                sum += c;
+            }
+            lap(p, "compute", t0);
+            let list = Vec.new<str>();
+            list.push("average_clustering");
+            list.push(show_f(if g.n > 0 { sum / g.n.to_f64() } else { 0.0 }));
+            bloodgraph.out.emit(p.opts.fmt, metric_cols(), metric_rows(list)?)?;
+            return 0;
         }
         let c = bloodgraph.kernels.transitivity(g, p.opts.threads)?;
         lap(p, "compute", t0);
@@ -2501,6 +2629,7 @@ fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, st
         load_graph(graph_path, p.opts.threads)?
     };
     let t = std.time.Timer.start();
+    let gi = bloodgraph.graph.new(0, true);
     for algo in algos.view_of() {
         if algo.len() == 0 {
             continue;
@@ -2511,7 +2640,7 @@ fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, st
         opts.has_top = has_top;
         opts.threads = if threads > 0 { threads } else { 1 };
         let p2 = Parsed { cmd: algo.clone(), input: graph_path.clone(), opts: opts };
-        dispatch(p2, g)?;
+        answer(p2, g, mut gi)?;
     }
     let ms = t.elapsed_ms();
     std.sys.Stdio.eprintln("pipeline complete in ${ms} ms (graph loaded once)");
@@ -2519,11 +2648,30 @@ fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, st
 }
 
 pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Clock, std.sys.Process } {
-    try {
-        let p = parse_args(std.os.args())?;
-        provide { std.tasks.PoolTasks } {
-            run(p)?
+    let none = bloodgraph.graph.new(0, true);
+    let gi = bloodgraph.graph.new(0, true);
+    let args = std.os.args();
+    provide { std.tasks.PoolTasks } {
+        if args.len() == 3 && args[0] == "serve" {
+            try {
+                serve(args[1], parse_num(args[2])?)?
+            } catch {
+                _ => {
+                    std.sys.Stdio.eprintln("bloodgraph: cannot serve ${args[1]}");
+                    1
+                }
+            }
+        } else {
+            outcome(args, false, none, mut gi)
         }
+    }
+}
+
+// Runs a command, on `g` if it is `loaded`, and turns failures into a message and an exit status.
+fn outcome(args: Vec<str>, loaded: bool, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } {
+    try {
+        let p = parse_args(args)?;
+        if loaded { answer(p, g, mut gi)? } else { run(p)? }
     } catch {
         CliErr.Exited => 0,
         CliErr.BadUsage => {

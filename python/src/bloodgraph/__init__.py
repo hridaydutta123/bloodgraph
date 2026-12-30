@@ -5,9 +5,10 @@
     g = bg.Graph([("ann", "bob"), ("bob", "cat")])   # or bg.from_networkx(G)
     g.pagerank()                                     # {"bob": 0.486..., ...}
 
-Graphs live in a .bgraph file; each call runs the bundled engine on it.
+A graph lives in a .bgraph file. The first analysis starts the bundled engine, which
+loads the file and stays ready for the next one, until the graph is closed or freed.
 """
-import array, json, os, subprocess, sys, tempfile, weakref
+import array, json, os, struct, subprocess, sys, tempfile, threading, weakref
 
 __all__ = ["Graph", "from_networkx", "read", "BloodGraphError"]
 _BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "bloodgraph" + (".exe" if os.name == "nt" else ""))
@@ -17,18 +18,78 @@ class BloodGraphError(RuntimeError):
     """The engine refused or failed; the message says why."""
 
 
-def _run(args):
-    p = subprocess.run([_BIN, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    if p.returncode:
-        text = (p.stderr or p.stdout).decode("utf-8", "replace").strip()
-        if text.startswith("bloodgraph: "):
-            text = text[len("bloodgraph: "):]
-        raise BloodGraphError(text or f"exit code {p.returncode}")
-    return p.stdout
+def _failed(message, code):
+    text = message.decode("utf-8", "replace").strip()
+    if text.startswith("bloodgraph: "):
+        text = text[len("bloodgraph: "):]
+    return BloodGraphError(text or f"exit code {code}")
 
 
 def _call(*args):
-    return _run(args).decode("utf-8")
+    """Run the engine once, for work that does not need a loaded graph."""
+    p = subprocess.run([_BIN, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if p.returncode:
+        raise _failed(p.stderr or p.stdout, p.returncode)
+
+
+class _Engine:
+    """`bloodgraph serve`: one process that holds a graph and answers commands on it.
+
+    Requests go to its stdin and framed replies come back on its stdout; `serve` in
+    main.blood describes both. Closing its stdin ends it, so it never outlives Python."""
+
+    def __init__(self, path):
+        self.pid = os.getpid()
+        self.process = subprocess.Popen([_BIN, "serve", path, str(min(os.cpu_count() or 1, 8))],
+                                        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        try:
+            self._reply()
+        except EOFError:
+            message = self.process.stderr.read()
+            code = self.process.wait()
+            self.close()
+            raise _failed(message, code) from None
+
+    def _read(self, size):
+        data = bytearray(size)
+        view, at = memoryview(data), 0
+        while at < size:
+            got = self.process.stdout.readinto(view[at:])
+            if not got:
+                raise EOFError
+            at += got
+        return data
+
+    def _reply(self):
+        output, message = [], b""
+        while True:
+            kind, size = struct.unpack("<QQ", self._read(16))
+            if kind == 3:
+                return size, output, message
+            if kind == 1:
+                output.append(self._read(size))
+            else:
+                message += self._read(size)
+
+    def ask(self, args):
+        words = [str(a).encode("utf-8", "surrogateescape") for a in args]
+        if any(b"\0" in w for w in words):
+            raise BloodGraphError("a zero byte is not allowed here")
+        body = b"".join(w + b"\0" for w in words)
+        self.process.stdin.write(struct.pack("<Q", len(body)) + body)
+        self.process.stdin.flush()
+        return self._reply()
+
+    def close(self):
+        p = self.process
+        if self.pid == os.getpid():  # after a fork the parent still uses it
+            p.kill()
+            p.wait()
+        for f in (p.stdin, p.stdout, p.stderr):
+            try:
+                f.close()
+            except OSError:
+                pass
 
 
 def _flags(flags):
@@ -95,6 +156,51 @@ class Graph:
                 f.write(len(text).to_bytes(8, "little") + text)
         self._header()
 
+    # ---- the engine
+
+    def _engine_run(self, args):
+        """One command on this graph, as bytes. The engine starts with the first one."""
+        with self._lock:
+            if self._engine is not None and (self._engine.pid != os.getpid() or self._engine.process.poll() is not None):
+                self._stop()
+            if self._engine is None:
+                self._engine = _Engine(self.path)
+                self._stop_engine = weakref.finalize(self, self._engine.close)
+            try:
+                code, output, message = self._engine.ask(args)
+            except BaseException as e:  # half a reply may be left, for example after Ctrl-C
+                if isinstance(e, (EOFError, OSError)):
+                    process = self._engine.process
+                    process.kill()
+                    why = process.stderr.read().decode("utf-8", "replace").strip()[-500:]
+                    self._stop()
+                    raise BloodGraphError("the engine stopped; the graph may need more memory than is free"
+                                          + (f" ({why})" if why else "")) from None
+                self._stop()
+                raise
+        if code:
+            raise _failed(message or b"".join(output), code)
+        return output[0] if len(output) == 1 else b"".join(output)
+
+    def _stop(self):
+        if self._engine is not None:
+            self._stop_engine()
+            self._engine = None
+
+    def close(self):
+        """Free the memory the engine holds. The next analysis loads the graph again."""
+        with self._lock:
+            self._stop()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        self.close()
+
+    def __getstate__(self):
+        raise TypeError("a bloodgraph.Graph cannot be pickled; save() it and read() it instead")
+
     def _own_file(self):
         folder = tempfile.TemporaryDirectory(prefix="bloodgraph-")
         self._cleanup = weakref.finalize(self, folder.cleanup)
@@ -109,6 +215,7 @@ class Graph:
         self._arcs = int.from_bytes(h[16:24], "little")
         self.directed, self.weighted, self._has_names = bool(h[24] & 1), bool(h[24] & 4), bool(h[24] & 2)
         self._labels = None
+        self._engine, self._lock = None, threading.Lock()
 
     def __len__(self):
         return self._n
@@ -134,7 +241,7 @@ class Graph:
 
         g.run("kcore", top=5, threads=8) is `bloodgraph kcore g --top 5 --threads 8`.
         Vertices in these rows are the engine's own ids."""
-        out = _call(command, self.path, *args, *_flags(flags), "--format", "json")
+        out = self._engine_run([command, self.path, *args, *_flags(flags), "--format", "json"])
         return json.loads(out) if out.strip() else []
 
     def _name(self, v):
@@ -178,11 +285,13 @@ class Graph:
         names = self._all_names()
         if not self._n:
             return names, [], []
-        data = memoryview(_run([command, self.path, *_flags(flags), "--format", "raw"]))
+        data = memoryview(self._engine_run([command, self.path, *_flags(flags), "--format", "raw"]))
         rows, some = _native("Q", data[:16])
         size, at, columns = 8 * rows, 16, []
         if some:
-            names = [names[v] for v in _native("Q", data[16:16 + size])]
+            ids = _native("Q", data[16:16 + size])
+            if rows < self._n:  # otherwise every vertex is there, in order
+                names = ids.tolist() if isinstance(names, range) else list(map(names.__getitem__, ids))
             at += size
         while at < len(data):
             kind = "d" if data[at] else "Q"
@@ -203,6 +312,14 @@ class Graph:
     def degree(self):
         """Number of neighbors (outgoing ones on directed graphs)."""
         return self._scores("degree")
+
+    def in_degree(self):
+        """Number of incoming arcs."""
+        return self._scores("degree", in_=True)
+
+    def degree_centrality(self):
+        """Degree divided by the number of other vertices."""
+        return self._scores("degree", centrality=True)
 
     def pagerank(self, *, weighted=False, threads=1):
         return self._scores("pagerank", weighted=weighted, threads=threads)
@@ -256,6 +373,10 @@ class Graph:
         """{vertex: local clustering coefficient}"""
         return self._scores("clustering", local=True, threads=threads)
 
+    def average_clustering(self, *, threads=1):
+        """Mean of the local clustering coefficients."""
+        return self._value("clustering", "average_clustering", average=True, threads=threads)
+
     def reciprocity(self, *, threads=1):
         """Fraction of arcs whose reverse is also in the graph."""
         return self._value("reciprocity", "reciprocity", threads=threads)
@@ -273,6 +394,12 @@ class Graph:
     def distances(self, source, *, threads=1):
         """{vertex: hops from source}, for every vertex it can reach."""
         return self._scores("bfs", from_=self._id(source), threads=threads)
+
+    def reachable(self, source, *, threads=1):
+        """Set of the vertices that can be reached from source, without source itself."""
+        found = set(self._columns("bfs", from_=self._id(source), threads=threads)[0])
+        found.discard(source)
+        return found
 
     def shortest_path(self, source, target):
         """Vertices on a shortest path, or None if there is none."""

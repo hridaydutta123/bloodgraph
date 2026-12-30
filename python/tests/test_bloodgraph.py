@@ -1,4 +1,4 @@
-import subprocess, sys
+import array, json, random, subprocess, sys, threading
 import networkx as nx
 import pytest
 import bloodgraph as bg
@@ -126,3 +126,93 @@ def test_names_from_a_file(tmp_path):
     assert g.vertex_triangles() == {10: 1, 20: 1, 30: 1}
     f.write_text("ann bob\nbob cat\n")
     assert bg.read(f).distances("ann") == {"ann": 0, "bob": 1, "cat": 2}
+
+
+def test_direct_results_match_networkx(G):
+    g, U = bg.from_networkx(G), nx.Graph(G)
+    close(g.degree_centrality(), {v: len(G.adj[v]) / (len(G) - 1) for v in G})
+    if G.is_directed():
+        assert g.in_degree() == dict(G.in_degree())
+    assert g.reachable("name 0", threads=2) == nx.descendants(G, "name 0")
+    assert abs(bg.from_networkx(U).average_clustering() - nx.average_clustering(U)) < 1e-12
+
+
+def test_engine_stays_loaded_and_recovers():
+    g = bg.Graph([(i, i + 1) for i in range(500)])
+    first = g.degree()
+    engine = g._engine.process
+    assert g.degree() == first and g._engine.process is engine  # still the same process
+    with pytest.raises(bg.BloodGraphError):
+        g.run("no-such-command")
+    assert g.degree() == first and g._engine.process is engine  # an error does not end it
+    engine.kill()
+    engine.wait()
+    assert g.degree() == first  # a lost engine is replaced
+    engine = g._engine.process
+    g.close()
+    assert engine.poll() is not None
+    assert g.degree() == first  # and a closed graph opens again
+    with g:
+        engine = g._engine.process
+    assert engine.poll() is not None
+    engine = bg.Graph([(1, 2)])
+    engine.degree()
+    process = engine._engine.process
+    del engine
+    assert process.poll() is not None  # freed with its graph
+
+
+def test_threads_share_a_graph():
+    g = bg.Graph([(i, i * i % 300) for i in range(300)])
+    want, got = (g.pagerank(), g.degree()), []
+    jobs = [threading.Thread(target=lambda: got.append((g.pagerank(), g.degree()))) for _ in range(8)]
+    for j in jobs:
+        j.start()
+    for j in jobs:
+        j.join()
+    assert got == [want] * 8
+
+
+def test_unusual_names():
+    names = ["a\nb", "ü", "", " x ", "--threads"]
+    g = bg.Graph(list(zip(names, names[1:])))
+    assert g.shortest_path(names[0], names[-1]) == names
+    assert g.distances("ü") == {"a\nb": 1, "ü": 0, "": 1, " x ": 2, "--threads": 3}
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_loaded_engine_answers_like_a_fresh_one(directed):
+    rng = random.Random(5)
+    g = bg.Graph([(rng.randrange(80), rng.randrange(80)) for _ in range(300)], nodes=range(80), directed=directed)
+    asks = ["pagerank", "hits", "eigenvector", "katz", "betweenness --samples 10", "betweenness --exact", "degree", "degree --in",
+            "closeness", "harmonic", "bfs --from 3", "components --membership", "reciprocity", "stats", "scc", "density", "info",
+            "kcore", "triangles --per-vertex", "clustering --local", "clustering", "communities --membership", "shortest-path --from 1 --to 9"]
+    fresh = {}
+    for ask in asks:
+        for style in ("raw", "json"):
+            command, *rest = ask.split()
+            args = [command, g.path, *rest, "--threads", "2", "--format", style]
+            p = subprocess.run([bg._BIN, *args], capture_output=True)
+            fresh[tuple(args)] = p.stdout if p.returncode == 0 else None
+    assert sum(v is not None for v in fresh.values()) > 30
+    for _ in range(3):
+        order = list(fresh)
+        rng.shuffle(order)
+        for args in order:
+            try:
+                got = bytes(g._engine_run(list(args)))
+            except bg.BloodGraphError:
+                got = None
+            assert same(got, fresh[args]), args
+
+
+def same(a, b):
+    """Equal up to the last digits, which depend on how two threads interleave."""
+    if a == b or a is None or b is None or len(a) != len(b):
+        return a == b
+    if a[:1] in b"[{":
+        a, b = json.loads(a), json.loads(b)
+        near = lambda p, q: p == q or isinstance(p, float) and abs(p - q) < 1e-7
+        return len(a) == len(b) and all(near(p, q) for x, y in zip(a, b) for p, q in zip(x.values(), y.values()) if "metric" in x)
+    x, y = array.array("d", a[24:]), array.array("d", b[24:])
+    return all(p == q or abs(p - q) < 1e-7 for p, q in zip(x, y))
