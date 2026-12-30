@@ -195,6 +195,10 @@ def documented():
                         found.append(f"{path.relative_to(ROOT)}: {line.strip()}: exit {code} {err.strip()[:140]}")
         return found, count
 
+    for script in sorted((ROOT / "examples").glob("*.sh")):
+        p = subprocess.run(["sh", str(script)], env={**os.environ, "BG": BG}, capture_output=True, text=True)
+        if p.returncode:
+            problems.append(f"{script.name}: exit {p.returncode} {p.stderr.strip()[-140:]}")
     with cf.ThreadPoolExecutor(JOBS) as pool:
         done = list(pool.map(page, pages))
     for found, _ in done:

@@ -8,9 +8,9 @@ $BG import "$TMP/w.csv" -o "$TMP/w.bgraph"
 echo "== weight-aware PageRank (edge weights scale influence)"
 $BG pagerank "$TMP/w.bgraph" --weighted --format csv
 echo "== weighted Dijkstra from a"
-$BG dijkstra "$TMP/w.bgraph" --from 0 --format csv
+$BG dijkstra "$TMP/w.bgraph" --from a --format csv
 echo "== min-cut a -> c"
-$BG max-flow "$TMP/w.bgraph" --from 0 --to 2 --format json
+$BG max-flow "$TMP/w.bgraph" --from a --to c --format json
 echo "== roundtrip: export to NetworkX and back"
 $BG export "$TMP/w.bgraph" -o "$TMP/w.json"
 echo "wrote $TMP/w.json"
