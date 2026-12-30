@@ -114,7 +114,7 @@ structure:
   strongly-connected <g.bgraph>           SCC (iterative Tarjan)
   has-cycle <g.bgraph>                    directed cycle detection
   triangles <g.bgraph>                    total / per-vertex (--per-vertex)
-  clustering <g.bgraph> [--local]         global or per-vertex (weighted aware)
+  clustering <g.bgraph> [--local | --average]  global, per-vertex or mean (weighted aware)
   kcore <g.bgraph> [--top N]              k-core decomposition
   assortativity <g.bgraph>                degree assortativity
   reciprocity <g.bgraph>                  directed edge reciprocity
@@ -166,6 +166,7 @@ transform / generate / run:
   sample <g.bgraph> --vertices N -o <out.bgraph>
   generate --model barabasi-albert|erdos-renyi|watts-strogatz|sbm|configuration|complete|star|grid|random-regular --nodes N [--m K] [--prob P] [--blocks K] [--probability-in P] [--probability-out P] -o <out.bgraph>
   visualize <g.bgraph> [-o out.html] [--svg -o out.svg]   interactive viewer / publication SVG
+  layout <g.bgraph>                       x and y of every vertex, force-directed
   degree-distribution <g.bgraph> --svg -o dist.svg        P(k) histogram + log-log CCDF figure
   analyze <g.bgraph> --algorithms degree,pagerank,kcore,components,triangles,clustering
   report <g.bgraph> [-o out.md] [--html]   one-shot profile card (markdown/HTML + SVG)
@@ -999,7 +1000,7 @@ fn find_vertex(g: view bloodgraph.graph.Graph, name: str) -> u64 needs { std.sys
 fn has_raw(p: Parsed) -> bool {
     let c = p.cmd;
     c == "pagerank" || c == "eigenvector" || c == "katz" || c == "hits" || c == "betweenness" || c == "closeness" ||
-        c == "closeness-weighted" || c == "harmonic" || c == "kcore" || c == "bfs" ||
+        c == "closeness-weighted" || c == "harmonic" || c == "kcore" || c == "bfs" || c == "layout" ||
         (c == "clustering" && p.opts.model != "" && p.opts.model != "average") || (c == "triangles" && p.opts.model == "vertex") ||
         ((c == "communities" || c == "components") && p.opts.membership)
 }
@@ -1288,6 +1289,40 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
                 }
                 i += 1;
             }
+        }
+        bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+        return 0;
+    }
+    if p.cmd == "layout" {
+        if g.n > 20000 {
+            std.sys.Stdio.eprintln("bloodgraph: layout compares every pair of vertices and stops at 20000; this graph has ${g.n}");
+            fail CliErr.BadInput;
+        }
+        let pts = bloodgraph.layout.layout_spread(g);
+        if p.opts.fmt == bloodgraph.out.Format.Raw {
+            let xs = Vec.new<f64>();
+            let ys = Vec.new<f64>();
+            for q in pts.view_of() {
+                xs.push(q.x);
+                ys.push(q.y);
+            }
+            let both = Vec.new<Vec<f64>>();
+            both.push(xs);
+            both.push(ys);
+            bloodgraph.out.raw(g.n, Vec.new<u64>(), Vec.new<u64>(), both)?;
+            return 0;
+        }
+        let cols = Vec.new<str>();
+        cols.push("vertex");
+        cols.push("x");
+        cols.push("y");
+        let rows = Vec.new<Vec<str>>();
+        for v in 0..g.n {
+            let row = Vec.new<str>();
+            row.push(bloodgraph.graph.label(g, v));
+            row.push(show_f(pts[v].x));
+            row.push(show_f(pts[v].y));
+            rows.push(row);
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;

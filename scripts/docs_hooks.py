@@ -11,6 +11,10 @@ import math
 import os
 import re
 import statistics
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gallery  # noqa: E402
 
 RESULTS = os.path.join(os.path.dirname(__file__), "..", "bench", "results")
 ENGINES = [("bloodgraph", "bloodgraph"), ("networkit", "NetworKit"), ("graph-tool", "graph-tool"),
@@ -49,7 +53,26 @@ def load(name):
 
 KERNEL = load("scale_kernel.jsonl") + load("heldout_kernel.jsonl")
 JOBS = load("scale_job.jsonl")
-NX = load("nx_cugraph.jsonl")  # NVIDIA's nx-cugraph benchmark
+NX = load("nx_cugraph.jsonl")  # NVIDIA's nx-cugraph benchmark: whole Python calls
+LIMIT = 1e-6  # largest error allowed in PageRank, HITS and eigenvector
+
+
+def calc_rows():
+    """The same networks, calculation only: each side's fastest run that is accurate enough."""
+    runs, out = load("gpu_calc.jsonl"), []
+    for g, a in dict.fromkeys((r["graph"], r["algo"]) for r in runs):
+        t, why = {}, None
+        for who in ("bloodgraph", "cugraph"):
+            mine = [r for r in runs if (r["graph"], r["algo"], r["who"]) == (g, a, who)]
+            good = [r["seconds"] for r in mine if r["seconds"] is not None and r.get("error", 0) is not None and r.get("error", 0) <= LIMIT]
+            t[who] = min(good) if good else None
+            if who == "cugraph" and not good:
+                why = "out of memory" if any("alloc" in r.get("failed", "") for r in mine) else "not accurate"
+        out.append({"graph": g, "algo": a, "bloodgraph": t["bloodgraph"], "nx_cugraph": t["cugraph"], "why": why})
+    return out
+
+
+CALC = calc_rows()
 PRESENT = [g for g in DATASETS if any(r["graph"] == g for r in KERNEL)]
 
 
@@ -148,11 +171,10 @@ def summary():
 def score():
     """Overview: one card per comparison, linked to its page."""
     cpu, gpu = ratios(CPU), ratios(["cugraph"])
-    v = [nx_verdict(r) for r in NX]
-    up, level, down = (sum(x is not None and f(x) for x in v) for f in (lambda x: x >= TIE, nx_level, lambda x: x <= 1 / TIE))
     cards = [("cpu/", "CPU libraries", "NetworKit, graph-tool, igraph, rustworkx, NetworkX", won(cpu), 0, len(cpu) - won(cpu)),
-             ("gpu/#cugraph", "NVIDIA cuGraph", "Our six analyses, compute time only", won(gpu), 0, len(gpu) - won(gpu)),
-             ("gpu/#nx-cugraph", "NVIDIA nx-cugraph", "NVIDIA's published benchmark, run by us", up, level, down)]
+             ("gpu/#our-networks", "NVIDIA cuGraph", "Our networks, calculation only", won(gpu), 0, len(gpu) - won(gpu)),
+             ("gpu/#calculation-only", "NVIDIA cuGraph", "NVIDIA's networks, calculation only", *tally(CALC)),
+             ("gpu/#whole-python-calls", "NVIDIA nx-cugraph", "NVIDIA's networks, whole Python calls", *tally(NX))]
     out = []
     for url, name, what, w, t, l in cards:
         parts = [(w, "s-win", "BloodGraph faster"), (t, "s-level", "level"), (l, "s-lose", "GPU faster")]
@@ -321,31 +343,70 @@ def nx_level(x):
     return 1 / TIE < x < TIE
 
 
+def tally(rows):
+    """[BloodGraph faster, level, GPU faster]"""
+    n = [0, 0, 0]
+    for x in filter(None, map(nx_verdict, rows)):
+        n[1 if nx_level(x) else 0 if x > 1 else 2] += 1
+    return n
+
+
+def count_won(which, i):
+    """One number of a tally, for use in a sentence."""
+    return str(tally(CALC if which == "calc" else NX)[int(i)])
+
+
 def nx_time(s):
     return ("–" if s is None else f"{s * 1e6:.0f} µs" if s < 1e-3 else f"{s * 1000:.1f} ms" if s < 0.1 else
             f"{s:.2f} s" if s < 100 else f"{s:,.0f} s")
 
 
-def nxgrid():
-    """NVIDIA's benchmark in one table: algorithms by graphs."""
+def nxgrid(which="calls"):
+    """NVIDIA's networks in one table: algorithms by graphs."""
+    rows, lib = (CALC, "cuGraph") if which == "calc" else (NX, "nx-cugraph")
     out = ['<div class="heat-wrap"><table class="heat heat-nx"><thead><tr><th scope="col">Analysis</th>'
            + "".join(f'<th scope="col">{n}<br><small>{size}</small></th>' for _, n, size in NX_GRAPHS) + "</tr></thead><tbody>"]
     for a, name in NX_NAMES.items():
+        if not any(r["algo"] == a for r in rows):
+            continue
         out.append(f'<tr><th scope="row">{name}</th>')
         for g, graph, _ in NX_GRAPHS:
-            r = next((r for r in NX if (r["graph"], r["algo"]) == (g, a)), None)
+            r = next((r for r in rows if (r["graph"], r["algo"]) == (g, a)), None)
             x = nx_verdict(r) if r else None
             if x is None:
-                why = "not applicable" if not r else "not compared" if r["nx_cugraph"] is not None else "GPU " + r["why"]
+                why = "not applicable" if not r else "no clear answer" if a == "eigenvector_centrality" else "not compared" if r["nx_cugraph"] is not None else "GPU " + r["why"]
                 out.append(f'<td class="h-none">{why}</td>')
                 continue
-            tip = f'{a} on {graph}: bloodgraph {nx_time(r["bloodgraph"])}, nx-cugraph {nx_time(r["nx_cugraph"])}'
+            tip = f'{a} on {graph}: bloodgraph {nx_time(r["bloodgraph"])}, {lib} {nx_time(r["nx_cugraph"])}'
             step, label = (("h-tie", "level") if nx_level(x) else ("h-loss", f"GPU {times(1 / x)}") if x < 1 else
                            (f"h{sum(x >= s for s in STEPS)}", times(x)))
             out.append(f'<td class="{step}" title="{h.escape(tip)}">{label}</td>')
         out.append("</tr>")
     return "".join(out) + ('</tbody></table></div><div class="heat-key"><span><i class="h1"></i>BloodGraph faster (darker: by more)</span>'
                            '<span><i class="h-tie"></i>level (within 10%)</span><span><i class="h-loss"></i>GPU faster</span></div>')
+
+
+def calctable():
+    """Every calculation-only time."""
+    out = []
+    for g, graph, size in reversed(NX_GRAPHS):
+        mine = [r for r in CALC if r["graph"] == g]
+        body = []
+        for r in mine:
+            x = nx_verdict(r)
+            a, b = (nx_time(r["bloodgraph"]) if r["bloodgraph"] is not None else "not accurate",
+                    nx_time(r["nx_cugraph"]) if r["nx_cugraph"] is not None else r["why"])
+            if r["bloodgraph"] is None and r["nx_cugraph"] is None:
+                a = b = "no clear answer"
+            elif x is not None and not nx_level(x):
+                a, b = (f"<strong>{a}</strong>", b) if x > 1 else (a, f"<strong>{b}</strong>")
+            body.append(f'<tr><td>{NX_NAMES[r["algo"]]}</td><td style="text-align:right">{a}</td><td style="text-align:right">{b}</td></tr>')
+        n = tally(mine)
+        out.append(f'<details class="set"><summary><span class="set-name">{graph}</span><span class="set-meta">{size}</span>'
+                   f'<span class="set-won">BloodGraph {n[0]}, level {n[1]}, GPU {n[2]}</span></summary><div class="set-body">'
+                   '<table><thead><tr><th>Analysis</th><th style="text-align:right">BloodGraph, CPU</th>'
+                   f'<th style="text-align:right">cuGraph, RTX 4060</th></tr></thead><tbody>{"".join(body)}</tbody></table></div></details>')
+    return "".join(out)
 
 
 def nxtables():
@@ -426,7 +487,27 @@ def jobs(graph, kind):
 
 
 MAKE = {f.__name__: f for f in (chart, summary, score, grid, datasets, panels, versus, single, scaling, jobs,
-                                nxgrid, nxtables)}
+                                nxgrid, nxtables, calctable)} | {"won": count_won}
+
+
+def figure_card(name, title, text, code):
+    """One example: the figure, what it is for, its files, and the code that made it."""
+    at = f"img/gallery/{name}"
+    return (f'<div class="fig-card" markdown>\n\n### {title} {{ #{name} }}\n\n{text}\n\n'
+            f'![{title}]({at}.svg#only-light){{ loading=lazy }}\n![{title}]({at}-dark.svg#only-dark){{ loading=lazy }}\n\n'
+            f'??? note "Code"\n\n    ```python\n    import bloodgraph as bg\n\n' + "".join(f"    {l}\n" for l in code.replace("{}", name + ".pdf").split("\n"))
+            + f'    ```\n\n<p class="fig-files"><a href="../{at}.pdf" download>PDF</a><a href="../{at}.svg" download>SVG</a></p>\n\n</div>\n')
+
+
+def on_page_markdown(md, page, config, files):
+    if "<!-- gallery -->" not in md:
+        return md
+    out = []
+    for title, text, items in gallery.GROUPS:
+        out.append(f"## {title}\n\n{text}\n\n<div class=\"fig-grid\" markdown>\n\n"
+                   + "\n".join(figure_card(n, t, x, f"{load}\n{draw}") for n, t, x, load, draw in items) + "\n</div>\n")
+    return md.replace("<!-- gallery -->", "\n".join(out)).replace(
+        "<!-- gallery panel -->", '<div class="fig-wide" markdown>\n\n' + figure_card("panel", "Four figures in one file", "Lettered and aligned, at the width of a page.", gallery.PANEL) + "\n</div>")
 
 
 def on_page_content(html, page, config, files):
@@ -442,5 +523,5 @@ def on_post_build(config):
     os.makedirs(old, exist_ok=True)
     with open(os.path.join(old, "index.html"), "w") as f:
         f.write('<!doctype html><meta charset="utf-8"><title>Moved</title>'
-                '<link rel="canonical" href="../benchmarks/gpu/"><meta http-equiv="refresh" content="0; url=../benchmarks/gpu/#nx-cugraph">'
-                '<a href="../benchmarks/gpu/#nx-cugraph">This page has moved.</a>')
+                '<link rel="canonical" href="../benchmarks/gpu/"><meta http-equiv="refresh" content="0; url=../benchmarks/gpu/#nvidias-networks">'
+                '<a href="../benchmarks/gpu/#nvidias-networks">This page has moved.</a>')

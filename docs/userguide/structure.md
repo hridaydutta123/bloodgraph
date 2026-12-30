@@ -14,7 +14,7 @@ statistics that characterize it.
 | `components` | connected components (union-find) |
 | `strongly-connected` | SCCs of a digraph (iterative Tarjan) |
 | `triangles` | triangle counts, total or `--per-vertex` |
-| `clustering` | global transitivity; `--local` for per-vertex |
+| `clustering` | global transitivity; `--local` for per-vertex, `--average` for their mean |
 | `transitivity` | the NetworkX name for global clustering |
 | `kcore` | k-core decomposition (per-vertex core numbers) |
 | `assortativity` | degree assortativity: do hubs attach to hubs? |

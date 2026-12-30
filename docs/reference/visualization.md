@@ -35,6 +35,15 @@ wrote SVG (FR layout, 34 vertices) -> karate.svg
 
 ![Karate Club](../img/karate_fresh.svg)
 
+## `layout`
+
+```
+layout <g.bgraph> [--format csv]
+```
+
+x and y of every vertex, to draw the network with your own tools. Force-directed and repeatable: the
+same graph always gets the same layout. Up to 20,000 vertices.
+
 ## `degree-distribution --svg`
 
 ```

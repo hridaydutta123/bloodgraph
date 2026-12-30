@@ -137,9 +137,12 @@ distances to the vertex, as `closeness` does. **nx**:
 eigenvector <g.bgraph> [--top N]
 ```
 
-Power iteration on the adjacency (L1 tol 1e-8), scaled so the highest score
+Restarted Arnoldi iteration, to 1e-10 of the total score, scaled so the highest score
 is 1; NetworkX scales the same scores to length 1. **nx**:
 `nx.eigenvector_centrality`.
+
+A directed graph without cycles has no single solution. The result is then the limit that NetworkX's
+iteration moves towards: vertices where the longest paths end, scored by how many end there.
 
 ## `katz`
 

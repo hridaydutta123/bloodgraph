@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="288pt" viewBox="0 0 360 288" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="10" y="15" font-size="8" fill="#666666">Spearman rank correlation 0.75</text>
+<path d="M46 256L348 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="258.6" font-size="7.5" fill="#666666" text-anchor="end">0</text>
+<path d="M46 199.25L348 199.25" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="201.85" font-size="7.5" fill="#666666" text-anchor="end">500</text>
+<path d="M46 142.5L348 142.5" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="145.1" font-size="7.5" fill="#666666" text-anchor="end">1,000</text>
+<path d="M46 85.75L348 85.75" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="88.35" font-size="7.5" fill="#666666" text-anchor="end">1,500</text>
+<path d="M46 29L348 29" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="31.6" font-size="7.5" fill="#666666" text-anchor="end">2,000</text>
+<path d="M46 29L46 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="46" y="267" font-size="7.5" fill="#666666" text-anchor="middle">0</text>
+<path d="M121.5 29L121.5 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="121.5" y="267" font-size="7.5" fill="#666666" text-anchor="middle">10</text>
+<path d="M197 29L197 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="267" font-size="7.5" fill="#666666" text-anchor="middle">20</text>
+<path d="M272.5 29L272.5 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="272.5" y="267" font-size="7.5" fill="#666666" text-anchor="middle">30</text>
+<path d="M348 29L348 256" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="348" y="267" font-size="7.5" fill="#666666" text-anchor="middle">40</text>
+<path d="M46 256L348 256" fill="none" stroke="#c2c2c2" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="280" font-size="8" fill="#666666" text-anchor="middle">Degree</text>
+<text x="15.23" y="142.5" font-size="8" fill="#666666" text-anchor="middle" transform="rotate(-90 15.23 142.5)">Betweenness</text>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Napoleon: 1, 0</title></circle>
+<circle cx="121.5" cy="198.8" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Myriel: 10, 504</title></circle>
+<circle cx="68.65" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MlleBaptistine: 3, 0</title></circle>
+<circle cx="68.65" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmeMagloire: 3, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>CountessDeLo: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Geborand: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Champtercier: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Cravatte: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Count: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>OldMan: 1, 0</title></circle>
+<circle cx="317.8" cy="71.62" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Valjean: 36, 1,624</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Labarre: 1, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Marguerite: 2, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmeDeR: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Isabeau: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Gervais: 1, 0</title></circle>
+<circle cx="159.25" cy="214.06" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Fantine: 15, 369</title></circle>
+<circle cx="129.05" cy="246.62" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmeThenardier: 11, 82.7</title></circle>
+<circle cx="166.8" cy="231.77" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Thenardier: 16, 213</title></circle>
+<circle cx="129.05" cy="248.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Cosette: 11, 67.8</title></circle>
+<circle cx="174.35" cy="238.43" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Javert: 17, 155</title></circle>
+<circle cx="76.2" cy="247.43" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Fauchelevent: 4, 75.5</title></circle>
+<circle cx="106.4" cy="253.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Bamatabois: 8, 22.9</title></circle>
+<circle cx="76.2" cy="253.21" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Simplice: 4, 24.6</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Scaufflaire: 1, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Woman1: 2, 0</title></circle>
+<circle cx="91.3" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Judge: 6, 0</title></circle>
+<circle cx="91.3" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Champmathieu: 6, 0</title></circle>
+<circle cx="91.3" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Brevet: 6, 0</title></circle>
+<circle cx="91.3" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Chenildieu: 6, 0</title></circle>
+<circle cx="91.3" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Cochepaille: 6, 0</title></circle>
+<circle cx="68.65" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Woman2: 3, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MotherInnocent: 2, 0</title></circle>
+<circle cx="212.1" cy="202.59" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Gavroche: 22, 471</title></circle>
+<circle cx="98.85" cy="249.46" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Gillenormand: 7, 57.6</title></circle>
+<circle cx="98.85" cy="240.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MlleGillenormand: 7, 136</title></circle>
+<circle cx="189.45" cy="213.29" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Marius: 19, 376</title></circle>
+<circle cx="159.25" cy="242.24" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Enjolras: 15, 121</title></circle>
+<circle cx="144.15" cy="246.05" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Bossuet: 13, 87.6</title></circle>
+<circle cx="121.5" cy="254.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Gueulemer: 10, 14.1</title></circle>
+<circle cx="121.5" cy="254.4" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Babet: 10, 14.1</title></circle>
+<circle cx="121.5" cy="254.43" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Claquesous: 10, 13.9</title></circle>
+<circle cx="113.95" cy="254.75" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Montparnasse: 9, 11</title></circle>
+<circle cx="68.65" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Toussaint: 3, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Listolier: 7, 0</title></circle>
+<circle cx="113.95" cy="242.86" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Tholomyes: 9, 116</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Fameuil: 7, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Blacheville: 7, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Favourite: 7, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Dahlia: 7, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Zephine: 7, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Perpetue: 2, 0</title></circle>
+<circle cx="129.05" cy="252.28" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Eponine: 11, 32.7</title></circle>
+<circle cx="68.65" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Anzelma: 3, 0</title></circle>
+<circle cx="61.1" cy="255.93" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Magnon: 2, 0.619</title></circle>
+<circle cx="68.65" cy="253.76" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Pontmercy: 3, 19.7</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Boulatruelle: 1, 0</title></circle>
+<circle cx="98.85" cy="255.86" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Brujon: 7, 1.25</title></circle>
+<circle cx="76.2" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>LtGillenormand: 4, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Gribier: 1, 0</title></circle>
+<circle cx="61.1" cy="255.89" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmePontmercy: 2, 1</title></circle>
+<circle cx="129.05" cy="247.05" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Mabeuf: 11, 78.8</title></circle>
+<circle cx="144.15" cy="254.3" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Courfeyrac: 13, 15</title></circle>
+<circle cx="61.1" cy="247.49" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmeBurgon: 2, 75</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Jondrette: 1, 0</title></circle>
+<circle cx="129.05" cy="255.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Combeferre: 11, 3.56</title></circle>
+<circle cx="113.95" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Prouvaire: 9, 0</title></circle>
+<circle cx="129.05" cy="255.6" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Feuilly: 11, 3.56</title></circle>
+<circle cx="136.6" cy="255.29" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Bahorel: 12, 6.23</title></circle>
+<circle cx="136.6" cy="255.29" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Joly: 12, 6.23</title></circle>
+<circle cx="121.5" cy="255.95" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Grantaire: 10, 0.429</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Child1: 2, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>Child2: 2, 0</title></circle>
+<circle cx="98.85" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MmeHucheloup: 7, 0</title></circle>
+<circle cx="61.1" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>BaronessT: 2, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MlleVaubois: 1, 0</title></circle>
+<circle cx="53.55" cy="256" r="4" fill="#257de0" stroke="#ffffff" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>MotherPlutarch: 1, 0</title></circle>
+<text x="323.8" y="74.22" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Valjean</text>
+<text x="218.1" y="205.19" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Gavroche</text>
+<text x="127.5" y="201.4" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Myriel</text>
+<text x="195.45" y="215.89" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Marius</text>
+<text x="180.35" y="241.03" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Javert</text>
+<text x="124.54" y="234.37" font-size="7.5" fill="#191919" stroke="#ffffff" stroke-width="2.4" stroke-linejoin="round" paint-order="stroke">Thenardier</text>
+</svg>

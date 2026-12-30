@@ -42,11 +42,11 @@ CPU, the hardest case for parallel sweeps. The error stays below 1e-7.
 
 ## 2. Unit tests
 
-**109 unit tests** on small graphs with known answers:
+**112 unit tests** on small graphs with known answers:
 
 ```console
 $ blood test
-ok listed=0 picked=109 executed=109 passed=109 failed=0
+ok listed=0 picked=112 executed=112 passed=112 failed=0
 ```
 
 ## 3. NetworkX crosscheck: independent implementation

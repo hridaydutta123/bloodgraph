@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="223.2pt" viewBox="0 0 360 223.2" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#191919"/>
+<text x="10" y="15" font-size="8" fill="#9c9c9c">5.86 hops on average, from 200 of 379 vertices</text>
+<path d="M46 191.2L348 191.2" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="193.8" font-size="7.5" fill="#9c9c9c" text-anchor="end">0</text>
+<path d="M46 151.65L348 151.65" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="154.25" font-size="7.5" fill="#9c9c9c" text-anchor="end">5</text>
+<path d="M46 112.1L348 112.1" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="114.7" font-size="7.5" fill="#9c9c9c" text-anchor="end">10</text>
+<path d="M46 72.55L348 72.55" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="75.15" font-size="7.5" fill="#9c9c9c" text-anchor="end">15</text>
+<path d="M46 33L348 33" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="35.6" font-size="7.5" fill="#9c9c9c" text-anchor="end">20</text>
+<path d="M46 191.2L348 191.2" fill="none" stroke="#474747" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="215.2" font-size="8" fill="#9c9c9c" text-anchor="middle"></text>
+<text x="25.66" y="112.1" font-size="8" fill="#9c9c9c" text-anchor="middle" transform="rotate(-90 25.66 112.1)">Pairs (%)</text>
+<path d="M51.66 179.04L58.1 179.04C59.76 179.04 61.1 180.39 61.1 182.04L61.1 191.2L48.66 191.2L48.66 182.04C48.66 180.39 50.01 179.04 51.66 179.04Z" fill="#338ced"><title>1 hops: 1.54% of pairs</title></path>
+<text x="54.88" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">1</text>
+<path d="M69.43 156.43L75.86 156.43C77.52 156.43 78.86 157.77 78.86 159.43L78.86 191.2L66.43 191.2L66.43 159.43C66.43 157.77 67.77 156.43 69.43 156.43Z" fill="#338ced"><title>2 hops: 4.40% of pairs</title></path>
+<text x="72.65" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">2</text>
+<path d="M87.19 124.74L93.63 124.74C95.29 124.74 96.63 126.08 96.63 127.74L96.63 191.2L84.19 191.2L84.19 127.74C84.19 126.08 85.54 124.74 87.19 124.74Z" fill="#338ced"><title>3 hops: 8.40% of pairs</title></path>
+<text x="90.41" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">3</text>
+<path d="M104.96 83.76L111.39 83.76C113.05 83.76 114.39 85.1 114.39 86.76L114.39 191.2L101.96 191.2L101.96 86.76C101.96 85.1 103.3 83.76 104.96 83.76Z" fill="#338ced"><title>4 hops: 13.58% of pairs</title></path>
+<text x="108.18" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">4</text>
+<path d="M122.72 55.08L129.16 55.08C130.82 55.08 132.16 56.42 132.16 58.08L132.16 191.2L119.72 191.2L119.72 58.08C119.72 56.42 121.07 55.08 122.72 55.08Z" fill="#338ced"><title>5 hops: 17.21% of pairs</title></path>
+<text x="125.94" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">5</text>
+<path d="M140.49 48.02L146.92 48.02C148.58 48.02 149.92 49.37 149.92 51.02L149.92 191.2L137.49 191.2L137.49 51.02C137.49 49.37 138.83 48.02 140.49 48.02Z" fill="#338ced"><title>6 hops: 18.10% of pairs</title></path>
+<text x="143.71" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">6</text>
+<path d="M158.25 68.86L164.69 68.86C166.35 68.86 167.69 70.2 167.69 71.86L167.69 191.2L155.25 191.2L155.25 71.86C155.25 70.2 156.6 68.86 158.25 68.86Z" fill="#338ced"><title>7 hops: 15.47% of pairs</title></path>
+<text x="161.47" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">7</text>
+<path d="M176.02 114.4L182.45 114.4C184.11 114.4 185.45 115.74 185.45 117.4L185.45 191.2L173.02 191.2L173.02 117.4C173.02 115.74 174.36 114.4 176.02 114.4Z" fill="#338ced"><title>8 hops: 9.71% of pairs</title></path>
+<text x="179.24" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">8</text>
+<path d="M193.78 148.35L200.22 148.35C201.87 148.35 203.22 149.7 203.22 151.35L203.22 191.2L190.78 191.2L190.78 151.35C190.78 149.7 192.13 148.35 193.78 148.35Z" fill="#338ced"><title>9 hops: 5.42% of pairs</title></path>
+<text x="197" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">9</text>
+<path d="M211.55 165.52L217.98 165.52C219.64 165.52 220.98 166.87 220.98 168.52L220.98 191.2L208.55 191.2L208.55 168.52C208.55 166.87 209.89 165.52 211.55 165.52Z" fill="#338ced"><title>10 hops: 3.25% of pairs</title></path>
+<text x="214.76" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">10</text>
+<path d="M229.31 177.95L235.75 177.95C237.4 177.95 238.75 179.3 238.75 180.95L238.75 191.2L226.31 191.2L226.31 180.95C226.31 179.3 227.65 177.95 229.31 177.95Z" fill="#338ced"><title>11 hops: 1.67% of pairs</title></path>
+<text x="232.53" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">11</text>
+<path d="M246.96 185.43L253.63 185.43C255.22 185.43 256.51 186.73 256.51 188.32L256.51 191.2L244.08 191.2L244.08 188.32C244.08 186.73 245.37 185.43 246.96 185.43Z" fill="#338ced"><title>12 hops: 0.73% of pairs</title></path>
+<text x="250.29" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">12</text>
+<path d="M262.97 188.95L273.15 188.95C273.77 188.95 274.28 189.45 274.28 190.08L274.28 191.2L261.84 191.2L261.84 190.08C261.84 189.45 262.34 188.95 262.97 188.95Z" fill="#338ced"><title>13 hops: 0.28% of pairs</title></path>
+<text x="268.06" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">13</text>
+<path d="M280.16 190.1L291.49 190.1C291.8 190.1 292.04 190.35 292.04 190.65L292.04 191.2L279.61 191.2L279.61 190.65C279.61 190.35 279.85 190.1 280.16 190.1Z" fill="#338ced"><title>14 hops: 0.14% of pairs</title></path>
+<text x="285.82" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">14</text>
+<path d="M297.63 190.68L309.54 190.68C309.69 190.68 309.81 190.79 309.81 190.94L309.81 191.2L297.37 191.2L297.37 190.94C297.37 190.79 297.49 190.68 297.63 190.68Z" fill="#338ced"><title>15 hops: 0.07% of pairs</title></path>
+<text x="303.59" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">15</text>
+<path d="M315.26 190.95L327.45 190.95C327.51 190.95 327.57 191.01 327.57 191.07L327.57 191.2L315.14 191.2L315.14 191.07C315.14 191.01 315.19 190.95 315.26 190.95Z" fill="#338ced"><title>16 hops: 0.03% of pairs</title></path>
+<text x="321.35" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">16</text>
+<path d="M332.94 191.13L345.3 191.13C345.32 191.13 345.34 191.14 345.34 191.16L345.34 191.2L332.9 191.2L332.9 191.16C332.9 191.14 332.92 191.13 332.94 191.13Z" fill="#338ced"><title>17 hops: 0.01% of pairs</title></path>
+<text x="339.12" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">17</text>
+<text x="197" y="215.2" font-size="8" fill="#9c9c9c" text-anchor="middle">Hops</text>
+</svg>

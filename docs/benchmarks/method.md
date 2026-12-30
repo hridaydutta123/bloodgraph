@@ -18,8 +18,9 @@ The 11 networks used against the CPU libraries and cuGraph:
 Vertex counts include unused numbers below the largest id in the file, for every engine alike.
 com-DBLP, for example, has 317,080 vertices with edges.
 
-The nx-cugraph test uses NVIDIA's four networks: netscience, amazon0302, cit-Patents and
-soc-LiveJournal1.
+The tests on NVIDIA's networks use its four: netscience, amazon0302, cit-Patents and
+soc-LiveJournal1. The last is the directed LiveJournal network with 68 million links. It is not the
+com-LiveJournal above, which has 35 million undirected ones.
 
 ## Rules: CPU libraries and cuGraph
 
@@ -38,22 +39,48 @@ soc-LiveJournal1.
   is. The text-file runs still use the old setup.
 - cuGraph times leave out copying the graph to the GPU.
 
-## Rules: nx-cugraph
+## Rules: NVIDIA's networks
 
-- As NVIDIA does: one warm-up, then the time from the Python call until its Python result exists.
-  We take the median of the next three runs (two for calls over about 7 seconds).
-- We used nx-cugraph 26.10. The GPU has the graph in memory already. BloodGraph starts and reads its
-  file on every call, with 28 threads.
-- nx-cugraph ran with and without a memory pool, except on LiveJournal (pool only). The faster counts.
-- Self-loops are removed, for both sides. Less than 10% apart counts as level.
+Both tests use the same four files for both sides: netscience, amazon0302, cit-Patents and
+soc-LiveJournal1, without self-loops. Each side has the network in memory. BloodGraph ran with 28
+threads. One warm-up, then the median of the next three runs (fewer for GPU runs that take many
+seconds). Less than 10% apart counts as level.
+
+**Whole Python calls**
+
+- As NVIDIA does: from the Python call until its Python result exists, with nx-cugraph 26.10.
+- nx-cugraph ran with and without a 6 GB memory pool. The faster counts.
 - Louvain, PageRank and HITS run with each library's default settings. Katz is not counted: each
-  side picks its own alpha. Eigenvector on cit-Patents is left out: that graph has no cycles, so
-  it has no such scores.
+  side picks its own alpha.
+- Not counted either: HITS on amazon0302, where nx-cugraph stops without a result at default settings, and
+  eigenvector on cit-Patents, which has no cycles and so no clear answer.
 - Not in BloodGraph: personalized PageRank, k-truss, sampled edge betweenness, ego graphs.
+
+**Calculation only**
+
+- cuGraph 26.10 with a 6 GB memory pool, called directly. Its result stays on the GPU. BloodGraph
+  reports its own calculation time.
+- PageRank, HITS and eigenvector must solve their defining equation to 0.000001 of the total score. We
+  checked both sides with the same independent code. cuGraph ran in single and double precision with up
+  to ten tolerances, and its fastest accurate run counts. BloodGraph has one setting, which is stricter.
+- Betweenness starts from the same vertices on both sides.
+- With 100 starting vertices, cuGraph ran out of memory on LiveJournal. That is not counted as a win.
+
+## Rules changed over time
+
+- 30 December 2026: BloodGraph 0.40.0 keeps the network loaded between Python calls. Before, it read its
+  file on every call and won 14 of 69 whole Python calls.
+- The times on our own networks are from the versions before it. A new run with 0.40.0 gave nearly the
+  same result (49 of 60 against cuGraph), so we kept the published one.
 
 ## Are the answers right?
 
 - Component counts, core numbers and triangle counts are identical across all engines that finished.
+- On NVIDIA's networks, component counts, distances, triangles and core numbers are identical to
+  cuGraph's.
+- Betweenness agrees with cuGraph's too, with one exception: cit-Patents with 100 starting vertices, where
+  161 of 23,887 scores differ. An independent calculation agrees with BloodGraph on all of them, and so
+  does cuGraph when it runs one starting vertex at a time.
 - PageRank agrees with a high-precision reference to 1e-7.
 - Every command is compared with NetworkX, igraph or SciPy on hundreds of random graphs. See
   [Correctness](../correctness.md).
@@ -66,7 +93,7 @@ $ python3 bench/scale_report.py
 $ python3 bench/crosscheck.py
 ```
 
-The nx-cugraph test is in `bench/nx_cugraph_*`. All
+The tests on NVIDIA's networks are `bench/gpu_calc.py` and `bench/nx_cugraph_*`. All
 [raw data](https://github.com/hridaydutta123/bloodgraph/tree/master/bench/results) and
 [the full report](https://github.com/hridaydutta123/bloodgraph/blob/master/bench/SCALE_RESULTS.md) are
 public. Older results are in

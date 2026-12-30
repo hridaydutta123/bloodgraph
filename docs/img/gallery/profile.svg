@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="220pt" viewBox="0 0 360 220" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="84.61" y="19" font-size="7.5" fill="#666666" text-anchor="middle">Degree</text>
+<text x="143.58" y="19" font-size="7.5" fill="#666666" text-anchor="middle">PageRank</text>
+<text x="202.56" y="19" font-size="7.5" fill="#666666" text-anchor="middle">Betweenness</text>
+<text x="261.54" y="19" font-size="7.5" fill="#666666" text-anchor="middle">Closeness</text>
+<text x="320.51" y="19" font-size="7.5" fill="#666666" text-anchor="middle">Eigenvector</text>
+<text x="49.12" y="35.3" font-size="8" fill="#191919" text-anchor="end">Valjean</text>
+<path d="M58.12 25L111.1 25C112.2 25 113.1 25.9 113.1 27L113.1 38C113.1 39.1 112.2 40 111.1 40L58.12 40C57.02 40 56.12 39.1 56.12 38L56.12 27C56.12 25.9 57.02 25 58.12 25Z" fill="#0e3d7e"><title>Valjean, Degree: 36</title></path>
+<text x="84.61" y="35.1" font-size="7" fill="#ffffff" text-anchor="middle">1.00</text>
+<path d="M117.1 25L170.07 25C171.18 25 172.07 25.9 172.07 27L172.07 38C172.07 39.1 171.18 40 170.07 40L117.1 40C115.99 40 115.1 39.1 115.1 38L115.1 27C115.1 25.9 115.99 25 117.1 25Z" fill="#0e3d7e"><title>Valjean, PageRank: 0.07543</title></path>
+<text x="143.58" y="35.1" font-size="7" fill="#ffffff" text-anchor="middle">1.00</text>
+<path d="M176.07 25L229.05 25C230.15 25 231.05 25.9 231.05 27L231.05 38C231.05 39.1 230.15 40 229.05 40L176.07 40C174.97 40 174.07 39.1 174.07 38L174.07 27C174.07 25.9 174.97 25 176.07 25Z" fill="#0e3d7e"><title>Valjean, Betweenness: 1624</title></path>
+<text x="202.56" y="35.1" font-size="7" fill="#ffffff" text-anchor="middle">1.00</text>
+<path d="M235.05 25L288.02 25C289.13 25 290.02 25.9 290.02 27L290.02 38C290.02 39.1 289.13 40 288.02 40L235.05 40C233.94 40 233.05 39.1 233.05 38L233.05 27C233.05 25.9 233.94 25 235.05 25Z" fill="#0e3d7e"><title>Valjean, Closeness: 0.6441</title></path>
+<text x="261.54" y="35.1" font-size="7" fill="#ffffff" text-anchor="middle">1.00</text>
+<path d="M294.02 25L347 25C348.1 25 349 25.9 349 27L349 38C349 39.1 348.1 40 347 40L294.02 40C292.92 40 292.02 39.1 292.02 38L292.02 27C292.02 25.9 292.92 25 294.02 25Z" fill="#185ab0"><title>Valjean, Eigenvector: 0.842</title></path>
+<text x="320.51" y="35.1" font-size="7" fill="#ffffff" text-anchor="middle">0.84</text>
+<text x="49.12" y="52.3" font-size="8" fill="#191919" text-anchor="end">Gavroche</text>
+<path d="M58.12 42L111.1 42C112.2 42 113.1 42.9 113.1 44L113.1 55C113.1 56.1 112.2 57 111.1 57L58.12 57C57.02 57 56.12 56.1 56.12 55L56.12 44C56.12 42.9 57.02 42 58.12 42Z" fill="#2f84e4"><title>Gavroche, Degree: 22</title></path>
+<text x="84.61" y="52.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.61</text>
+<path d="M117.1 42L170.07 42C171.18 42 172.07 42.9 172.07 44L172.07 55C172.07 56.1 171.18 57 170.07 57L117.1 57C115.99 57 115.1 56.1 115.1 55L115.1 44C115.1 42.9 115.99 42 117.1 42Z" fill="#58a1f0"><title>Gavroche, PageRank: 0.03577</title></path>
+<text x="143.58" y="52.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.47</text>
+<path d="M176.07 42L229.05 42C230.15 42 231.05 42.9 231.05 44L231.05 55C231.05 56.1 230.15 57 229.05 57L176.07 57C174.97 57 174.07 56.1 174.07 55L174.07 44C174.07 42.9 174.97 42 176.07 42Z" fill="#9cc7f7"><title>Gavroche, Betweenness: 470.6</title></path>
+<text x="202.56" y="52.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.29</text>
+<path d="M235.05 42L288.02 42C289.13 42 290.02 42.9 290.02 44L290.02 55C290.02 56.1 289.13 57 288.02 57L235.05 57C233.94 57 233.05 56.1 233.05 55L233.05 44C233.05 42.9 233.94 42 235.05 42Z" fill="#1c61ba"><title>Gavroche, Closeness: 0.5135</title></path>
+<text x="261.54" y="52.1" font-size="7" fill="#ffffff" text-anchor="middle">0.80</text>
+<path d="M294.02 42L347 42C348.1 42 349 42.9 349 44L349 55C349 56.1 348.1 57 347 57L294.02 57C292.92 57 292.02 56.1 292.02 55L292.02 44C292.02 42.9 292.92 42 294.02 42Z" fill="#0e3d7e"><title>Gavroche, Eigenvector: 1</title></path>
+<text x="320.51" y="52.1" font-size="7" fill="#ffffff" text-anchor="middle">1.00</text>
+<text x="49.12" y="69.3" font-size="8" fill="#191919" text-anchor="end">Marius</text>
+<path d="M58.12 59L111.1 59C112.2 59 113.1 59.9 113.1 61L113.1 72C113.1 73.1 112.2 74 111.1 74L58.12 74C57.02 74 56.12 73.1 56.12 72L56.12 61C56.12 59.9 57.02 59 58.12 59Z" fill="#4495ee"><title>Marius, Degree: 19</title></path>
+<text x="84.61" y="69.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.53</text>
+<path d="M117.1 59L170.07 59C171.18 59 172.07 59.9 172.07 61L172.07 72C172.07 73.1 171.18 74 170.07 74L117.1 74C115.99 74 115.1 73.1 115.1 72L115.1 61C115.1 59.9 115.99 59 117.1 59Z" fill="#71aff2"><title>Marius, PageRank: 0.03089</title></path>
+<text x="143.58" y="69.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.41</text>
+<path d="M176.07 59L229.05 59C230.15 59 231.05 59.9 231.05 61L231.05 72C231.05 73.1 230.15 74 229.05 74L176.07 74C174.97 74 174.07 73.1 174.07 72L174.07 61C174.07 59.9 174.97 59 176.07 59Z" fill="#afd2f9"><title>Marius, Betweenness: 376.3</title></path>
+<text x="202.56" y="69.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.23</text>
+<path d="M235.05 59L288.02 59C289.13 59 290.02 59.9 290.02 61L290.02 72C290.02 73.1 289.13 74 288.02 74L235.05 74C233.94 74 233.05 73.1 233.05 72L233.05 61C233.05 59.9 233.94 59 235.05 59Z" fill="#1a5db3"><title>Marius, Closeness: 0.5315</title></path>
+<text x="261.54" y="69.1" font-size="7" fill="#ffffff" text-anchor="middle">0.83</text>
+<path d="M294.02 59L347 59C348.1 59 349 59.9 349 61L349 72C349 73.1 348.1 74 347 74L294.02 74C292.92 74 292.02 73.1 292.02 72L292.02 61C292.02 59.9 292.92 59 294.02 59Z" fill="#1b5eb6"><title>Marius, Eigenvector: 0.8152</title></path>
+<text x="320.51" y="69.1" font-size="7" fill="#ffffff" text-anchor="middle">0.82</text>
+<text x="49.12" y="86.3" font-size="8" fill="#191919" text-anchor="end">Enjolras</text>
+<path d="M58.12 76L111.1 76C112.2 76 113.1 76.9 113.1 78L113.1 89C113.1 90.1 112.2 91 111.1 91L58.12 91C57.02 91 56.12 90.1 56.12 89L56.12 78C56.12 76.9 57.02 76 58.12 76Z" fill="#6eadf2"><title>Enjolras, Degree: 15</title></path>
+<text x="84.61" y="86.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.42</text>
+<path d="M117.1 76L170.07 76C171.18 76 172.07 76.9 172.07 78L172.07 89C172.07 90.1 171.18 91 170.07 91L117.1 91C115.99 91 115.1 90.1 115.1 89L115.1 78C115.1 76.9 115.99 76 117.1 76Z" fill="#9bc7f7"><title>Enjolras, PageRank: 0.02188</title></path>
+<text x="143.58" y="86.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.29</text>
+<path d="M176.07 76L229.05 76C230.15 76 231.05 76.9 231.05 78L231.05 89C231.05 90.1 230.15 91 229.05 91L176.07 91C174.97 91 174.07 90.1 174.07 89L174.07 78C174.07 76.9 174.97 76 176.07 76Z" fill="#dcecfd"><title>Enjolras, Betweenness: 121.3</title></path>
+<text x="202.56" y="86.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.07</text>
+<path d="M235.05 76L288.02 76C289.13 76 290.02 76.9 290.02 78L290.02 89C290.02 90.1 289.13 91 288.02 91L235.05 91C233.94 91 233.05 90.1 233.05 89L233.05 78C233.05 76.9 233.94 76 235.05 76Z" fill="#206ac5"><title>Enjolras, Closeness: 0.481</title></path>
+<text x="261.54" y="86.1" font-size="7" fill="#ffffff" text-anchor="middle">0.75</text>
+<path d="M294.02 76L347 76C348.1 76 349 76.9 349 78L349 89C349 90.1 348.1 91 347 91L294.02 91C292.92 91 292.02 90.1 292.02 89L292.02 78C292.02 76.9 292.92 76 294.02 76Z" fill="#185ab0"><title>Enjolras, Eigenvector: 0.8406</title></path>
+<text x="320.51" y="86.1" font-size="7" fill="#ffffff" text-anchor="middle">0.84</text>
+<text x="49.12" y="103.3" font-size="8" fill="#191919" text-anchor="end">Javert</text>
+<path d="M58.12 93L111.1 93C112.2 93 113.1 93.9 113.1 95L113.1 106C113.1 107.1 112.2 108 111.1 108L58.12 108C57.02 108 56.12 107.1 56.12 106L56.12 95C56.12 93.9 57.02 93 58.12 93Z" fill="#59a2f0"><title>Javert, Degree: 17</title></path>
+<text x="84.61" y="103.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.47</text>
+<path d="M117.1 93L170.07 93C171.18 93 172.07 93.9 172.07 95L172.07 106C172.07 107.1 171.18 108 170.07 108L117.1 108C115.99 108 115.1 107.1 115.1 106L115.1 95C115.1 93.9 115.99 93 117.1 93Z" fill="#74b0f2"><title>Javert, PageRank: 0.0303</title></path>
+<text x="143.58" y="103.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.40</text>
+<path d="M176.07 93L229.05 93C230.15 93 231.05 93.9 231.05 95L231.05 106C231.05 107.1 230.15 108 229.05 108L176.07 108C174.97 108 174.07 107.1 174.07 106L174.07 95C174.07 93.9 174.97 93 176.07 93Z" fill="#d7e9fd"><title>Javert, Betweenness: 154.8</title></path>
+<text x="202.56" y="103.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.10</text>
+<path d="M235.05 93L288.02 93C289.13 93 290.02 93.9 290.02 95L290.02 106C290.02 107.1 289.13 108 288.02 108L235.05 108C233.94 108 233.05 107.1 233.05 106L233.05 95C233.05 93.9 233.94 93 235.05 93Z" fill="#1c61b9"><title>Javert, Closeness: 0.517</title></path>
+<text x="261.54" y="103.1" font-size="7" fill="#ffffff" text-anchor="middle">0.80</text>
+<path d="M294.02 93L347 93C348.1 93 349 93.9 349 95L349 106C349 107.1 348.1 108 347 108L294.02 108C292.92 108 292.02 107.1 292.02 106L292.02 95C292.02 93.9 292.92 93 294.02 93Z" fill="#328aeb"><title>Javert, Eigenvector: 0.5796</title></path>
+<text x="320.51" y="103.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.58</text>
+<text x="49.12" y="120.3" font-size="8" fill="#191919" text-anchor="end">Thenardier</text>
+<path d="M58.12 110L111.1 110C112.2 110 113.1 110.9 113.1 112L113.1 123C113.1 124.1 112.2 125 111.1 125L58.12 125C57.02 125 56.12 124.1 56.12 123L56.12 112C56.12 110.9 57.02 110 58.12 110Z" fill="#64a8f1"><title>Thenardier, Degree: 16</title></path>
+<text x="84.61" y="120.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.44</text>
+<path d="M117.1 110L170.07 110C171.18 110 172.07 110.9 172.07 112L172.07 123C172.07 124.1 171.18 125 170.07 125L117.1 125C115.99 125 115.1 124.1 115.1 123L115.1 112C115.1 110.9 115.99 110 117.1 110Z" fill="#7fb7f3"><title>Thenardier, PageRank: 0.02793</title></path>
+<text x="143.58" y="120.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.37</text>
+<path d="M176.07 110L229.05 110C230.15 110 231.05 110.9 231.05 112L231.05 123C231.05 124.1 230.15 125 229.05 125L176.07 125C174.97 125 174.07 124.1 174.07 123L174.07 112C174.07 110.9 174.97 110 176.07 110Z" fill="#cfe4fd"><title>Thenardier, Betweenness: 213.5</title></path>
+<text x="202.56" y="120.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.13</text>
+<path d="M235.05 110L288.02 110C289.13 110 290.02 110.9 290.02 112L290.02 123C290.02 124.1 289.13 125 288.02 125L235.05 125C233.94 125 233.05 124.1 233.05 123L233.05 112C233.05 110.9 233.94 110 235.05 110Z" fill="#1c61b9"><title>Thenardier, Closeness: 0.517</title></path>
+<text x="261.54" y="120.1" font-size="7" fill="#ffffff" text-anchor="middle">0.80</text>
+<path d="M294.02 110L347 110C348.1 110 349 110.9 349 112L349 123C349 124.1 348.1 125 347 125L294.02 125C292.92 125 292.02 124.1 292.02 123L292.02 112C292.02 110.9 292.92 110 294.02 110Z" fill="#3188e9"><title>Thenardier, Eigenvector: 0.5909</title></path>
+<text x="320.51" y="120.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.59</text>
+<text x="49.12" y="137.3" font-size="8" fill="#191919" text-anchor="end">Bossuet</text>
+<path d="M58.12 127L111.1 127C112.2 127 113.1 127.9 113.1 129L113.1 140C113.1 141.1 112.2 142 111.1 142L58.12 142C57.02 142 56.12 141.1 56.12 140L56.12 129C56.12 127.9 57.02 127 58.12 127Z" fill="#82b9f4"><title>Bossuet, Degree: 13</title></path>
+<text x="84.61" y="137.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.36</text>
+<path d="M117.1 127L170.07 127C171.18 127 172.07 127.9 172.07 129L172.07 140C172.07 141.1 171.18 142 170.07 142L117.1 142C115.99 142 115.1 141.1 115.1 140L115.1 129C115.1 127.9 115.99 127 117.1 127Z" fill="#a8cef8"><title>Bossuet, PageRank: 0.01896</title></path>
+<text x="143.58" y="137.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.25</text>
+<path d="M176.07 127L229.05 127C230.15 127 231.05 127.9 231.05 129L231.05 140C231.05 141.1 230.15 142 229.05 142L176.07 142C174.97 142 174.07 141.1 174.07 140L174.07 129C174.07 127.9 174.97 127 176.07 127Z" fill="#e1eefe"><title>Bossuet, Betweenness: 87.65</title></path>
+<text x="202.56" y="137.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.05</text>
+<path d="M235.05 127L288.02 127C289.13 127 290.02 127.9 290.02 129L290.02 140C290.02 141.1 289.13 142 288.02 142L235.05 142C233.94 142 233.05 141.1 233.05 140L233.05 129C233.05 127.9 233.94 127 235.05 127Z" fill="#216cc8"><title>Bossuet, Closeness: 0.475</title></path>
+<text x="261.54" y="137.1" font-size="7" fill="#ffffff" text-anchor="middle">0.74</text>
+<path d="M294.02 127L347 127C348.1 127 349 127.9 349 129L349 140C349 141.1 348.1 142 347 142L294.02 142C292.92 142 292.02 141.1 292.02 140L292.02 129C292.02 127.9 292.92 127 294.02 127Z" fill="#1f68c2"><title>Bossuet, Eigenvector: 0.7618</title></path>
+<text x="320.51" y="137.1" font-size="7" fill="#ffffff" text-anchor="middle">0.76</text>
+<text x="49.12" y="154.3" font-size="8" fill="#191919" text-anchor="end">Fantine</text>
+<path d="M58.12 144L111.1 144C112.2 144 113.1 144.9 113.1 146L113.1 157C113.1 158.1 112.2 159 111.1 159L58.12 159C57.02 159 56.12 158.1 56.12 157L56.12 146C56.12 144.9 57.02 144 58.12 144Z" fill="#6eadf2"><title>Fantine, Degree: 15</title></path>
+<text x="84.61" y="154.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.42</text>
+<path d="M117.1 144L170.07 144C171.18 144 172.07 144.9 172.07 146L172.07 157C172.07 158.1 171.18 159 170.07 159L117.1 159C115.99 159 115.1 158.1 115.1 157L115.1 146C115.1 144.9 115.99 144 117.1 144Z" fill="#83b9f4"><title>Fantine, PageRank: 0.02702</title></path>
+<text x="143.58" y="154.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.36</text>
+<path d="M176.07 144L229.05 144C230.15 144 231.05 144.9 231.05 146L231.05 157C231.05 158.1 230.15 159 229.05 159L176.07 159C174.97 159 174.07 158.1 174.07 157L174.07 146C174.07 144.9 174.97 144 176.07 144Z" fill="#b0d3f9"><title>Fantine, Betweenness: 369.5</title></path>
+<text x="202.56" y="154.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.23</text>
+<path d="M235.05 144L288.02 144C289.13 144 290.02 144.9 290.02 146L290.02 157C290.02 158.1 289.13 159 288.02 159L235.05 159C233.94 159 233.05 158.1 233.05 157L233.05 146C233.05 144.9 233.94 144 235.05 144Z" fill="#2370cd"><title>Fantine, Closeness: 0.4606</title></path>
+<text x="261.54" y="154.1" font-size="7" fill="#ffffff" text-anchor="middle">0.72</text>
+<path d="M294.02 144L347 144C348.1 144 349 144.9 349 146L349 157C349 158.1 348.1 159 347 159L294.02 159C292.92 159 292.02 158.1 292.02 157L292.02 146C292.02 144.9 292.92 144 294.02 144Z" fill="#9ec9f7"><title>Fantine, Eigenvector: 0.2824</title></path>
+<text x="320.51" y="154.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.28</text>
+<text x="49.12" y="171.3" font-size="8" fill="#191919" text-anchor="end">Courfeyrac</text>
+<path d="M58.12 161L111.1 161C112.2 161 113.1 161.9 113.1 163L113.1 174C113.1 175.1 112.2 176 111.1 176L58.12 176C57.02 176 56.12 175.1 56.12 174L56.12 163C56.12 161.9 57.02 161 58.12 161Z" fill="#82b9f4"><title>Courfeyrac, Degree: 13</title></path>
+<text x="84.61" y="171.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.36</text>
+<path d="M117.1 161L170.07 161C171.18 161 172.07 161.9 172.07 163L172.07 174C172.07 175.1 171.18 176 170.07 176L117.1 176C115.99 176 115.1 175.1 115.1 174L115.1 163C115.1 161.9 115.99 161 117.1 161Z" fill="#aacff9"><title>Courfeyrac, PageRank: 0.01858</title></path>
+<text x="143.58" y="171.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.25</text>
+<path d="M176.07 161L229.05 161C230.15 161 231.05 161.9 231.05 163L231.05 174C231.05 175.1 230.15 176 229.05 176L176.07 176C174.97 176 174.07 175.1 174.07 174L174.07 163C174.07 161.9 174.97 161 176.07 161Z" fill="#ebf4fe"><title>Courfeyrac, Betweenness: 15.01</title></path>
+<text x="202.56" y="171.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.01</text>
+<path d="M235.05 161L288.02 161C289.13 161 290.02 161.9 290.02 163L290.02 174C290.02 175.1 289.13 176 288.02 176L235.05 176C233.94 176 233.05 175.1 233.05 174L233.05 163C233.05 161.9 233.94 161 235.05 161Z" fill="#2d82e2"><title>Courfeyrac, Closeness: 0.4</title></path>
+<text x="261.54" y="171.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.62</text>
+<path d="M294.02 161L347 161C348.1 161 349 161.9 349 163L349 174C349 175.1 348.1 176 347 176L294.02 176C292.92 176 292.02 175.1 292.02 174L292.02 163C292.02 161.9 292.92 161 294.02 161Z" fill="#226dc9"><title>Courfeyrac, Eigenvector: 0.7314</title></path>
+<text x="320.51" y="171.1" font-size="7" fill="#ffffff" text-anchor="middle">0.73</text>
+<text x="49.12" y="188.3" font-size="8" fill="#191919" text-anchor="end">Myriel</text>
+<path d="M58.12 178L111.1 178C112.2 178 113.1 178.9 113.1 180L113.1 191C113.1 192.1 112.2 193 111.1 193L58.12 193C57.02 193 56.12 192.1 56.12 191L56.12 180C56.12 178.9 57.02 178 58.12 178Z" fill="#a0c9f7"><title>Myriel, Degree: 10</title></path>
+<text x="84.61" y="188.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.28</text>
+<path d="M117.1 178L170.07 178C171.18 178 172.07 178.9 172.07 180L172.07 191C172.07 192.1 171.18 193 170.07 193L117.1 193C115.99 193 115.1 192.1 115.1 191L115.1 180C115.1 178.9 115.99 178 117.1 178Z" fill="#358ded"><title>Myriel, PageRank: 0.04278</title></path>
+<text x="143.58" y="188.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.57</text>
+<path d="M176.07 178L229.05 178C230.15 178 231.05 178.9 231.05 180L231.05 191C231.05 192.1 230.15 193 229.05 193L176.07 193C174.97 193 174.07 192.1 174.07 191L174.07 180C174.07 178.9 174.97 178 176.07 178Z" fill="#94c3f6"><title>Myriel, Betweenness: 504</title></path>
+<text x="202.56" y="188.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.31</text>
+<path d="M235.05 178L288.02 178C289.13 178 290.02 178.9 290.02 180L290.02 191C290.02 192.1 289.13 193 288.02 193L235.05 193C233.94 193 233.05 192.1 233.05 191L233.05 180C233.05 178.9 233.94 178 235.05 178Z" fill="#2879d8"><title>Myriel, Closeness: 0.4294</title></path>
+<text x="261.54" y="188.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.67</text>
+<path d="M294.02 178L347 178C348.1 178 349 178.9 349 180L349 191C349 192.1 348.1 193 347 193L294.02 193C292.92 193 292.02 192.1 292.02 191L292.02 180C292.02 178.9 292.92 178 294.02 178Z" fill="#d9eafd"><title>Myriel, Eigenvector: 0.08851</title></path>
+<text x="320.51" y="188.1" font-size="7" fill="#0b0b0b" text-anchor="middle">0.09</text>
+<text x="10" y="211" font-size="7.5" fill="#666666">Each measure as a share of its highest score</text>
+</svg>

@@ -31,7 +31,7 @@ largest     34
 | Command | Notes | nx |
 |---|---|---|
 | `triangles` | total; `--per-vertex` for counts per vertex | `nx.triangles` |
-| `clustering` | global; `--local` per-vertex; `--weighted-clustering` | `nx.transitivity` / `nx.clustering` (weighted: Onnela, `weight=`) |
+| `clustering` | global; `--local` per-vertex; `--average` their mean; `--weighted-clustering` | `nx.transitivity` / `nx.clustering` (weighted: Onnela, `weight=`) |
 | `transitivity` | alias of global clustering | `nx.transitivity` |
 | `kcore` | per-vertex core numbers; directed graphs use in + out degree | `nx.core_number` |
 | `density` | edges / possible edges | `nx.density` |

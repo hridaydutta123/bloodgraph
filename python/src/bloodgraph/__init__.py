@@ -415,6 +415,27 @@ class Graph:
         return _groups(*self._columns("communities", algorithm=algorithm, membership=True, threads=threads))
 
 
+    # ---- figures
+
+    def plot(self, kind="network", save=None, *, title=None, width="medium", height=None, theme="light", **options):
+        """A publication figure: network, ego, path, circle, arc, matrix, cores, two_sides, degrees,
+        ranking, compare, profile, correlation, communities, mixing, robustness, distances or clustering.
+
+        g.plot("network", "figure.pdf") writes the file, .pdf or .svg. Without a file name the
+        figure is returned; Jupyter shows it. width: "column" (3.5 inches), "medium" (5), "page"
+        (7.2) or a number of inches. theme: "light" or "dark". Options are those of the
+        function of the same name in bloodgraph.figures."""
+        from .figures import plot
+        return plot(self, kind, save, title=title, width=width, height=height, theme=theme, **options)
+
+
+def __getattr__(name):
+    if name == "figures":  # loaded when first used
+        import importlib
+        return importlib.import_module(".figures", __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 def _groups(names, label, *_):
     groups = {}
     for v, c in zip(names, label):

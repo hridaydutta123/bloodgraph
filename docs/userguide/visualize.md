@@ -4,8 +4,30 @@ description: "Interactive HTML and publication-ready SVG, with no dependencies."
 
 # Visualizing
 
-Two renderers, zero dependencies: an interactive HTML viewer and a
-publication-ready SVG.
+Figures for papers from Python, and an interactive viewer and quick SVGs from the command line. None of
+them needs another package.
+
+## Figures from Python
+
+```python
+import bloodgraph as bg
+
+g = bg.read("lesmis.csv")
+g.plot("network", "figure.pdf")                       # or .svg
+g.plot("ranking", "top.pdf", by="betweenness", width="column")
+g.plot("network")                                     # shown in Jupyter
+```
+
+18 kinds are ready to use. The [gallery](../gallery.md) shows each with its code:
+
+| Show | Kinds |
+|---|---|
+| The network | `network` `ego` `path` `circle` `cores` `arc` `two_sides` `matrix` |
+| Who matters | `ranking` `compare` `profile` `correlation` |
+| The whole | `degrees` `robustness` `distances` `communities` `mixing` `clustering` |
+
+`bg.figures.panel([...])` puts several in one file, lettered (a), (b), (c).
+`bg.figures.degree_distributions({"name": graph, ...})` compares networks in one chart.
 
 ## Interactive viewer
 

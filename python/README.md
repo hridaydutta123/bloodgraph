@@ -22,6 +22,23 @@ big.pagerank(threads=8)
 big.run("robustness", strategy="random")  # any command, as rows
 ```
 
+The first analysis loads the graph into a helper process. Later ones reuse it, so they start at
+once. The memory is freed when the graph object goes away, or earlier if you ask:
+
+```python
+with bg.read("edges.txt") as big:
+    big.pagerank(threads=8)
+    big.core_numbers(threads=8)   # no second load
+# or: big.close()
+```
+
+Figures for papers, as PDF or SVG ([gallery](https://hridaydutta123.github.io/bloodgraph/gallery/)):
+
+```python
+g.plot("network", "figure.pdf")
+g.plot("degrees", "degrees.svg", width="column")
+```
+
 No dependencies. Python 3.8 or newer on:
 
 | System | Processors |

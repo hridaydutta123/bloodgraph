@@ -1,3 +1,28 @@
+## 0.40.0 — 2026-12-30
+
+### Python keeps the network loaded
+The first analysis loads the graph into a helper process, and later ones reuse it. On LiveJournal (68
+million links), connected components take 0.11 s per call instead of loading the file each time.
+`g.close()`, or `with bg.read(...) as g:`, frees the memory.
+
+### Figures for papers
+`g.plot("network", "figure.pdf")` draws 18 kinds of figure as PDF or SVG, with no other package.
+`bg.figures.panel` puts several in one file, and `bg.figures.degree_distributions` compares networks.
+See the [gallery](https://hridaydutta123.github.io/bloodgraph/gallery/).
+
+### Faster
+- `hits`, `eigenvector` and `betweenness` with few samples on directed graphs. On LiveJournal: 4.8 to
+  1.6 s, 2.2 to 1.4 s, and 28.5 to 6.4 s with 100 samples.
+- Small graphs no longer start more threads than they can use.
+
+### Fixed
+- `eigenvector` on directed graphs without cycles could return wrong scores, or take very long. It now
+  returns the exact limit that NetworkX's iteration moves towards.
+
+### Added
+- `layout`: x and y of every vertex. `clustering --average`.
+- Python: `in_degree`, `degree_centrality`, `average_clustering`, `reachable`, `close`.
+
 ## 0.39.0 — 2026-12-30
 
 ### Faster

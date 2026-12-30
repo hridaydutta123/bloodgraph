@@ -123,3 +123,100 @@ pub fn layout_circle(g: view bloodgraph.graph.Graph) -> Vec<Point> fails { std.N
     }
     pts
 }
+
+// Force-directed layout that keeps groups apart: vertices repel by degree, links
+// pull, and a weak pull to the middle keeps separate parts in view (the model of
+// ForceAtlas2). Deterministic. O(n^2) per step, up to ~5k vertices.
+pub fn layout_spread(g: view bloodgraph.graph.Graph) -> Vec<Point> {
+    let n = g.n;
+    let pts = Vec.filled<Point>(n, Point { x: 0.0, y: 0.0 });
+    if n < 2 {
+        return pts;
+    }
+    let mass = Vec.filled<f64>(n, 1.0);
+    let ax = Vec.filled<f64>(n, 0.0);
+    let ay = Vec.filled<f64>(n, 0.0);
+    for v in 0..n {
+        let r = 10.0 * (v.to_f64() + 0.5).sqrt();
+        let turn = v.to_f64() * 2.399963229728653;
+        ax[v] = r * std.f64.cos(turn);
+        ay[v] = r * std.f64.sin(turn);
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            mass[v] += if g.directed { 0.5 } else { 1.0 };
+            mass[x.to_u64()] += if g.directed { 0.5 } else { 0.0 };
+        }
+    }
+    let fx = Vec.filled<f64>(n, 0.0);
+    let fy = Vec.filled<f64>(n, 0.0);
+    let ox = Vec.filled<f64>(n, 0.0);
+    let oy = Vec.filled<f64>(n, 0.0);
+    let steps = std.num.max(120, std.num.min(1000, 2000000000 / (n * n)));
+    let speed: f64 = 1.0;
+    for _i in 0..steps {
+        for v in 0..n {
+            ox[v] = fx[v];
+            oy[v] = fy[v];
+            fx[v] = 0.0;
+            fy[v] = 0.0;
+        }
+        for v in 0..n {
+            let x = ax[v];
+            let y = ay[v];
+            let m = 10.0 * mass[v];
+            let sx: f64 = 0.0;
+            let sy: f64 = 0.0;
+            for u in (v + 1)..n {
+                let dx = x - ax[u];
+                let dy = y - ay[u];
+                let f = m * mass[u] / (dx * dx + dy * dy + 0.01);
+                sx += dx * f;
+                sy += dy * f;
+                fx[u] -= dx * f;
+                fy[u] -= dy * f;
+            }
+            fx[v] += sx;
+            fy[v] += sy;
+            let far = (x * x + y * y).sqrt() + 0.01;
+            fx[v] -= mass[v] * x / far;
+            fy[v] -= mass[v] * y / far;
+            for t in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                let u = t.to_u64();
+                if g.directed || u > v {
+                    let dx = ax[u] - x;
+                    let dy = ay[u] - y;
+                    let pull = (dx * dx + dy * dy).sqrt() / 40.0; // long links pull harder, which evens out the drawing
+                    dx *= pull;
+                    dy *= pull;
+                    fx[v] += dx;
+                    fy[v] += dy;
+                    fx[u] -= dx;
+                    fy[u] -= dy;
+                }
+            }
+        }
+        // vertices that swing back and forth slow down
+        let swinging: f64 = 0.0;
+        let moving: f64 = 0.0;
+        for v in 0..n {
+            let a = fx[v] - ox[v];
+            let b = fy[v] - oy[v];
+            let c = fx[v] + ox[v];
+            let d = fy[v] + oy[v];
+            swinging += mass[v] * (a * a + b * b).sqrt();
+            moving += mass[v] * (c * c + d * d).sqrt() / 2.0;
+        }
+        let want = moving / (swinging + 1.0e-9);
+        speed = if want > 1.5 * speed { 1.5 * speed } else { want };
+        for v in 0..n {
+            let a = fx[v] - ox[v];
+            let b = fy[v] - oy[v];
+            let s = speed / (1.0 + (speed * (a * a + b * b).sqrt()).sqrt());
+            ax[v] += fx[v] * s;
+            ay[v] += fy[v] * s;
+        }
+    }
+    for v in 0..n {
+        pts[v] = Point { x: ax[v], y: ay[v] };
+    }
+    pts
+}

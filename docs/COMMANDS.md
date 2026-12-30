@@ -41,7 +41,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 |---|---|
 | `components` / `strongly-connected` | Union-Find / iterative Tarjan. |
 | `triangles [--per-vertex]` | Sorted-adjacency counting. |
-| `clustering [--local]` | Global / per-vertex / weighted. `transitivity` is a NetworkX-compatible alias. |
+| `clustering [--local\|--average]` | Global / per-vertex / weighted. `transitivity` is a NetworkX-compatible alias. |
 | `kcore` | Batagelj–Zaversnik. |
 | `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
 | `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
@@ -87,7 +87,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 
 - `python3 bench/verify.py` audits every computing command against NetworkX,
   igraph, SciPy or the written-out definition on random graphs.
-- 109 unit tests: `scripts/bt.sh blood test`.
+- 112 unit tests: `scripts/bt.sh blood test`.
 - `python3 bench/crosscheck.py` runs NetworkX cross-validation: 9 algorithm
   families + triad census (exact, 16 types) + weighted betweenness +
   SBM block recovery + structure-command property checks.

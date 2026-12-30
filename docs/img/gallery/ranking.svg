@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="213pt" viewBox="0 0 360 213" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="10" y="15" font-size="8" fill="#666666">PageRank</text>
+<text x="66.46" y="35.3" font-size="8" fill="#191919" text-anchor="end">Valjean</text>
+<path d="M72.46 27.55L309 27.55C310.66 27.55 312 28.89 312 30.55L312 34.45C312 36.11 310.66 37.45 309 37.45L72.46 37.45L72.46 27.55Z" fill="#257de0"><title>Valjean: 0.0754301</title></path>
+<text x="317" y="35.3" font-size="7.5" fill="#666666">0.0754</text>
+<text x="66.46" y="50.3" font-size="8" fill="#191919" text-anchor="end">Myriel</text>
+<path d="M72.46 42.55L205.31 42.55C206.97 42.55 208.31 43.89 208.31 45.55L208.31 49.45C208.31 51.11 206.97 52.45 205.31 52.45L72.46 52.45L72.46 42.55Z" fill="#257de0"><title>Myriel: 0.0427793</title></path>
+<text x="213.31" y="50.3" font-size="7.5" fill="#666666">0.0428</text>
+<text x="66.46" y="65.3" font-size="8" fill="#191919" text-anchor="end">Gavroche</text>
+<path d="M72.46 57.55L183.04 57.55C184.7 57.55 186.04 58.89 186.04 60.55L186.04 64.45C186.04 66.11 184.7 67.45 183.04 67.45L72.46 67.45L72.46 57.55Z" fill="#257de0"><title>Gavroche: 0.0357673</title></path>
+<text x="191.04" y="65.3" font-size="7.5" fill="#666666">0.0358</text>
+<text x="66.46" y="80.3" font-size="8" fill="#191919" text-anchor="end">Marius</text>
+<path d="M72.46 72.55L167.57 72.55C169.23 72.55 170.57 73.89 170.57 75.55L170.57 79.45C170.57 81.11 169.23 82.45 167.57 82.45L72.46 82.45L72.46 72.55Z" fill="#257de0"><title>Marius: 0.0308949</title></path>
+<text x="175.57" y="80.3" font-size="7.5" fill="#666666">0.0309</text>
+<text x="66.46" y="95.3" font-size="8" fill="#191919" text-anchor="end">Javert</text>
+<path d="M72.46 87.55L165.69 87.55C167.35 87.55 168.69 88.89 168.69 90.55L168.69 94.45C168.69 96.11 167.35 97.45 165.69 97.45L72.46 97.45L72.46 87.55Z" fill="#257de0"><title>Javert: 0.0303027</title></path>
+<text x="173.69" y="95.3" font-size="7.5" fill="#666666">0.0303</text>
+<text x="66.46" y="110.3" font-size="8" fill="#191919" text-anchor="end">Thenardier</text>
+<path d="M72.46 102.55L158.14 102.55C159.8 102.55 161.14 103.89 161.14 105.55L161.14 109.45C161.14 111.11 159.8 112.45 158.14 112.45L72.46 112.45L72.46 102.55Z" fill="#257de0"><title>Thenardier: 0.0279265</title></path>
+<text x="166.14" y="110.3" font-size="7.5" fill="#666666">0.0279</text>
+<text x="66.46" y="125.3" font-size="8" fill="#191919" text-anchor="end">Fantine</text>
+<path d="M72.46 117.55L155.27 117.55C156.93 117.55 158.27 118.89 158.27 120.55L158.27 124.45C158.27 126.11 156.93 127.45 155.27 127.45L72.46 127.45L72.46 117.55Z" fill="#257de0"><title>Fantine: 0.0270227</title></path>
+<text x="163.27" y="125.3" font-size="7.5" fill="#666666">0.027</text>
+<text x="66.46" y="140.3" font-size="8" fill="#191919" text-anchor="end">Enjolras</text>
+<path d="M72.46 132.55L138.95 132.55C140.6 132.55 141.95 133.89 141.95 135.55L141.95 139.45C141.95 141.11 140.6 142.45 138.95 142.45L72.46 142.45L72.46 132.55Z" fill="#257de0"><title>Enjolras: 0.021882</title></path>
+<text x="146.95" y="140.3" font-size="7.5" fill="#666666">0.0219</text>
+<text x="66.46" y="155.3" font-size="8" fill="#191919" text-anchor="end">Cosette</text>
+<path d="M72.46 147.55L134.91 147.55C136.57 147.55 137.91 148.89 137.91 150.55L137.91 154.45C137.91 156.11 136.57 157.45 134.91 157.45L72.46 157.45L72.46 147.55Z" fill="#257de0"><title>Cosette: 0.0206112</title></path>
+<text x="142.91" y="155.3" font-size="7.5" fill="#666666">0.0206</text>
+<text x="66.46" y="170.3" font-size="8" fill="#191919" text-anchor="end">MmeThenardier</text>
+<path d="M72.46 162.55L131.39 162.55C133.04 162.55 134.39 163.89 134.39 165.55L134.39 169.45C134.39 171.11 133.04 172.45 131.39 172.45L72.46 172.45L72.46 162.55Z" fill="#257de0"><title>MmeThenardier: 0.0195011</title></path>
+<text x="139.39" y="170.3" font-size="7.5" fill="#666666">0.0195</text>
+<text x="66.46" y="185.3" font-size="8" fill="#191919" text-anchor="end">Bossuet</text>
+<path d="M72.46 177.55L129.67 177.55C131.32 177.55 132.67 178.89 132.67 180.55L132.67 184.45C132.67 186.11 131.32 187.45 129.67 187.45L72.46 187.45L72.46 177.55Z" fill="#257de0"><title>Bossuet: 0.0189595</title></path>
+<text x="137.67" y="185.3" font-size="7.5" fill="#666666">0.019</text>
+<text x="66.46" y="200.3" font-size="8" fill="#191919" text-anchor="end">Courfeyrac</text>
+<path d="M72.46 192.55L128.46 192.55C130.11 192.55 131.46 193.89 131.46 195.55L131.46 199.45C131.46 201.11 130.11 202.45 128.46 202.45L72.46 202.45L72.46 192.55Z" fill="#257de0"><title>Courfeyrac: 0.0185784</title></path>
+<text x="136.46" y="200.3" font-size="7.5" fill="#666666">0.0186</text>
+</svg>

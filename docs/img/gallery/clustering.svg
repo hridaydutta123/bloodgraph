@@ -1,0 +1,173 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="259.2pt" viewBox="0 0 360 259.2" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="10" y="15" font-size="8" fill="#666666">0.420 on average over all vertices</text>
+<path d="M46 29L348 29" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="31.6" font-size="7.5" fill="#666666" text-anchor="end">1</text>
+<path d="M46 78.55L348 78.55" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="81.15" font-size="7.5" fill="#666666" text-anchor="end">0.1</text>
+<path d="M46 128.1L348 128.1" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="130.7" font-size="7.5" fill="#666666" text-anchor="end">0.01</text>
+<path d="M46 177.65L348 177.65" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="180.25" font-size="7.5" fill="#666666" text-anchor="end">0.001</text>
+<path d="M46 227.2L348 227.2" fill="none" stroke="#e7e7e7" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="229.8" font-size="7.5" fill="#666666" text-anchor="end">0.0001</text>
+<text x="348" y="238.2" font-size="7.5" fill="#666666" text-anchor="middle">1,000</text>
+<text x="247.33" y="238.2" font-size="7.5" fill="#666666" text-anchor="middle">100</text>
+<text x="146.67" y="238.2" font-size="7.5" fill="#666666" text-anchor="middle">10</text>
+<text x="46" y="238.2" font-size="7.5" fill="#666666" text-anchor="middle">1</text>
+<path d="M46 227.2L348 227.2" fill="none" stroke="#c2c2c2" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="251.2" font-size="8" fill="#666666" text-anchor="middle">Degree k</text>
+<text x="11.07" y="128.1" font-size="8" fill="#666666" text-anchor="middle" transform="rotate(-90 11.07 128.1)">Average clustering</text>
+<circle cx="76.3" cy="42.53" r="3.52" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 2: 0.533 over 6,148 vertices</title></circle>
+<circle cx="94.03" cy="45.08" r="3.56" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 3: 0.474 over 6,774 vertices</title></circle>
+<circle cx="106.61" cy="46.97" r="3.59" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 4: 0.434 over 7,284 vertices</title></circle>
+<circle cx="116.36" cy="44.24" r="5" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 5: 0.492 over 92,835 vertices</title></circle>
+<circle cx="124.33" cy="45.71" r="4.59" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 6: 0.460 over 51,356 vertices</title></circle>
+<circle cx="131.07" cy="47.48" r="4.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 7: 0.424 over 28,534 vertices</title></circle>
+<circle cx="136.91" cy="49.62" r="3.99" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 8: 0.384 over 17,845 vertices</title></circle>
+<circle cx="142.06" cy="51.84" r="3.79" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 9: 0.346 over 11,754 vertices</title></circle>
+<circle cx="146.67" cy="53.8" r="3.62" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 10: 0.316 over 7,975 vertices</title></circle>
+<circle cx="150.83" cy="55.88" r="3.5" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 11: 0.287 over 5,819 vertices</title></circle>
+<circle cx="154.64" cy="57.79" r="3.37" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 12: 0.262 over 4,069 vertices</title></circle>
+<circle cx="158.14" cy="59.62" r="3.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 13: 0.241 over 3,003 vertices</title></circle>
+<circle cx="161.38" cy="61.26" r="3.18" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 14: 0.223 over 2,218 vertices</title></circle>
+<circle cx="164.39" cy="62.83" r="3.11" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 15: 0.208 over 1,747 vertices</title></circle>
+<circle cx="167.21" cy="64.24" r="3.04" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 16: 0.194 over 1,346 vertices</title></circle>
+<circle cx="169.87" cy="66.16" r="2.99" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 17: 0.178 over 1,081 vertices</title></circle>
+<circle cx="172.36" cy="67.47" r="2.92" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 18: 0.167 over 807 vertices</title></circle>
+<circle cx="174.73" cy="68.93" r="2.88" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 19: 0.156 over 702 vertices</title></circle>
+<circle cx="176.97" cy="70.87" r="2.83" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 20: 0.143 over 553 vertices</title></circle>
+<circle cx="179.1" cy="71.16" r="2.8" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 21: 0.141 over 465 vertices</title></circle>
+<circle cx="181.14" cy="72.04" r="2.77" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 22: 0.135 over 403 vertices</title></circle>
+<circle cx="183.08" cy="74.2" r="2.74" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 23: 0.122 over 336 vertices</title></circle>
+<circle cx="184.94" cy="74" r="2.72" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 24: 0.124 over 300 vertices</title></circle>
+<circle cx="186.73" cy="76.05" r="2.68" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 25: 0.112 over 252 vertices</title></circle>
+<circle cx="188.44" cy="76.23" r="2.68" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 26: 0.111 over 241 vertices</title></circle>
+<circle cx="190.09" cy="77.57" r="2.63" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 27: 0.105 over 175 vertices</title></circle>
+<circle cx="191.68" cy="78.72" r="2.63" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 28: 0.099 over 178 vertices</title></circle>
+<circle cx="193.21" cy="78.58" r="2.63" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 29: 0.100 over 176 vertices</title></circle>
+<circle cx="194.7" cy="80.17" r="2.59" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 30: 0.093 over 140 vertices</title></circle>
+<circle cx="196.13" cy="80.75" r="2.55" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 31: 0.090 over 105 vertices</title></circle>
+<circle cx="197.52" cy="81.55" r="2.56" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 32: 0.087 over 110 vertices</title></circle>
+<circle cx="198.86" cy="82.81" r="2.52" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 33: 0.082 over 86 vertices</title></circle>
+<circle cx="200.17" cy="82.9" r="2.52" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 34: 0.082 over 84 vertices</title></circle>
+<circle cx="201.44" cy="84.4" r="2.51" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 35: 0.076 over 77 vertices</title></circle>
+<circle cx="202.67" cy="86.08" r="2.51" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 36: 0.070 over 79 vertices</title></circle>
+<circle cx="203.87" cy="85.64" r="2.47" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 37: 0.072 over 57 vertices</title></circle>
+<circle cx="205.03" cy="83.75" r="2.46" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 38: 0.079 over 50 vertices</title></circle>
+<circle cx="206.17" cy="84.63" r="2.46" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 39: 0.075 over 52 vertices</title></circle>
+<circle cx="207.27" cy="85.55" r="2.44" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 40: 0.072 over 43 vertices</title></circle>
+<circle cx="208.35" cy="87.88" r="2.44" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 41: 0.065 over 43 vertices</title></circle>
+<circle cx="209.41" cy="88.96" r="2.43" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 42: 0.062 over 40 vertices</title></circle>
+<circle cx="210.44" cy="89.82" r="2.41" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 43: 0.059 over 33 vertices</title></circle>
+<circle cx="211.44" cy="87.74" r="2.43" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 44: 0.065 over 41 vertices</title></circle>
+<circle cx="212.42" cy="86.77" r="2.38" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 45: 0.068 over 24 vertices</title></circle>
+<circle cx="213.38" cy="90.5" r="2.44" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 46: 0.057 over 44 vertices</title></circle>
+<circle cx="214.32" cy="89.54" r="2.35" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 47: 0.060 over 17 vertices</title></circle>
+<circle cx="215.24" cy="90.82" r="2.4" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 48: 0.057 over 29 vertices</title></circle>
+<circle cx="216.15" cy="91.34" r="2.36" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 49: 0.055 over 20 vertices</title></circle>
+<circle cx="217.03" cy="90.83" r="2.4" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 50: 0.057 over 30 vertices</title></circle>
+<circle cx="217.9" cy="92.33" r="2.37" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 51: 0.053 over 21 vertices</title></circle>
+<circle cx="218.74" cy="91.25" r="2.37" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 52: 0.055 over 22 vertices</title></circle>
+<circle cx="219.58" cy="91.95" r="2.33" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 53: 0.054 over 13 vertices</title></circle>
+<circle cx="220.39" cy="95.26" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 54: 0.046 over 11 vertices</title></circle>
+<circle cx="221.2" cy="93.59" r="2.38" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 55: 0.050 over 24 vertices</title></circle>
+<circle cx="221.98" cy="95.2" r="2.38" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 56: 0.046 over 24 vertices</title></circle>
+<circle cx="222.76" cy="91.38" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 57: 0.055 over 11 vertices</title></circle>
+<circle cx="223.52" cy="96.1" r="2.34" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 58: 0.044 over 16 vertices</title></circle>
+<circle cx="224.27" cy="93.9" r="2.33" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 59: 0.049 over 14 vertices</title></circle>
+<circle cx="225" cy="93.3" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 60: 0.050 over 11 vertices</title></circle>
+<circle cx="225.72" cy="103.14" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 61: 0.032 over 11 vertices</title></circle>
+<circle cx="226.43" cy="96.45" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 62: 0.044 over 10 vertices</title></circle>
+<circle cx="227.13" cy="97.14" r="2.32" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 63: 0.042 over 12 vertices</title></circle>
+<circle cx="227.82" cy="100.48" r="2.3" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 64: 0.036 over 9 vertices</title></circle>
+<circle cx="228.5" cy="99.11" r="2.31" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 65: 0.038 over 11 vertices</title></circle>
+<circle cx="229.17" cy="95.63" r="2.29" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 66: 0.045 over 8 vertices</title></circle>
+<circle cx="229.82" cy="94.01" r="2.26" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 67: 0.049 over 5 vertices</title></circle>
+<circle cx="230.47" cy="98.67" r="2.3" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 68: 0.039 over 9 vertices</title></circle>
+<circle cx="231.11" cy="108.81" r="2.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 69: 0.025 over 6 vertices</title></circle>
+<circle cx="231.74" cy="96.54" r="2.32" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 70: 0.043 over 12 vertices</title></circle>
+<circle cx="232.36" cy="102.06" r="2.32" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 71: 0.034 over 12 vertices</title></circle>
+<circle cx="232.97" cy="103.46" r="2.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 72: 0.031 over 6 vertices</title></circle>
+<circle cx="233.57" cy="99.63" r="2.3" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 73: 0.038 over 9 vertices</title></circle>
+<circle cx="234.17" cy="108.02" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 74: 0.025 over 3 vertices</title></circle>
+<circle cx="234.76" cy="101.9" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 75: 0.034 over 4 vertices</title></circle>
+<circle cx="235.34" cy="102.09" r="2.28" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 76: 0.033 over 7 vertices</title></circle>
+<circle cx="235.91" cy="95.68" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 77: 0.045 over 2 vertices</title></circle>
+<circle cx="236.47" cy="100.01" r="2.26" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 78: 0.037 over 5 vertices</title></circle>
+<circle cx="237.03" cy="105.21" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 79: 0.029 over 4 vertices</title></circle>
+<circle cx="237.58" cy="106.97" r="2.29" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 80: 0.027 over 8 vertices</title></circle>
+<circle cx="238.12" cy="101.8" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 81: 0.034 over 4 vertices</title></circle>
+<circle cx="238.66" cy="106.77" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 82: 0.027 over 4 vertices</title></circle>
+<circle cx="239.19" cy="101.3" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 83: 0.035 over 4 vertices</title></circle>
+<circle cx="239.71" cy="112.49" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 84: 0.021 over 1 vertices</title></circle>
+<circle cx="240.23" cy="100.45" r="2.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 85: 0.036 over 6 vertices</title></circle>
+<circle cx="240.74" cy="104.13" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 86: 0.030 over 3 vertices</title></circle>
+<circle cx="241.24" cy="107.23" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 87: 0.026 over 3 vertices</title></circle>
+<circle cx="241.74" cy="107.51" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 88: 0.026 over 3 vertices</title></circle>
+<circle cx="242.24" cy="112.51" r="2.26" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 89: 0.021 over 5 vertices</title></circle>
+<circle cx="243.21" cy="106.89" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 91: 0.027 over 4 vertices</title></circle>
+<circle cx="243.69" cy="105.08" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 92: 0.029 over 2 vertices</title></circle>
+<circle cx="244.16" cy="103.53" r="2.24" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 93: 0.031 over 4 vertices</title></circle>
+<circle cx="244.63" cy="107.47" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 94: 0.026 over 1 vertices</title></circle>
+<circle cx="245.09" cy="105.44" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 95: 0.029 over 1 vertices</title></circle>
+<circle cx="245.55" cy="108.29" r="2.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 96: 0.025 over 6 vertices</title></circle>
+<circle cx="246" cy="104.15" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 97: 0.030 over 3 vertices</title></circle>
+<circle cx="246.45" cy="109.53" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 98: 0.024 over 3 vertices</title></circle>
+<circle cx="246.89" cy="114.21" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 99: 0.019 over 2 vertices</title></circle>
+<circle cx="247.33" cy="105.75" r="2.27" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 100: 0.028 over 6 vertices</title></circle>
+<circle cx="247.77" cy="114.73" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 101: 0.019 over 3 vertices</title></circle>
+<circle cx="248.2" cy="107.69" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 102: 0.026 over 2 vertices</title></circle>
+<circle cx="248.63" cy="101.18" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 103: 0.035 over 2 vertices</title></circle>
+<circle cx="249.05" cy="97.89" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 104: 0.041 over 1 vertices</title></circle>
+<circle cx="249.47" cy="109.38" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 105: 0.024 over 3 vertices</title></circle>
+<circle cx="249.88" cy="131.28" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 106: 0.009 over 1 vertices</title></circle>
+<circle cx="250.29" cy="113.36" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 107: 0.020 over 2 vertices</title></circle>
+<circle cx="250.7" cy="106.87" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 108: 0.027 over 1 vertices</title></circle>
+<circle cx="251.5" cy="121.89" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 110: 0.013 over 2 vertices</title></circle>
+<circle cx="251.9" cy="115.69" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 111: 0.018 over 3 vertices</title></circle>
+<circle cx="253.06" cy="110.56" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 114: 0.023 over 2 vertices</title></circle>
+<circle cx="253.82" cy="101.18" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 116: 0.035 over 2 vertices</title></circle>
+<circle cx="254.2" cy="110.33" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 117: 0.023 over 3 vertices</title></circle>
+<circle cx="254.94" cy="109.58" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 119: 0.024 over 1 vertices</title></circle>
+<circle cx="255.3" cy="122.76" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 120: 0.013 over 2 vertices</title></circle>
+<circle cx="256.38" cy="114.37" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 123: 0.019 over 1 vertices</title></circle>
+<circle cx="257.78" cy="122.46" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 127: 0.013 over 1 vertices</title></circle>
+<circle cx="258.47" cy="111.01" r="2.23" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 129: 0.022 over 3 vertices</title></circle>
+<circle cx="259.47" cy="128.72" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 132: 0.010 over 1 vertices</title></circle>
+<circle cx="259.8" cy="110.92" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 133: 0.022 over 1 vertices</title></circle>
+<circle cx="260.13" cy="128.86" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 134: 0.010 over 1 vertices</title></circle>
+<circle cx="261.1" cy="114.47" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 137: 0.019 over 2 vertices</title></circle>
+<circle cx="261.41" cy="116.64" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 138: 0.017 over 1 vertices</title></circle>
+<circle cx="262.04" cy="105.28" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 140: 0.029 over 1 vertices</title></circle>
+<circle cx="263.28" cy="113.28" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 144: 0.020 over 1 vertices</title></circle>
+<circle cx="263.58" cy="116.38" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 145: 0.017 over 1 vertices</title></circle>
+<circle cx="265.35" cy="128.53" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 151: 0.010 over 1 vertices</title></circle>
+<circle cx="265.93" cy="117.53" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 153: 0.016 over 1 vertices</title></circle>
+<circle cx="267.33" cy="130.88" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 158: 0.009 over 1 vertices</title></circle>
+<circle cx="267.61" cy="119.54" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 159: 0.015 over 1 vertices</title></circle>
+<circle cx="268.15" cy="127.33" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 161: 0.010 over 2 vertices</title></circle>
+<circle cx="268.96" cy="121.46" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 164: 0.014 over 1 vertices</title></circle>
+<circle cx="269.49" cy="121" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 166: 0.014 over 2 vertices</title></circle>
+<circle cx="269.75" cy="123.08" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 167: 0.013 over 1 vertices</title></circle>
+<circle cx="270.79" cy="116" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 171: 0.018 over 1 vertices</title></circle>
+<circle cx="271.3" cy="122.67" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 173: 0.013 over 2 vertices</title></circle>
+<circle cx="271.8" cy="121.7" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 175: 0.013 over 1 vertices</title></circle>
+<circle cx="273.03" cy="115.98" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 180: 0.018 over 2 vertices</title></circle>
+<circle cx="274.23" cy="127.26" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 185: 0.010 over 1 vertices</title></circle>
+<circle cx="275.16" cy="136.72" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 189: 0.007 over 1 vertices</title></circle>
+<circle cx="276.31" cy="131.89" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 194: 0.008 over 1 vertices</title></circle>
+<circle cx="279.77" cy="146.57" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 210: 0.004 over 1 vertices</title></circle>
+<circle cx="281.6" cy="125.05" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 219: 0.012 over 1 vertices</title></circle>
+<circle cx="282" cy="126.53" r="2.2" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 221: 0.011 over 2 vertices</title></circle>
+<circle cx="283.17" cy="135.13" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 227: 0.007 over 1 vertices</title></circle>
+<circle cx="291.08" cy="141.47" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 272: 0.005 over 1 vertices</title></circle>
+<circle cx="292.03" cy="125.97" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 278: 0.011 over 1 vertices</title></circle>
+<circle cx="292.35" cy="181.94" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 280: 0.001 over 1 vertices</title></circle>
+<circle cx="294.78" cy="148.91" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 296: 0.004 over 1 vertices</title></circle>
+<circle cx="299.53" cy="152.71" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 330: 0.003 over 1 vertices</title></circle>
+<circle cx="300.19" cy="133.51" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 335: 0.008 over 1 vertices</title></circle>
+<circle cx="303.7" cy="149.68" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 363: 0.004 over 1 vertices</title></circle>
+<circle cx="308.48" cy="141.16" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 405: 0.005 over 1 vertices</title></circle>
+<circle cx="310.07" cy="139.42" r="2.17" fill="#257de0" stroke="#ffffff" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round" opacity="0.75"><title>degree 420: 0.006 over 1 vertices</title></circle>
+</svg>

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="223.2pt" viewBox="0 0 360 223.2" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#191919"/>
+<text x="10" y="15" font-size="8" fill="#9c9c9c">18 communities, 0.847 modularity</text>
+<path d="M46 191.2L348 191.2" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="193.8" font-size="7.5" fill="#9c9c9c" text-anchor="end">0</text>
+<path d="M46 159.56L348 159.56" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="162.16" font-size="7.5" fill="#9c9c9c" text-anchor="end">10</text>
+<path d="M46 127.92L348 127.92" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="130.52" font-size="7.5" fill="#9c9c9c" text-anchor="end">20</text>
+<path d="M46 96.28L348 96.28" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="98.88" font-size="7.5" fill="#9c9c9c" text-anchor="end">30</text>
+<path d="M46 64.64L348 64.64" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="67.24" font-size="7.5" fill="#9c9c9c" text-anchor="end">40</text>
+<path d="M46 33L348 33" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="35.6" font-size="7.5" fill="#9c9c9c" text-anchor="end">50</text>
+<path d="M46 191.2L348 191.2" fill="none" stroke="#474747" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="215.2" font-size="8" fill="#9c9c9c" text-anchor="middle"></text>
+<text x="25.66" y="112.1" font-size="8" fill="#9c9c9c" text-anchor="middle" transform="rotate(-90 25.66 112.1)">Vertices</text>
+<path d="M52.78 55.15L64.39 55.15C66.05 55.15 67.39 56.49 67.39 58.15L67.39 191.2L49.78 191.2L49.78 58.15C49.78 56.49 51.12 55.15 52.78 55.15Z" fill="#338ced"><title>community 1: 43 vertices</title></path>
+<text x="58.58" y="52.15" font-size="7.5" fill="#9c9c9c" text-anchor="middle">43</text>
+<text x="58.58" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">1</text>
+<path d="M77.94 64.64L89.56 64.64C91.22 64.64 92.56 65.98 92.56 67.64L92.56 191.2L74.94 191.2L74.94 67.64C74.94 65.98 76.28 64.64 77.94 64.64Z" fill="#338ced"><title>community 2: 40 vertices</title></path>
+<text x="83.75" y="61.64" font-size="7.5" fill="#9c9c9c" text-anchor="middle">40</text>
+<text x="83.75" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">2</text>
+<path d="M103.11 89.95L114.72 89.95C116.38 89.95 117.72 91.3 117.72 92.95L117.72 191.2L100.11 191.2L100.11 92.95C100.11 91.3 101.45 89.95 103.11 89.95Z" fill="#338ced"><title>community 3: 32 vertices</title></path>
+<text x="108.92" y="86.95" font-size="7.5" fill="#9c9c9c" text-anchor="middle">32</text>
+<text x="108.92" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">3</text>
+<path d="M128.28 96.28L139.89 96.28C141.55 96.28 142.89 97.62 142.89 99.28L142.89 191.2L125.28 191.2L125.28 99.28C125.28 97.62 126.62 96.28 128.28 96.28Z" fill="#338ced"><title>community 4: 30 vertices</title></path>
+<text x="134.08" y="93.28" font-size="7.5" fill="#9c9c9c" text-anchor="middle">30</text>
+<text x="134.08" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">4</text>
+<path d="M153.44 96.28L165.06 96.28C166.72 96.28 168.06 97.62 168.06 99.28L168.06 191.2L150.44 191.2L150.44 99.28C150.44 97.62 151.78 96.28 153.44 96.28Z" fill="#338ced"><title>community 5: 30 vertices</title></path>
+<text x="159.25" y="93.28" font-size="7.5" fill="#9c9c9c" text-anchor="middle">30</text>
+<text x="159.25" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">5</text>
+<path d="M178.61 105.77L190.23 105.77C191.88 105.77 193.23 107.12 193.23 108.77L193.23 191.2L175.61 191.2L175.61 108.77C175.61 107.12 176.95 105.77 178.61 105.77Z" fill="#338ced"><title>community 6: 27 vertices</title></path>
+<text x="184.42" y="102.77" font-size="7.5" fill="#9c9c9c" text-anchor="middle">27</text>
+<text x="184.42" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">6</text>
+<path d="M203.78 108.94L215.39 108.94C217.05 108.94 218.39 110.28 218.39 111.94L218.39 191.2L200.78 191.2L200.78 111.94C200.78 110.28 202.12 108.94 203.78 108.94Z" fill="#338ced"><title>community 7: 26 vertices</title></path>
+<text x="209.58" y="105.94" font-size="7.5" fill="#9c9c9c" text-anchor="middle">26</text>
+<text x="209.58" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">7</text>
+<path d="M228.94 115.26L240.56 115.26C242.22 115.26 243.56 116.61 243.56 118.26L243.56 191.2L225.94 191.2L225.94 118.26C225.94 116.61 227.28 115.26 228.94 115.26Z" fill="#338ced"><title>community 8: 24 vertices</title></path>
+<text x="234.75" y="112.26" font-size="7.5" fill="#9c9c9c" text-anchor="middle">24</text>
+<text x="234.75" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">8</text>
+<path d="M254.11 121.59L265.73 121.59C267.38 121.59 268.73 122.94 268.73 124.59L268.73 191.2L251.11 191.2L251.11 124.59C251.11 122.94 252.45 121.59 254.11 121.59Z" fill="#338ced"><title>community 9: 22 vertices</title></path>
+<text x="259.92" y="118.59" font-size="7.5" fill="#9c9c9c" text-anchor="middle">22</text>
+<text x="259.92" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">9</text>
+<path d="M279.28 131.08L290.89 131.08C292.55 131.08 293.89 132.43 293.89 134.08L293.89 191.2L276.28 191.2L276.28 134.08C276.28 132.43 277.62 131.08 279.28 131.08Z" fill="#338ced"><title>community 10: 19 vertices</title></path>
+<text x="285.08" y="128.08" font-size="7.5" fill="#9c9c9c" text-anchor="middle">19</text>
+<text x="285.08" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">10</text>
+<path d="M304.44 134.25L316.06 134.25C317.72 134.25 319.06 135.59 319.06 137.25L319.06 191.2L301.44 191.2L301.44 137.25C301.44 135.59 302.78 134.25 304.44 134.25Z" fill="#338ced"><title>community 11: 18 vertices</title></path>
+<text x="310.25" y="131.25" font-size="7.5" fill="#9c9c9c" text-anchor="middle">18</text>
+<text x="310.25" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">11</text>
+<path d="M329.61 137.41L341.23 137.41C342.88 137.41 344.23 138.76 344.23 140.41L344.23 191.2L326.61 191.2L326.61 140.41C326.61 138.76 327.95 137.41 329.61 137.41Z" fill="#338ced"><title>community 12: 17 vertices</title></path>
+<text x="335.42" y="134.41" font-size="7.5" fill="#9c9c9c" text-anchor="middle">17</text>
+<text x="335.42" y="202.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">12</text>
+<text x="197" y="215.2" font-size="8" fill="#9c9c9c" text-anchor="middle">Community (largest 12)</text>
+</svg>

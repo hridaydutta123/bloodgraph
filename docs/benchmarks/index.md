@@ -11,8 +11,8 @@ two GPU libraries, on one desktop PC with an Intel i7-14700 and an NVIDIA RTX 40
 
 - **Coming from a CPU library?** BloodGraph was the fastest in every test.
   [Compared with CPU libraries](cpu.md)
-- **Wondering if you need a GPU?** Often not. BloodGraph is close to the GPU and sometimes ahead,
-  but for many single analyses the GPU is faster. [Compared with GPUs](gpu.md)
+- **Wondering if you need a GPU?** Often not. BloodGraph was faster than an RTX 4060 in most
+  tests. The GPU keeps the lead at PageRank and most betweenness runs. [Compared with GPUs](gpu.md)
 - **Want to check our numbers?** Hardware, datasets, rules and scripts are public.
   [How we test](method.md)
 
@@ -31,8 +31,8 @@ Shorter is better.
 | Finding communities, k-cores or connected groups in large networks | BloodGraph, in most of our tests |
 | Starting from a text file and wanting one answer | BloodGraph, or level with the GPU |
 | The network does not fit in GPU memory | BloodGraph |
-| Many calls on a network that is already in GPU memory | cuGraph, for most analyses |
-| HITS, eigenvector or reciprocity scores as fast as possible | cuGraph |
+| PageRank, HITS or eigenvector scores of very large networks | cuGraph |
+| Your data and results stay on the GPU | cuGraph |
 
 The GPU advice is based on an RTX 4060 with 8 GB, an entry-level card. A larger GPU holds bigger
 networks and should be faster.

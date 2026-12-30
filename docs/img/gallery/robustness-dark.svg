@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360pt" height="259.2pt" viewBox="0 0 360 259.2" font-family="Helvetica, Arial, 'Liberation Sans', sans-serif">
+<rect width="100%" height="100%" fill="#191919"/>
+<circle cx="49" cy="15.4" r="3" fill="#338ced"/>
+<text x="55" y="18" font-size="7.5" fill="#9c9c9c">Random vertices</text>
+<circle cx="126.27" cy="15.4" r="3" fill="#e76624"/>
+<text x="132.26" y="18" font-size="7.5" fill="#9c9c9c">Highest degree first</text>
+<circle cx="212.29" cy="15.4" r="3" fill="#00a888"/>
+<text x="218.29" y="18" font-size="7.5" fill="#9c9c9c">Highest betweenness first</text>
+<path d="M46 227.2L348 227.2" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="229.8" font-size="7.5" fill="#9c9c9c" text-anchor="end">0</text>
+<path d="M46 187.36L348 187.36" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="189.96" font-size="7.5" fill="#9c9c9c" text-anchor="end">20</text>
+<path d="M46 147.52L348 147.52" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="150.12" font-size="7.5" fill="#9c9c9c" text-anchor="end">40</text>
+<path d="M46 107.68L348 107.68" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="110.28" font-size="7.5" fill="#9c9c9c" text-anchor="end">60</text>
+<path d="M46 67.84L348 67.84" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="70.44" font-size="7.5" fill="#9c9c9c" text-anchor="end">80</text>
+<path d="M46 28L348 28" fill="none" stroke="#303030" stroke-width="0.6" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="41" y="30.6" font-size="7.5" fill="#9c9c9c" text-anchor="end">100</text>
+<text x="46" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">0</text>
+<text x="106.4" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">20</text>
+<text x="166.8" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">40</text>
+<text x="227.2" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">60</text>
+<text x="287.6" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">80</text>
+<text x="348" y="238.2" font-size="7.5" fill="#9c9c9c" text-anchor="middle">100</text>
+<path d="M46 227.2L348 227.2" fill="none" stroke="#474747" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="197" y="251.2" font-size="8" fill="#9c9c9c" text-anchor="middle">Vertices removed (%)</text>
+<text x="21.49" y="127.6" font-size="8" fill="#9c9c9c" text-anchor="middle" transform="rotate(-90 21.49 127.6)">In the largest component (%)</text>
+<path d="M46 28L76.2 48.7L106.4 69.39L136.6 100.44L166.8 118.55L197 147L227.2 165.11L257.4 209.09L287.6 216.85L317.8 222.03L348 227.2" fill="none" stroke="#338ced" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="46" cy="28" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 0% removed: 100.0%</title></circle>
+<circle cx="76.2" cy="48.7" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 10% removed: 89.6%</title></circle>
+<circle cx="106.4" cy="69.39" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 20% removed: 79.2%</title></circle>
+<circle cx="136.6" cy="100.44" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 30% removed: 63.6%</title></circle>
+<circle cx="166.8" cy="118.55" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 40% removed: 54.5%</title></circle>
+<circle cx="197" cy="147" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 50% removed: 40.3%</title></circle>
+<circle cx="227.2" cy="165.11" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 60% removed: 31.2%</title></circle>
+<circle cx="257.4" cy="209.09" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 70% removed: 9.1%</title></circle>
+<circle cx="287.6" cy="216.85" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 80% removed: 5.2%</title></circle>
+<circle cx="317.8" cy="222.03" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 90% removed: 2.6%</title></circle>
+<circle cx="348" cy="227.2" r="3" fill="#338ced" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Random vertices, 100% removed: 0.0%</title></circle>
+<path d="M46 28L76.2 131.48L106.4 201.33L136.6 206.5L166.8 214.26L197 219.44L227.2 222.03L257.4 222.03L287.6 224.61L317.8 224.61L348 227.2" fill="none" stroke="#e76624" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="46" cy="28" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 0% removed: 100.0%</title></circle>
+<circle cx="76.2" cy="131.48" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 10% removed: 48.1%</title></circle>
+<circle cx="106.4" cy="201.33" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 20% removed: 13.0%</title></circle>
+<circle cx="136.6" cy="206.5" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 30% removed: 10.4%</title></circle>
+<circle cx="166.8" cy="214.26" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 40% removed: 6.5%</title></circle>
+<circle cx="197" cy="219.44" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 50% removed: 3.9%</title></circle>
+<circle cx="227.2" cy="222.03" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 60% removed: 2.6%</title></circle>
+<circle cx="257.4" cy="222.03" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 70% removed: 2.6%</title></circle>
+<circle cx="287.6" cy="224.61" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 80% removed: 1.3%</title></circle>
+<circle cx="317.8" cy="224.61" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 90% removed: 1.3%</title></circle>
+<circle cx="348" cy="227.2" r="3" fill="#e76624" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest degree first, 100% removed: 0.0%</title></circle>
+<path d="M46 28L76.2 128.89L106.4 188.39L136.6 209.09L166.8 211.68L197 211.68L227.2 211.68L257.4 211.68L287.6 219.44L317.8 222.03L348 227.2" fill="none" stroke="#00a888" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="46" cy="28" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 0% removed: 100.0%</title></circle>
+<circle cx="76.2" cy="128.89" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 10% removed: 49.4%</title></circle>
+<circle cx="106.4" cy="188.39" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 20% removed: 19.5%</title></circle>
+<circle cx="136.6" cy="209.09" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 30% removed: 9.1%</title></circle>
+<circle cx="166.8" cy="211.68" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 40% removed: 7.8%</title></circle>
+<circle cx="197" cy="211.68" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 50% removed: 7.8%</title></circle>
+<circle cx="227.2" cy="211.68" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 60% removed: 7.8%</title></circle>
+<circle cx="257.4" cy="211.68" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 70% removed: 7.8%</title></circle>
+<circle cx="287.6" cy="219.44" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 80% removed: 3.9%</title></circle>
+<circle cx="317.8" cy="222.03" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 90% removed: 2.6%</title></circle>
+<circle cx="348" cy="227.2" r="3" fill="#00a888" stroke="#191919" stroke-width="1" stroke-linejoin="round" stroke-linecap="round"><title>Highest betweenness first, 100% removed: 0.0%</title></circle>
+</svg>
