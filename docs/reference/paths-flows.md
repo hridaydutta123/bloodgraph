@@ -4,6 +4,8 @@ description: "Paths, trees, flows and reachability."
 
 # Paths & flows
 
+`--from` and `--to` take the vertex names shown in the output.
+
 ## `shortest-path`
 
 ```

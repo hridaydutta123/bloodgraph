@@ -210,6 +210,20 @@ checked to be identical across engines, and PageRank against a reference.
 python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
 ```
 
+## Python
+
+```python
+import networkx as nx
+import bloodgraph as bg
+
+g = bg.from_networkx(nx.karate_club_graph())   # or bg.read("edges.txt")
+g.pagerank()        # {33: 0.1009, 0: 0.0970, ...}
+g.communities()     # [{...}, {...}, ...]
+```
+
+Install the wheel from the [latest release](https://github.com/hridaydutta123/bloodgraph/releases/latest)
+(Linux x86-64, Python 3.9+, no dependencies). Details: [python/README.md](python/README.md).
+
 ## Correctness & validation
 
 We treat correctness as a release gate, not a hope:

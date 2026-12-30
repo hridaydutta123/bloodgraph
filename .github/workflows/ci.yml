@@ -95,6 +95,13 @@ jobs:
       - name: PageRank accuracy on a busy CPU
         run: python3 bench/pagerank_stress.py --seconds 20
 
+      - name: Python package
+        run: |
+          pip install build pytest
+          python3 -m build --wheel python
+          pip install python/dist/*.whl
+          cd /tmp && python3 -m pytest -q "$GITHUB_WORKSPACE/python/tests"
+
   docs-build:
     runs-on: ubuntu-latest
     steps:
@@ -160,4 +167,6 @@ jobs:
             awk -v v="## ${TAG#v} " 'index($0, "## ") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
             gh release create "$TAG" --verify-tag --title "BloodGraph $TAG" --notes-file notes.md
           fi
-          gh release upload "$TAG" bloodgraph --clobber
+          pip install build
+          python3 -m build --wheel python
+          gh release upload "$TAG" bloodgraph python/dist/*.whl --clobber

@@ -522,6 +522,41 @@ def _(c):
         got, want = c.one("shortest-path", "--from", a, "--to", b), D[a].get(b)
         if str(got) != ("unreachable" if want is None else str(want)):
             raise Mismatch(f"{a}->{b}: got {got}, expected {want}")
+        if want is not None:
+            path = [int(v) for v in str(c.kv("shortest-path", "--from", a, "--to", b)["path"]).split(" -> ")]
+            if len(path) != want + 1 or (path[0], path[-1]) != (a, b) or not all(c.G.has_edge(*e) for e in zip(path, path[1:])):
+                raise Mismatch(f"{a}->{b}: not a shortest path: {path}")
+
+
+@check("named vertices", "ud", has_edges)
+def _(c):
+    """--from and --to take the names shown in the output, never positions."""
+    text, g = c.path + ".named.csv", c.path + ".named.bgraph"
+    name = lambda v: 1000 + 7 * (c.n - v)  # numbers that are not positions
+    with open(text, "w") as f:
+        f.writelines(f"{name(a)},{name(b)}\n" for a, b in c.G.edges())
+    subprocess.run([BG, "import", text, "-o", g, "--compact"] + ["--directed"] * c.directed, check=True, capture_output=True)
+    ref = nx.read_edgelist(text, delimiter=",", nodetype=int, create_using=nx.DiGraph if c.directed else nx.Graph)
+    k = {x["metric"]: x["value"] for x in json.loads(subprocess.run([BG, "stats", g, "--format", "json"], capture_output=True, text=True).stdout)}
+    same(k["vertices"], len(ref), what="vertices")
+    same(k["density"], nx.density(ref), what="density")
+    p = subprocess.run([BG, "import", text, "-o", g + "2"] + ["--directed"] * c.directed, capture_output=True, text=True)
+    filled = max(ref) + 1 - len(ref)
+    if load(g + "2")[0] != len(ref) and f"note: {filled} vertex numbers" not in p.stderr:
+        raise Mismatch("import says nothing about filled-in vertices")
+    D, seen = distances(c), sorted({v for e in c.G.edges() for v in e})
+    for a, b in ((seen[0], seen[-1]), (seen[-1], seen[0])):
+        q = [BG, "shortest-path", g, "--from", str(name(a)), "--to", str(name(b)), "--format", "json"]
+        r = {x["metric"]: x["value"] for x in json.loads(subprocess.run(q, capture_output=True, text=True).stdout)}
+        if str(r["length"]) != str(D[a].get(b, "unreachable")):
+            raise Mismatch(f"{name(a)}->{name(b)}: got {r['length']}, expected {D[a].get(b)}")
+    near = subprocess.run([BG, "neighbors", g, "--from", str(name(seen[0])), "--format", "json"], capture_output=True, text=True).stdout
+    got = {next(int(x) for x in r.values()) for r in json.loads(near or "[]")}
+    if got != {name(w) for w in c.G.adj[seen[0]]}:
+        raise Mismatch(f"neighbors of {name(seen[0])}: {sorted(got)}")
+    p = subprocess.run([BG, "neighbors", g, "--from", "3"], capture_output=True, text=True)
+    if p.returncode != 2 or "no vertex 3" not in p.stderr:
+        raise Mismatch("an unknown name is accepted")
 
 
 @check("dijkstra", "udwx")

@@ -1,3 +1,20 @@
+## 0.38.0 — 2026-12-30
+
+### Added
+- **Python package**: `import bloodgraph as bg; bg.from_networkx(G).pagerank()`. No dependencies,
+  and the engine is included. See `python/README.md`.
+- `shortest-path` prints the path in every format, not only in tables.
+
+- `import --compact` keeps only the vertex numbers that appear in the file, as NetworkX does.
+  Without it, unused numbers become isolated vertices, as in igraph, and `import` now says how
+  many. They add to component counts and lower the density and averages.
+
+### Wrong results fixed
+- `--from` and `--to` picked a vertex by its position in the file, not by its name. On graphs
+  with text ids, or numbers with gaps, commands such as `shortest-path`, `dijkstra`, `neighbors`,
+  `max-flow` and `link-score` could answer for a different vertex. They now take the names shown
+  in the output, and an unknown name is an error.
+
 ## 0.37.0 — 2026-12-30
 
 ### Wrong results fixed

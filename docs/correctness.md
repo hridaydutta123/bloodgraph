@@ -18,7 +18,7 @@ each other.
 
 ```console
 $ python3 bench/verify.py --graphs 40
-6414 comparisons, 0 mismatches in 0 of 72 checks
+6513 comparisons, 0 mismatches in 0 of 73 checks
 ```
 
 It covers directed, undirected and weighted graphs, disconnected pieces,

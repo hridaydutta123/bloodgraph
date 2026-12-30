@@ -98,6 +98,8 @@ faster than single-threaded BloodGraph in most of these tests.
       16 and 28 threads (Orkut: 8, 16 and 28), and the best result counts.
     - Component counts, core numbers and triangle counts are identical across all engines
       that finished. PageRank agrees with a high-precision reference to 1e-7.
+    - Vertex counts include unused numbers below the largest id in the file, for every
+      engine alike. com-DBLP, for example, has 317,080 vertices with edges.
     - Betweenness is estimated from 16 source vertices. NetworKit, NetworkX and cuGraph
       choose their own sources, and these scores were not cross-checked at this scale.
     - cuGraph times leave out copying the graph to the GPU. Orkut does not fit in 8 GB, and

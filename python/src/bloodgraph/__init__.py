@@ -1,0 +1,242 @@
+"""Fast network analysis from Python.
+
+    import bloodgraph as bg
+
+    g = bg.Graph([("ann", "bob"), ("bob", "cat")])   # or bg.from_networkx(G)
+    g.pagerank()                                     # {"bob": 0.486..., ...}
+
+Graphs live in a .bgraph file; each call runs the bundled engine on it.
+"""
+import array, json, os, subprocess, sys, tempfile, weakref
+
+__all__ = ["Graph", "from_networkx", "read", "BloodGraphError"]
+_BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "bloodgraph")
+
+
+class BloodGraphError(RuntimeError):
+    """The engine refused or failed; the message says why."""
+
+
+def _call(*args):
+    p = subprocess.run([_BIN, *map(str, args)], capture_output=True, text=True)
+    if p.returncode:
+        text = (p.stderr or p.stdout).strip()
+        raise BloodGraphError(text.removeprefix("bloodgraph: ") if text else f"exit code {p.returncode}")
+    return p.stdout
+
+
+def _little(kind, values):
+    a = array.array(kind, values)
+    if sys.byteorder == "big":
+        a.byteswap()
+    return a.tobytes()
+
+
+class Graph:
+    """A graph built from edges: pairs, or (a, b, weight) triples.
+
+    Vertices may be any hashable objects, and results are keyed by them. Pass
+    `nodes` to fix the order or to add vertices without edges. A repeated edge
+    counts once; the last weight wins.
+    """
+
+    def __init__(self, edges=(), *, nodes=(), directed=False):
+        ids = {}
+        for v in nodes:
+            ids.setdefault(v, len(ids))
+        adj = [{} for _ in ids]
+        weighted = False
+        for e in edges:
+            a, b = e[0], e[1]
+            for v in (a, b):
+                if v not in ids:
+                    ids[v] = len(ids)
+                    adj.append({})
+            w = 1.0
+            if len(e) > 2:
+                w, weighted = float(e[2]), True
+            adj[ids[a]][ids[b]] = w
+            if not directed:
+                adj[ids[b]][ids[a]] = w
+        self._names = list(ids)
+        self._own_file()
+        offsets, rows = [0], [sorted(x) for x in adj]
+        for r in rows:
+            offsets.append(offsets[-1] + len(r))
+        with open(self.path, "wb") as f:
+            f.write(b"BGRAPH01" + len(ids).to_bytes(8, "little") + offsets[-1].to_bytes(8, "little"))
+            f.write(bytes([int(directed) | (4 if weighted else 0)]) + bytes(7))
+            f.write(_little("Q", offsets))
+            f.write(_little("I", (w for r in rows for w in r)))
+            if weighted:
+                text = " ".join(repr(x[w]) for x, r in zip(adj, rows) for w in r).encode()
+                f.write(len(text).to_bytes(8, "little") + text)
+        self._header()
+
+    def _own_file(self):
+        folder = tempfile.TemporaryDirectory(prefix="bloodgraph-")
+        self._cleanup = weakref.finalize(self, folder.cleanup)
+        self.path = os.path.join(folder.name, "g.bgraph")
+
+    def _header(self):
+        with open(self.path, "rb") as f:
+            h = f.read(32)
+        if len(h) < 32 or h[:8] != b"BGRAPH01":
+            raise BloodGraphError(f"not a .bgraph file: {self.path}")
+        self._n = int.from_bytes(h[8:16], "little")
+        self._arcs = int.from_bytes(h[16:24], "little")
+        self.directed, self.weighted = bool(h[24] & 1), bool(h[24] & 4)
+
+    def __len__(self):
+        return self._n
+
+    def __repr__(self):
+        kind = ("directed" if self.directed else "undirected") + (", weighted" if self.weighted else "")
+        return f"<bloodgraph.Graph: {self._n} vertices, {self._arcs} arcs, {kind}>"
+
+    def save(self, path):
+        """Write to .bgraph, .graphml, .net, .dot, .json or .csv, by extension.
+
+        Vertices are written as their numbers 0..n-1, in order of first use."""
+        if str(path).endswith(".bgraph"):
+            with open(self.path, "rb") as a, open(path, "wb") as b:
+                b.write(a.read())
+        else:
+            _call("export", self.path, "-o", path)
+
+    # ---- running commands
+
+    def run(self, command, *args, **flags):
+        """Any bloodgraph command, as a list of rows.
+
+        g.run("kcore", top=5, threads=8) is `bloodgraph kcore g --top 5 --threads 8`.
+        Vertices in these rows are the engine's own ids."""
+        argv = [str(a) for a in args]
+        for k, v in flags.items():
+            if v is not None and v is not False:
+                argv += ["--" + k.rstrip("_").replace("_", "-")] + ([] if v is True else [str(v)])
+        out = _call(command, self.path, *argv, "--format", "json")
+        return json.loads(out) if out.strip() else []
+
+    def _name(self, v):
+        if self._names is not None:
+            return self._names[int(v)]
+        return int(v) if isinstance(v, str) and v.isdecimal() else v
+
+    def _id(self, v):
+        if self._names is None:
+            return v
+        try:
+            return self._names.index(v)
+        except ValueError:
+            raise KeyError(v) from None
+
+    def _scores(self, command, field=None, **flags):
+        rows = self.run(command, top=max(self._n, 1), **flags) if self._n else []
+        return {self._name(r["vertex"]): r[field or [k for k in r if k not in ("vertex", "label")][0]] for r in rows}
+
+    def _value(self, command, key=None, **flags):
+        rows = {r["metric"]: r["value"] for r in self.run(command, **flags)}
+        return rows if key is None else rows[key]
+
+    # ---- centrality: {vertex: score}, highest first
+
+    def degree(self):
+        """Number of neighbors (outgoing ones on directed graphs)."""
+        return self._scores("degree")
+
+    def pagerank(self, *, weighted=False, threads=1):
+        return self._scores("pagerank", weighted=weighted, threads=threads)
+
+    def betweenness(self, *, weighted=False, samples=None, threads=1):
+        """Unnormalized. Exact, or estimated from `samples` source vertices."""
+        if samples is None and weighted:
+            samples = 0
+        return self._scores("betweenness", weighted=weighted, samples=samples, exact=samples is None, threads=threads)
+
+    def closeness(self, *, weighted=False, threads=1):
+        return self._scores("closeness-weighted") if weighted else self._scores("closeness", threads=threads)
+
+    def harmonic(self, *, weighted=False, threads=1):
+        return self._scores("harmonic", weighted=weighted, threads=threads)
+
+    def eigenvector(self):
+        """Scaled so the highest score is 1."""
+        return self._scores("eigenvector")
+
+    def hits(self):
+        """(hubs, authorities)"""
+        rows = self.run("hits", top=max(self._n, 1)) if self._n else []
+        return tuple({self._name(r["vertex"]): r[k] for r in rows} for k in ("hub", "authority"))
+
+    # ---- structure
+
+    def core_numbers(self, *, threads=1):
+        return self._scores("kcore", threads=threads)
+
+    def components(self, *, threads=1):
+        """{"components": how many, "largest": size of the largest}"""
+        return self._value("components", threads=threads)
+
+    def triangles(self, *, threads=1):
+        return self._value("triangles", "triangles", threads=threads)
+
+    def transitivity(self, *, threads=1):
+        """Global clustering coefficient."""
+        return next(iter(self._value("clustering", threads=threads).values()))
+
+    def density(self):
+        return self._value("density", "density")
+
+    def diameter(self):
+        return self._value("diameter", "diameter", exact=True)
+
+    def shortest_path(self, source, target):
+        """Vertices on a shortest path, or None if there is none."""
+        r = self._value("shortest-path", from_=self._id(source), to=self._id(target))
+        if "path" not in r:
+            return None
+        return [self._name(v) for v in str(r["path"]).split(" -> ")]
+
+    # ---- communities
+
+    def communities(self, algorithm="louvain", *, threads=1):
+        """List of vertex sets, largest first: louvain, greedy or label-prop."""
+        groups = {}
+        for v, c in self._scores("communities", "community", algorithm=algorithm, membership=True, threads=threads).items():
+            groups.setdefault(c, set()).add(v)
+        return sorted(groups.values(), key=len, reverse=True)
+
+
+def from_networkx(G, weight=None):
+    """Convert a NetworkX graph. `weight` names the edge attribute to keep."""
+    if G.is_multigraph():
+        raise BloodGraphError("multigraphs are not supported; use nx.Graph(G) or nx.DiGraph(G)")
+    edges = G.edges() if weight is None else G.edges(data=weight, default=1.0)
+    return Graph(edges, nodes=G.nodes(), directed=G.is_directed())
+
+
+def read(path, *, directed=False, weighted=False, compact=True, threads=1):
+    """Open a .bgraph file, or import an edge list, GraphML, Pajek, DOT or JSON file.
+
+    The graph has the vertices that appear in the file. For edge lists with
+    numeric ids, compact=False also adds every unused number below the largest
+    id as an isolated vertex; that loads faster."""
+    path = os.path.abspath(os.fspath(path))
+    if not os.path.exists(path):
+        raise FileNotFoundError(path)
+    g = Graph.__new__(Graph)
+    g._names = None
+    if path.endswith(".bgraph"):
+        g.path = path
+    else:
+        g._own_file()
+        known = path.lower().endswith((".graphml", ".net", ".dot", ".gv", ".json"))
+        _call("convert" if known else "import", path, "-o", g.path, *["--directed"] * directed, *["--weights"] * (weighted and not known),
+              *["--compact"] * (compact and not known), *(["--threads", threads] if not known else []))
+    g._header()
+    return g
+
+
+def _main():
+    os.execv(_BIN, ["bloodgraph", *sys.argv[1:]])

@@ -254,3 +254,40 @@ pub fn both_ways(g: view Graph) -> Graph {
     }
     Graph { n: g.n, m: 2 * g.m, directed: false, offsets: offsets, targets: targets, names: Vec.new<str>(), weights: Vec.new<f64>() }
 }
+
+// Vertices no edge touches.
+pub fn unused(g: view Graph) -> Vec<bool> {
+    let out = Vec.filled<bool>(g.n, true);
+    for v in 0..g.n {
+        if g.offsets[v + 1] > g.offsets[v] {
+            out[v] = false;
+        }
+    }
+    if g.directed {
+        for w in g.targets.view_of() {
+            out[w.to_u64()] = false;
+        }
+    }
+    out
+}
+
+// Without the `drop`ped vertices, none of which may have an edge. The others
+// keep their old numbers as names. Unweighted graphs only.
+pub fn compact(g: view Graph, drop: view Vec<bool>) -> Graph {
+    let place = Vec.filled<u32>(g.n, 0);
+    let names = Vec.new<str>();
+    let offsets = Vec.with_capacity<u64>(g.n + 1);
+    offsets.push(0);
+    for v in 0..g.n {
+        if !drop[v] {
+            place[v] = names.len().to_u32();
+            names.push("$v");
+            offsets.push(g.offsets[v + 1]);
+        }
+    }
+    let targets = Vec.with_capacity<u32>(g.targets.len());
+    for w in g.targets.view_of() {
+        targets.push(place[w.to_u64()]);
+    }
+    Graph { n: names.len(), m: g.m, directed: g.directed, offsets: offsets, targets: targets, names: names, weights: Vec.new<f64>() }
+}

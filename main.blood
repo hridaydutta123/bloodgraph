@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.37.0";
+pub const VERSION: str = "bloodgraph 0.38.0";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -20,6 +20,8 @@ struct Opts {
     blocks: u64,
     side: u64,
     seed: u64,
+    from_name: str,
+    to_name: str,
     threads: u64,
     profile: bool,
     algorithm: str,
@@ -29,6 +31,7 @@ struct Opts {
     fmt: bloodgraph.out.Format,
     directed: bool,
     simple: bool,
+    compact: bool,
     membership: bool,
     has_from: bool,
     has_to: bool,
@@ -52,6 +55,8 @@ fn default_opts() -> Opts {
         blocks: 0,
         side: 0,
         seed: 0,
+        from_name: "",
+        to_name: "",
         threads: 1,
         profile: false,
         algorithm: "",
@@ -61,6 +66,7 @@ fn default_opts() -> Opts {
         fmt: bloodgraph.out.Format.Table,
         directed: false,
         simple: false,
+        compact: false,
         membership: false,
         has_from: false,
         has_to: false,
@@ -83,7 +89,7 @@ general:
   help                                    this message
 
 ingest / store:
-  import <network.csv> -o <out.bgraph>    stream a text edge list (csv/space, --directed, --weights, --simple)
+  import <network.csv> -o <out.bgraph>    stream a text edge list (csv/space, --directed, --weights, --simple, --compact)
   convert <network.graphml> -o <out.bgraph>
                                           GraphML / Pajek / DOT / node-link JSON -> .bgraph
   info <g.bgraph>                         storage summary
@@ -217,6 +223,8 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.directed = true;
         } else if a == "--weights" {
             opts.model = "weights";
+        } else if a == "--compact" {
+            opts.compact = true;
         } else if a == "--simple" {
             opts.simple = true;
         } else if a == "--local" {
@@ -261,11 +269,11 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
             opts.samples = parse_num(next_val(args, i)?)?;
             i += 1;
         } else if a == "--from" {
-            opts.from = parse_num(next_val(args, i)?)?;
+            opts.from_name = next_val(args, i)?;
             opts.has_from = true;
             i += 1;
         } else if a == "--to" {
-            opts.to = parse_num(next_val(args, i)?)?;
+            opts.to_name = next_val(args, i)?;
             opts.has_to = true;
             i += 1;
         } else if a == "--min-degree" {
@@ -542,6 +550,19 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
             g
         }
     };
+    if g.names.len() == 0 {
+        // every vertex of an edge list has an edge, so the rest are unused numbers
+        let unused = bloodgraph.graph.unused(g);
+        let gaps: u64 = 0;
+        for x in unused.view_of() {
+            gaps += if x { 1 } else { 0 };
+        }
+        if gaps > 0 && p.opts.compact {
+            g = bloodgraph.graph.compact(g, unused);
+        } else if gaps > 0 {
+            std.sys.Stdio.eprintln("note: ${gaps} vertex numbers up to ${g.n - 1} never appear in the file; they count as isolated vertices. Use --compact to leave them out");
+        }
+    }
     if !weighted {
         let extra = bloodgraph.kernels.repeats(g, p.opts.threads);
         if p.opts.simple {
@@ -821,7 +842,33 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
     let t0 = std.perf.now_ns();
     let g = load_graph(p.input)?;
     lap(p, "load", t0);
-    return dispatch(p, g)?;
+    let opts = p.opts.clone();
+    if opts.has_from {
+        opts.from = find_vertex(g, opts.from_name)?;
+    }
+    if opts.has_to {
+        opts.to = find_vertex(g, opts.to_name)?;
+    }
+    return dispatch(Parsed { cmd: p.cmd.clone(), input: p.input.clone(), opts: opts }, g)?;
+}
+
+// The vertex the user means by `--from X`: the name shown in every output, which
+// is the number itself when the graph has no names.
+fn find_vertex(g: view bloodgraph.graph.Graph, name: str) -> u64 needs { std.sys.Stdio } fails { CliErr, std.sys.IoError } {
+    if g.names.len() > 0 {
+        for v in 0..g.names.len() {
+            if g.names[v] == name {
+                return v;
+            }
+        }
+    } else {
+        let v = parse_num(name)?;
+        if v < g.n {
+            return v;
+        }
+    }
+    std.sys.Stdio.eprintln("bloodgraph: no vertex ${name} in this graph");
+    fail CliErr.BadInput;
 }
 
 fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
@@ -1841,7 +1888,7 @@ if p.cmd == "dyad-census" {
         let list = Vec.new<str>();
         list.push("length");
         list.push(if path.len() == 0 { "unreachable" } else { "${path.len() - 1}" });
-        if path.len() > 0 && p.opts.fmt == bloodgraph.out.Format.Table {
+        if path.len() > 0 {
             let labels = Vec.new<str>();
             for v in path.view_of() {
                 labels.push(bloodgraph.graph.label(g, v));

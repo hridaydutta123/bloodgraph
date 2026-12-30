@@ -6,3 +6,7 @@
 __pycache__/
 *.pyc
 /site/
+/python/dist/
+/python/build/
+/python/src/*.egg-info/
+/python/src/bloodgraph/bin/
