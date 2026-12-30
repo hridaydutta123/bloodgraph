@@ -25,6 +25,9 @@ rustworkx and NetworkX. Every engine gets its best thread count.
 The same comparison with NVIDIA cuGraph on an RTX 4060 with 8 GB of memory, an entry-level
 card. Expect a larger GPU to do better, above all on the big graphs.
 
+On [NVIDIA's own nx-cugraph benchmark](nx-cugraph.md), which covers more algorithms and times
+whole Python calls, the GPU is ahead in most tests.
+
 <!-- bench:grid gpu -->
 
 ## Datasets

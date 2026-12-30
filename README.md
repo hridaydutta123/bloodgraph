@@ -179,6 +179,10 @@ Explore every engine and dataset on the
 - **Too close to call:** NetworKit is within 5% at k-core on Amazon and Barabási–Albert.
 - **Community quality** is level with NetworKit: mean modularity is slightly higher
   on LiveJournal and the grid, and about 0.001 lower on YouTube and Barabási–Albert.
+- **On NVIDIA's own [nx-cugraph benchmark](https://hridaydutta123.github.io/bloodgraph/nx-cugraph/)**,
+  which times whole Python calls with the graph already on the GPU, the GPU is faster in 44 of 69
+  tests, BloodGraph in 14, and 11 are level. BloodGraph leads at Louvain (up to 6×), k-core and
+  connected components.
 - **Limits:** one machine and six algorithms. With one CPU thread, cuGraph is faster on
   most tests.
 
