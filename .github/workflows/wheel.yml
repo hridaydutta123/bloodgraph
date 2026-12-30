@@ -7,10 +7,12 @@ on:
       os: {required: true, type: string}
       kind: {required: true, type: string}
       arch: {required: true, type: string}
+      verdict_later: {type: boolean, default: false}  # the caller judges the result (mac.yml)
 
 jobs:
   build:
     runs-on: ${{ inputs.os }}
+    continue-on-error: ${{ inputs.verdict_later }}
     defaults:
       run:
         shell: bash

@@ -1,0 +1,50 @@
+# Build and test the Mac wheels on every push. Kept apart from CI because GitHub is often
+# short of Macs and drops the job after 15 minutes: that is a warning here, not a failure.
+# A build or test that really fails still fails, in the verdict job. Releases: see ci.yml.
+name: Mac
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+
+jobs:
+  arm:
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-arm64, arch: arm64, verdict_later: true}
+
+  intel:
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-x64, arch: x64, verdict_later: true}
+
+  verdict:
+    if: always()
+    needs: [arm, intel]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Fail if a Mac build failed, warn if no Mac was free
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | endswith("/ build")) | "\(.conclusion) \(.steps | length) \(.name)"' > jobs
+          cat jobs
+          test "$(wc -l < jobs)" = 2
+          bad=0
+          while read -r result steps name; do
+            if [ "$result" = success ]; then continue; fi
+            if [ "$result" = cancelled ] && [ "$steps" = 0 ]; then
+              echo "::warning title=Not tested on a Mac::$name: GitHub had no free Mac"
+            else
+              echo "::error::$name: $result"
+              bad=1
+            fi
+          done < jobs
+          exit $bad
