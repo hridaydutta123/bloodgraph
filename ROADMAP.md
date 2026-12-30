@@ -8,12 +8,12 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 
 ## 0.41: clear and predictable
 
-- [ ] A wrong option, value, file or vertex gets a message that names it and says what to do.
-- [ ] No option is accepted and then ignored.
-- [ ] A damaged `.bgraph` file is refused with a message. Check: thousands of files with random damage, no crash.
-- [ ] Bad weights in a text file are reported with their line number.
-- [ ] Every command shown in the docs is run by a test.
-- [ ] A release no longer fails because GitHub has no free Mac.
+- [x] A wrong option, value, file or vertex gets a message that names it and says what to do.
+- [x] No option is accepted and then ignored.
+- [x] A damaged `.bgraph` file is refused with a message. Check: thousands of files with random damage, no crash.
+- [x] Bad weights in a text file are reported with their line number.
+- [x] Every command shown in the docs is run by a test.
+- [x] A release no longer fails because GitHub has no free Mac.
 
 ## 0.42: the same answer every time
 

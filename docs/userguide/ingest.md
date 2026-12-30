@@ -22,7 +22,7 @@ Format rules:
 
 - Separators: `,`, whitespace, or tabs; mixed is fine.
 - `#` lines are comments; a literal `-` as the filename reads stdin.
-- **Weights**: a third column becomes the weight with `--weighted`
+- **Weights**: a numeric third column becomes the weight (`--unweighted` ignores it)
   (defaults to 1.0 otherwise).
 - **Directed**: pass `--directed` for digraphs.
 - **Header rows**: a line like `src,dst` is auto-detected and skipped

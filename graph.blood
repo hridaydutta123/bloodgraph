@@ -13,7 +13,7 @@ pub struct Graph {
     pub weights: Vec<f64>,
 }
 
-pub enum IoError { TooShort, BadMagic }
+pub enum IoError { TooShort, BadMagic, Damaged }
 
 pub const MAGIC: [u8] = "BGRAPH01";
 
@@ -35,7 +35,9 @@ pub fn degree(g: view Graph, v: u64) -> u64 {
 }
 
 // ---- .bgraph binary format (little-endian) ----
-// magic[8] | u64 n | u64 m | u8 flags(bit0=directed, bit1=has_names) | pad[7]
+// magic[8] | u64 n | u64 m | u8 flags(bit0=directed, bit1=has_names, bit2=weights) | checksum[7]
+// The checksum covers everything after the first 32 bytes, and n, m and flags. Zero means
+// that the writer did not add one (versions before 0.41, and the Python package).
 // | (n+1) x u64 offsets | m x u32 targets | names blob (u64 count, then per name: u64 len + bytes)
 
 fn load_u64(raw: [u8], at: u64) -> u64 {
@@ -58,6 +60,41 @@ fn load_u32(raw: [u8], at: u64) -> u32 {
     v
 }
 
+// One term of the checksum: the value `v` at byte `at`. Terms are summed, so that
+// threads can add up their own parts in any order.
+@overflow(wrap)
+fn term(v: u64, at: u64) -> u64 {
+    let x = (v ^ (at * 0x9E3779B97F4A7C15)) * 0xD6E8FEB86659FD93;
+    x ^ (x >> 32)
+}
+
+@overflow(wrap)
+fn plus(a: u64, b: u64) -> u64 {
+    a + b
+}
+
+// The bytes of `raw` from `lo` on (weights and names), eight at a time.
+fn tail_sum(raw: [u8], lo: u64) -> u64 {
+    let sum: u64 = 0;
+    let at = lo;
+    while at + 8 <= raw.len() {
+        sum = plus(sum, term(load_u64(raw, at), at));
+        at += 8;
+    }
+    while at < raw.len() {
+        sum = plus(sum, term(raw[at].to_u64() + 1, at));
+        at += 1;
+    }
+    sum
+}
+
+// 56 bits, never zero.
+fn seal(sum: u64, n: u64, m: u64, flags: u8) -> u64 {
+    let x = plus(plus(sum, term(n, 8)), plus(term(m, 16), term(flags.to_u64(), 24)));
+    let y = (x ^ (x >> 56)) & 0xFF_FFFF_FFFF_FFFF;
+    if y == 0 { 1 } else { y }
+}
+
 pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
     let out = std.bytes.Bytes.with_capacity(24 + (g.n + 1) * 8 + g.m * 4 + 16);
     out.push_bytes(MAGIC);
@@ -67,17 +104,15 @@ pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoErr
         (if g.names.len() > 0 { 2 } else { 0 }) |
         (if g.weights.len() > 0 { 4 } else { 0 });
     out.push_byte(flags);
-    loop (i: u64 = 0) {
-        if i >= 7 { break; }
-        out.push_byte(0);
-        continue(i + 1);
-    }
+    let sum: u64 = 0;
     for v in 0..(g.n + 1) {
-        out.push_u64_le(g.offsets[v]);
+        sum = plus(sum, term(g.offsets[v], 32 + v * 8));
     }
-    for t in g.targets.view_of() {
-        out.push_u32_le(t);
+    let base = 32 + (g.n + 1) * 8;
+    for i in 0..g.targets.len() {
+        sum = plus(sum, term(g.targets[i].to_u64(), base + i * 4));
     }
+    let extra = std.bytes.Bytes.new();
     if g.weights.len() > 0 {
         // weights section: u64 payload bytes + space-separated decimal text
         let wt = std.bytes.Bytes.with_capacity(g.weights.len() * 10);
@@ -89,32 +124,53 @@ pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoErr
             first = false;
             wt.push_str("$w");
         }
-        out.push_u64_le(wt.len());
-        out.push_bytes(wt.view_of());
+        extra.push_u64_le(wt.len());
+        extra.push_bytes(wt.view_of());
     }
     if g.names.len() > 0 {
-        out.push_u64_le(g.names.len());
+        extra.push_u64_le(g.names.len());
         for name in g.names.view_of() {
-            out.push_u64_le(name.len());
-            out.push_bytes(std.bytes.of_str(name));
+            extra.push_u64_le(name.len());
+            extra.push_bytes(std.bytes.of_str(name));
         }
     }
+    // term() counts from the start of the file, so hash the tail where it will sit
+    let at = base + g.targets.len() * 4;
+    let tail = extra.view_of();
+    let k: u64 = 0;
+    while k + 8 <= tail.len() {
+        sum = plus(sum, term(load_u64(tail, k), at + k));
+        k += 8;
+    }
+    while k < tail.len() {
+        sum = plus(sum, term(tail[k].to_u64() + 1, at + k));
+        k += 1;
+    }
+    let mark = seal(sum, g.n, g.m, flags);
+    for b in 0..7 {
+        out.push_byte(((mark >> (b * 8)) & 255).to_u8());
+    }
+    for v in 0..(g.n + 1) {
+        out.push_u64_le(g.offsets[v]);
+    }
+    for t in g.targets.view_of() {
+        out.push_u32_le(t);
+    }
+    out.push_bytes(tail);
     std.sys.Fs.write(path, std.bytes.Bytes.into_vec(move out))?
 }
 
 pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
     let raw = std.sys.Fs.read(path)?;
-    // 25 = magic[8] + n + m + flags byte; the flags byte at raw[24] is the
-    // last fixed-field read before every later read is length-validated
-    if raw.len() < 25 {
-        fail IoError.TooShort;
-    }
     loop (i: u64 = 0) {
-        if i >= 8 { break; }
+        if i >= 8 || i >= raw.len() { break; }
         if raw[i] != MAGIC[i] {
             fail IoError.BadMagic;
         }
         continue(i + 1);
+    }
+    if raw.len() < 32 {
+        fail IoError.TooShort;
     }
     // n and m are untrusted here: on a truncated store they are garbage,
     // possibly huge, so validate every table against the real file length
@@ -124,20 +180,31 @@ pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Task
     let flags = raw[24];
     let directed = (flags & 1) != 0;
     let has_names = (flags & 2) != 0;
-    if raw.len() < 32 {
-        fail IoError.TooShort;
-    }
     let avail: u64 = raw.len() - 32;
     if n >= avail / 8 {
         fail IoError.TooShort;
     }
     let off_base: u64 = 32;
     let bytes = raw.view_of();
+    let sum = std.sync.Atomic.new(0u64);
+    let bad = std.sync.Atomic.new(false);
     let offsets = Vec.filled<u64>(n + 1, 0);
     let block = (n + 1) / std.num.max(threads, 1) + 1;
     std.tasks.par_for_chunks_mut(mut offsets, block, { c, mut part =>
+        let mine: u64 = 0;
+        let last = if c == 0 { 0 } else { load_u64(bytes, off_base + (c * block - 1) * 8) };
+        let ok = c > 0 || load_u64(bytes, off_base) == 0;
         for i in 0..part.len() {
-            part[i] = load_u64(bytes, off_base + (c * block + i) * 8);
+            let at = off_base + (c * block + i) * 8;
+            let x = load_u64(bytes, at);
+            mine = plus(mine, term(x, at));
+            ok = ok && x >= last;
+            last = x;
+            part[i] = x;
+        }
+        sum.fetch_add(mine, .Relaxed);
+        if !ok {
+            bad.store(true, .Relaxed);
         }
     });
     let tgt_base: u64 = off_base + (n + 1) * 8;
@@ -145,14 +212,34 @@ pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Task
     if m > tsz / 4 {
         fail IoError.TooShort;
     }
+    if bad.load(.Relaxed) || offsets[n] != m {
+        fail IoError.Damaged;
+    }
     let need: u64 = tgt_base + m * 4;
     let targets = Vec.filled<u32>(m, 0);
     let wide = m / std.num.max(threads, 1) + 1;
     std.tasks.par_for_chunks_mut(mut targets, wide, { c, mut part =>
+        let mine: u64 = 0;
+        let top: u64 = 0;
         for i in 0..part.len() {
-            part[i] = load_u32(bytes, tgt_base + (c * wide + i) * 4);
+            let at = tgt_base + (c * wide + i) * 4;
+            let x = load_u32(bytes, at);
+            mine = plus(mine, term(x.to_u64(), at));
+            top = std.num.max(top, x.to_u64());
+            part[i] = x;
+        }
+        sum.fetch_add(mine, .Relaxed);
+        if part.len() > 0 && top >= n {
+            bad.store(true, .Relaxed);
         }
     });
+    let mark: u64 = 0;
+    for b in 0..7 {
+        mark |= raw[25 + b].to_u64() << (b * 8);
+    }
+    if bad.load(.Relaxed) || mark != 0 && mark != seal(plus(sum.load(.Relaxed), tail_sum(bytes, need)), n, m, flags) {
+        fail IoError.Damaged;
+    }
     let weights = Vec.new<f64>();
     let has_weights = (flags & 4) != 0;
     let wlen: u64 = 0;
@@ -162,7 +249,7 @@ pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Task
         }
         wlen = load_u64(raw.view_of(), need);
         let wbase = need + 8;
-        if raw.len() < wbase + wlen {
+        if wlen > raw.len() - wbase {
             fail IoError.TooShort;
         }
         let wtext = raw.view_of()[wbase .. wbase + wlen].to_str()?;
@@ -183,6 +270,9 @@ pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Task
             fail IoError.TooShort;
         }
         let name_count = load_u64(raw.view_of(), name_base);
+        if name_count != n {
+            fail IoError.Damaged;
+        }
         let at: u64 = name_base + 8;
         loop (i: u64 = 0) {
             if i >= name_count { break; }
@@ -191,7 +281,7 @@ pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Task
             }
             let len = load_u64(raw.view_of(), at);
             at += 8;
-            if raw.len() < at + len {
+            if len > raw.len() - at {
                 fail IoError.TooShort;
             }
             names.push(raw.view_of()[at .. at + len].to_str()?);

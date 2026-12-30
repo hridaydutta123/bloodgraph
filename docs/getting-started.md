@@ -98,8 +98,7 @@ $ bloodgraph visualize net.bgraph -o net.html     # open in a browser
 - Example commands use the [Karate Club graph](https://en.wikipedia.org/wiki/Zachary%27s_karate_club)
   (34 vertices, 78 edges) so every output here is short enough to read and
   matches what you get when you run it.
-- Exit codes: `0` success, `1` data error, `2` usage error, `3`
-  unimplemented. Diagnostics always go to **stderr**; data always to
+- Exit codes: `0` success, `1` a problem with the data or file, `2` a wrong command or option. Diagnostics always go to **stderr**; data always to
   **stdout**, so piping never mixes them.
 
 ## Where next

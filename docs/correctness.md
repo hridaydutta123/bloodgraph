@@ -81,6 +81,12 @@ published Karate Club answers (diameter 5, Q = 0.380670611, the vertex-0
 bridge, ...). If a release changes any of them, it ships with a changelog
 entry saying why.
 
+## 5. Bad input
+
+`bench/robust.py` gives BloodGraph wrong commands and thousands of damaged files. Each must end in a
+message that names the problem. A changed byte anywhere in a `.bgraph` file is noticed by its checksum
+(files written by version 0.41 or newer). The same test runs every command shown in these docs.
+
 ## How regressions are caught
 
 A real example from the changelog:

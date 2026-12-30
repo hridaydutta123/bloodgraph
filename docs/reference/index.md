@@ -10,8 +10,8 @@ description: "82 commands in 10 families, with one consistent interface."
 - writes data to **stdout** and diagnostics to **stderr**,
 - accepts `--format table|csv|tsv|json|jsonl`,
 - accepts `--top N` to truncate per-vertex listings (highest scores first),
-- exits `0` on success, `1` on data error, `2` on usage error, `3` when
-  unimplemented.
+- exits `0` on success, `1` on a problem with the data, `2` on a wrong command or option. The
+  message names the problem, and unknown options are refused, never ignored.
 
 | Family | Commands | Page |
 |---|---|---|
@@ -33,7 +33,7 @@ description: "82 commands in 10 families, with one consistent interface."
 | `--format table\|csv\|tsv\|json\|jsonl` | output format (default table) |
 | `--top N` | truncate per-vertex listings to the N highest scores |
 | `--directed` | import/treat as directed |
-| `--weights` / `--weighted` | read/use the weight column |
+| `--weighted` | use the weights (`--weights` when importing) |
 | `--seed N` | deterministic generator runs |
 | `--threads K` | parallel hot paths |
 | `--membership` | emit vertex→group mapping |

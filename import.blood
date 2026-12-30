@@ -6,7 +6,20 @@ namespace bloodgraph.import
 // intermediate edge list. File input streams through std.io.FdLineReader
 // (~1 MiB buffer) — the full text is never resident.
 
-pub enum ImportError { BadLine, BadIndex }
+pub enum ImportError {
+    BadLine,
+    BadIndex,
+    BadWeight { text: str },
+    Line { line: u64, why: str },
+}
+
+fn weight_of(text: str) -> f64 fails { ImportError } {
+    let w = std.num.parse_f64(text) ?? std.f64.NAN;
+    if !(w - w == 0.0) {
+        fail ImportError.BadWeight { text: text.clone() };
+    }
+    w
+}
 
 pub struct Tokens {
     pub a: str,
@@ -33,7 +46,8 @@ fn quoted_label(s: str) -> str {
     rest[0 .. q2].clone()
 }
 
-fn edge_tokens(line: str) -> Tokens fails { ImportError, std.NotFound } {
+// The third column is read only when `weighted`; without one the weight is 1.
+fn edge_tokens(line: str, weighted: bool) -> Tokens fails { ImportError, std.NotFound } {
     let parts = if line.contains(",") { line.split(",") } else { line.replace("\t", " ").split(" ") };
     let t = Vec.new<str>();
     for p in parts.view_of() {
@@ -45,15 +59,7 @@ fn edge_tokens(line: str) -> Tokens fails { ImportError, std.NotFound } {
     if t.len() < 2 {
         fail ImportError.BadLine;
     }
-    let w: f64 = if t.len() >= 3 {
-        try {
-            std.num.parse_f64(t.get(2)?.clone())?
-        } catch {
-            _ => 1.0,
-        }
-    } else {
-        1.0
-    };
+    let w: f64 = if weighted && t.len() >= 3 { weight_of(t[2])? } else { 1.0 };
     Tokens { a: t.get(0)?.clone(), b: t.get(1)?.clone(), w: w }
 }
 
@@ -77,7 +83,7 @@ fn looks_like_header(line: str) -> bool {
     if s.len() == 0 || s.starts_with("#") {
         return false;
     }
-    let t = try { edge_tokens(s)? } catch { _ => return false };
+    let t = try { edge_tokens(s.lower(), false)? } catch { _ => return false };
     !token_numeric(t.a) && !token_numeric(t.b) && header_word(t.a) && header_word(t.b)
 }
 
@@ -98,7 +104,7 @@ fn intern(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, mo
 }
 
 fn pass1(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, line: str, directed: bool) fails { ImportError, std.NotFound } {
-    let t = edge_tokens(line.trim())?;
+    let t = edge_tokens(line.trim(), false)?;
     let a = intern(mut ids, mut names, mut deg, t.a)?;
     let b = intern(mut ids, mut names, mut deg, t.b)?;
     deg.set(a, deg.get(a)? + 1)?;
@@ -108,7 +114,7 @@ fn pass1(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, lin
 }
 
 fn pass2(ids: view std.Map<str, u64>, mut cursor: Vec<u64>, mut targets: Vec<u32>, line: str, directed: bool) fails { ImportError, std.NotFound } {
-    let t = edge_tokens(line.trim())?;
+    let t = edge_tokens(line.trim(), false)?;
     let a = ids.get(t.a)?;
     let b = ids.get(t.b)?;
     targets.set(cursor.get(a)?, b.to_u32())?;
@@ -145,11 +151,19 @@ pub fn from_edge_list(text: str, directed: bool) -> bloodgraph.graph.Graph fails
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
     let deg = Vec.new<u64>();
+    let k: u64 = 0;
     for line in lines.view_of() {
+        k += 1;
         if skipped(line) || looks_like_header(line) {
             continue;
         }
-        pass1(mut ids, mut names, mut deg, line, directed)?;
+        try {
+            pass1(mut ids, mut names, mut deg, line, directed)?;
+        } catch {
+            ImportError.BadWeight { text } => at_line(k, "the weight '$text' is not a number")?,
+            ImportError.BadLine => at_line(k, "expected two vertices separated by a comma or a space")?,
+            _ => ?
+        }
     }
     let g = finish(names, deg, directed)?;
     let cursor = Vec.with_capacity<u64>(g.n);
@@ -176,13 +190,21 @@ pub fn from_edge_list_file(path: str, directed: bool) -> bloodgraph.graph.Graph 
     let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
     let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
     defer std.io.FdLineReader.close_quiet(move r)
+    let k: u64 = 0;
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
+        k += 1;
         if skipped(s) || looks_like_header(s) {
             continue;
         }
-        pass1(mut ids, mut names, mut deg, s, directed)?;
+        try {
+            pass1(mut ids, mut names, mut deg, s, directed)?;
+        } catch {
+            ImportError.BadWeight { text } => at_line(k, "the weight '$text' is not a number")?,
+            ImportError.BadLine => at_line(k, "expected two vertices separated by a comma or a space")?,
+            _ => ?
+        }
     }
     let g = finish(names, deg, directed)?;
 
@@ -632,7 +654,7 @@ pub fn from_graphml(text: str, directed_opt: bool) -> bloodgraph.graph.Graph fai
         let a = vertex_id(mut ids, mut names, src)?;
         let b = vertex_id(mut ids, mut names, dst)?;
         let w = data_of(text, e, "</edge>", weight_key)?;
-        add_link(mut l, a, b, if w == "" { 1.0 } else { std.num.parse_f64(w) ?? 1.0 });
+        add_link(mut l, a, b, if w == "" { 1.0 } else { weight_of(w)? });
         at = e;
     }
     let seen: std.Map<str, u64> = std.Map.new<str, u64>();
@@ -651,8 +673,13 @@ pub fn is_graphml(path: str) -> bool {
 
 // ---- Weighted ingestion: 3rd column is the arc weight (default 1.0) ----
 
+// Says which line of the file was wrong.
+fn at_line(k: u64, why: str) fails { ImportError } {
+    fail ImportError.Line { line: k, why: why.clone() };
+}
+
 fn weight_pass1(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, line: str, directed: bool) fails { ImportError, std.NotFound } {
-    let t = edge_tokens(line.trim())?;
+    let t = edge_tokens(line.trim(), true)?;
     let a = intern(mut ids, mut names, mut deg, t.a)?;
     let b = intern(mut ids, mut names, mut deg, t.b)?;
     deg.set(a, deg.get(a)? + 1)?;
@@ -662,7 +689,7 @@ fn weight_pass1(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u6
 }
 
 fn weight_fill(ids: view std.Map<str, u64>, mut cursor: Vec<u64>, mut targets: Vec<u32>, mut weights: Vec<f64>, line: str, directed: bool) fails { ImportError, std.NotFound } {
-    let t = edge_tokens(line.trim())?;
+    let t = edge_tokens(line.trim(), true)?;
     let a = ids.get(t.a)?;
     let b = ids.get(t.b)?;
     targets.set(cursor.get(a)?, b.to_u32())?;
@@ -700,14 +727,22 @@ pub fn from_edge_list_weighted(text: str, directed: bool) -> bloodgraph.graph.Gr
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
     let deg = Vec.new<u64>();
+    let k: u64 = 0;
     for line in lines.view_of() {
+        k += 1;
         if skipped(line) {
             continue;
         }
         if looks_like_header(line) {
             continue;
         }
-        weight_pass1(mut ids, mut names, mut deg, line, directed)?;
+        try {
+            weight_pass1(mut ids, mut names, mut deg, line, directed)?;
+        } catch {
+            ImportError.BadWeight { text } => at_line(k, "the weight '$text' is not a number")?,
+            ImportError.BadLine => at_line(k, "expected two vertices separated by a comma or a space")?,
+            _ => ?
+        }
     }
     let g = weight_graph(names, deg, directed)?;
     let cursor = Vec.with_capacity<u64>(g.n);
@@ -733,13 +768,21 @@ pub fn from_edge_list_weighted_file(path: str, directed: bool) -> bloodgraph.gra
     let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
     let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
     defer std.io.FdLineReader.close_quiet(move r)
+    let k: u64 = 0;
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
+        k += 1;
         if skipped(s) || looks_like_header(s) {
             continue;
         }
-        weight_pass1(mut ids, mut names, mut deg, s, directed)?;
+        try {
+            weight_pass1(mut ids, mut names, mut deg, s, directed)?;
+        } catch {
+            ImportError.BadWeight { text } => at_line(k, "the weight '$text' is not a number")?,
+            ImportError.BadLine => at_line(k, "expected two vertices separated by a comma or a space")?,
+            _ => ?
+        }
     }
     let g = weight_graph(names, deg, directed)?;
     let cursor = Vec.with_capacity<u64>(g.n);
@@ -760,21 +803,31 @@ pub fn from_edge_list_weighted_file(path: str, directed: bool) -> bloodgraph.gra
     g
 }
 
-// Does the first edge line carry a third (weight) column?
-pub fn has_weight_column(path: str) -> bool needs { std.sys.Fs } fails { std.sys.IoError, std.io.TooLong, std.Malformed } {
+// What the third comma-separated column of the first edge holds.
+pub enum Third { Missing, Number, Text }
+
+pub fn third_column(path: str) -> Third needs { std.sys.Fs } fails { std.sys.IoError, std.io.TooLong, std.Malformed } {
     let fd = std.sys.Fs.open(path, std.sys.OpenHow.Read)?;
     let r = std.io.FdLineReader.new(move fd, path, std.io.Options.default());
     defer std.io.FdLineReader.close_quiet(move r)
     loop {
         let line = r.next_line()?;
         let .Some(s) = line else { break };
-        if skipped(s) {
+        if skipped(s) || looks_like_header(s) {
             continue;
         }
         let parts = s.split(",");
-        return parts.len() >= 3;
+        if parts.len() < 3 || parts[2].trim().len() == 0 {
+            return Third.Missing;
+        }
+        return try {
+            weight_of(parts[2].trim())?;
+            Third.Number
+        } catch {
+            _ => Third.Text
+        };
     }
-    false
+    Third.Missing
 }
 
 // ---- Node-link JSON (what networkx.node_link_data writes) ----
@@ -896,7 +949,7 @@ pub fn from_nodelink_file(path: str, directed_opt: bool) -> bloodgraph.graph.Gra
         let a = vertex_id(mut ids, mut names, json_id(json_member(e, 0, "source")?)?)?;
         let b = vertex_id(mut ids, mut names, json_id(json_member(e, 0, "target")?)?)?;
         let w = json_member(e, 0, "weight")?;
-        add_link(mut l, a, b, if w == "" { 1.0 } else { std.num.parse_f64(w) ?? 1.0 });
+        add_link(mut l, a, b, if w == "" { 1.0 } else { weight_of(w)? });
     }
     build(names, l, directed)
 }
@@ -946,7 +999,7 @@ pub fn from_pajek_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph 
                 names.set(v, t[1].clone())?;
             }
         } else if section == "*arcs" || section == "*edges" {
-            let t = edge_tokens(s)?;
+            let t = edge_tokens(s, true)?;
             let a = vertex_id(mut ids, mut names, t.a)?;
             let b = vertex_id(mut ids, mut names, t.b)?;
             if section == "*arcs" {
@@ -1007,7 +1060,7 @@ fn dot_tokens(s: str) -> Vec<DotToken> fails { ImportError } {
     while i < n {
         let c = s.byte(i);
         let d = if i + 1 < n { s.byte(i + 1) } else { 0 };
-        if c == 32 || c == 10 || c == 13 || c == 9 {
+        if c <= 32 {
             i += 1;
         } else if c == 35 || c == 47 && d == 47 {
             while i < n && s.byte(i) != 10 {
@@ -1114,7 +1167,7 @@ pub fn from_dot_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph ne
         while dot_is(toks, i, "[") {
             while i < n && !dot_is(toks, i, "]") {
                 if toks[i].name && toks[i].text == "weight" && dot_is(toks, i + 1, "=") && i + 2 < n {
-                    w = std.num.parse_f64(toks[i + 2].text) ?? 1.0;
+                    w = weight_of(toks[i + 2].text)?;
                 }
                 i += 1;
             }

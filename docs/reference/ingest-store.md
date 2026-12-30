@@ -10,7 +10,7 @@ All examples use the Karate Club fixture (`bench/fixtures/karate.csv`,
 ## `import`
 
 ```
-import <network.csv> -o <out.bgraph> [--directed] [--weights] [--simple] [--compact]
+import <network.csv> -o <out.bgraph> [--directed] [--weights | --unweighted] [--simple] [--compact]
 ```
 
 Streams a text edge list into the native store. ~1 MiB read buffer, so the
@@ -20,7 +20,8 @@ file is never fully resident; constant memory regardless of input size.
 |---|---|
 | `-o FILE` | output store (required) |
 | `--directed` | treat edges as directed arcs |
-| `--weights` | third CSV column = weight (f64, default 1.0) |
+| `--weights` | third column = weight. A weight that is not a number is reported with its line; a missing one is 1 |
+| `--unweighted` | ignore the third column. Without either option, a numeric third CSV column is read as weights |
 | `--compact` | keep only the vertex numbers that appear in the file |
 | `--simple` | drop repeated edges and self-loops (unweighted lists) |
 

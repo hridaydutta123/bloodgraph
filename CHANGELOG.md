@@ -1,3 +1,30 @@
+## 0.41.0 — 2026-12-30
+
+The first step on the [road to 1.0](ROADMAP.md): clear and predictable.
+
+### Changed
+- A wrong command, option, value or file gets a message that names it, with a suggestion for typos.
+- Options a command does not use are refused. `--deterministic`, `--memory-limit`, `--timeout`, `--quiet`
+  and similar ones used to be accepted without doing anything. `benchmark --compare` is gone.
+- Weights that are not numbers stop the import, with the line number. They used to become 1. The same goes
+  for GraphML, JSON, DOT and Pajek files. A text third column that nobody asked for is ignored, with a note.
+- Settings in `run` pipelines are checked: unknown names, bad numbers and unknown commands are errors.
+- Shortest-path commands refuse negative weights, for which their method gives wrong answers.
+- Exit status 3 is gone: 1 is a problem with the data, 2 a wrong command.
+
+### Fixed
+- A damaged `.bgraph` file could crash the program. It is now refused, and new files carry a checksum, so
+  that any changed byte is noticed. Older files still open, and older versions open new files.
+- `edge-betweenness --exact` and `betweenness --exact --weighted` still sampled 1,000 vertices on larger
+  graphs. They now use all of them.
+- `plan --algorithm X` listed every algorithm.
+- A control character in a DOT file made the reader run forever.
+- Headers with capitals, like `Source,Target`, are recognized.
+
+### Added
+- `import --unweighted` ignores a numeric third column. `--probability` is accepted, as the docs said.
+- `bench/robust.py`: thousands of damaged files, and every command in the docs, on each push.
+
 ## 0.40.0 — 2026-12-30
 
 ### Python keeps the network loaded

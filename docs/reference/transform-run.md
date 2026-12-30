@@ -109,7 +109,7 @@ algorithm      extra_bytes  complexity   note
 -------------  -----------  -----------  ------------------------------------
 pagerank       544          O(iter * m)  loads once, reused across algorithms
 ...
-TOTAL          3376                      keep under --memory-limit
+TOTAL          3376                      memory to have free
 ```
 
 ## `report`

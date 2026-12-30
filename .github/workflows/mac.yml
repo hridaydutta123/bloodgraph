@@ -1,6 +1,6 @@
 # Build and test the Mac wheels on every push. Kept apart from CI because GitHub is often
 # short of Macs and drops the job after 15 minutes, which fails the run. mac-retry.yml
-# then starts it again. Releases build their Mac wheels in ci.yml.
+# then starts it again. If the commit is a release, ci.yml is asked to publish the wheels.
 name: Mac
 
 on:
@@ -21,3 +21,21 @@ jobs:
   intel:
     uses: ./.github/workflows/wheel.yml
     with: {os: macos-15, kind: macos-x64, arch: x64}
+
+  hand-over:
+    if: github.event_name == 'push'
+    needs: [arm, intel]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Publish the wheels if this commit is a release that is already out
+        run: |
+          tag=$(gh api "repos/$GH_REPO/tags?per_page=100" --jq ".[] | select(.commit.sha == \"$GITHUB_SHA\") | .name" | grep -m1 '^v[0-9]' || true)
+          if [ -n "$tag" ] && gh release view "$tag" >/dev/null 2>&1; then
+            gh workflow run ci.yml --ref master -f mac="$tag"
+          fi

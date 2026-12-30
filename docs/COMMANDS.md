@@ -7,13 +7,13 @@ description: "The whole command surface on a single page."
 Every command reads a `.bgraph` graph (or ingests text on the fly) and writes
 to stdout. `--format table|csv|tsv|json|jsonl` works everywhere; diagnostics
 go to stderr. `--top N` truncates per-vertex listings to the N highest
-scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
+scores. Exit codes: 1 problem with the data, 2 wrong command or option.
 
 ## Ingest / store
 
 | Command | What it does |
 |---|---|
-| `import <csv> -o out.bgraph [--directed] [--weighted]` | Streams a text edge list (~1 MiB buffer, never fully resident). `src,dst` or space-separated; `#` comments; `-` reads stdin. A 3rd column is the weight with `--weighted`; integer-id files take the dense fast path (no ID table). Header rows like `src,dst` are auto-detected and skipped (conservative: both columns must be non-numeric and named src/dst/source/target/from/to/node/tail/head). |
+| `import <csv> -o out.bgraph [--directed] [--weights \| --unweighted]` | Streams a text edge list (~1 MiB buffer, never fully resident). `src,dst` or space-separated; `#` comments; `-` reads stdin. A numeric 3rd CSV column is the weight; `--weights` insists on it, `--unweighted` ignores it; integer-id files take the dense fast path (no ID table). Header rows like `src,dst` are auto-detected and skipped (conservative: both columns must be non-numeric and named src/dst/source/target/from/to/node/tail/head). |
 | `convert <in> -o out.bgraph [--directed]` | GraphML / Pajek `.net` / Graphviz DOT / node-link JSON → `.bgraph`, sniffed by extension. |
 | `export <g.bgraph> -o out` | To GraphML (`.graphml`), Pajek (`.net`), DOT (`.dot`/`.gv`), node-link JSON (default), or weighted CSV (`.csv`). All exports reimport losslessly (verified in the acceptance harness). |
 | `info` | Storage summary: n, m, directedness, bytes. |

@@ -1,0 +1,33 @@
+# Install a released version on Macs, as a user would. A run of its own, so that a release
+# does not fail when GitHub has no free Mac; mac-retry.yml starts it again then.
+name: Mac install
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version on PyPI, like 0.41.0'
+        required: true
+        type: string
+
+jobs:
+  install:
+    name: pip install, ${{ matrix.os }}, Python 3.12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, arch: arm64}
+          - {os: macos-15-intel, arch: x64}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: ${{ matrix.arch }}
+      - name: Install from PyPI and use it
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: bash scripts/check_install.sh "$VERSION"

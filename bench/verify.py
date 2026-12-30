@@ -809,7 +809,8 @@ def _(c):
     for cmd in ("triangles", "clustering", "transitivity", "constraint", "articulation", "bridges", "efficiency",
                 "small-world", "mst", "rich-club", "bipartite-projection", "coloring", "independent-set", "matching", "vertex-cover",
                 "communities", "modularity-score", "conductance", "coverage", "link-score"):
-        p = subprocess.run([BG, cmd, c.path, "--from", "0", "--to", "1", "-o", c.path + ".out"], capture_output=True, text=True)
+        more = {"link-score": ["--from", "0", "--to", "1"], "bipartite-projection": ["-o", c.path + ".out"]}.get(cmd, [])
+        p = subprocess.run([BG, cmd, c.path, *more], capture_output=True, text=True)
         if p.returncode != 1 or "requires an undirected graph" not in p.stderr:
             raise Mismatch(f"{cmd} answered for a directed graph")
 

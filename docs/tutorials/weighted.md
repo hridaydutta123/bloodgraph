@@ -10,10 +10,10 @@ Karate Club fixture (Karate Club friendships rated 1–4, the classic
 
 ## 1. Import with weights
 
-The third CSV column is the weight, loaded only with `--weighted`:
+The third CSV column is the weight. `--weights` makes sure that it is read:
 
 ```console
-$ bloodgraph import karate_weighted.csv --weighted -o kw.bgraph
+$ bloodgraph import karate_weighted.csv --weights -o kw.bgraph
 imported: n=34 m=156 in 0 ms -> kw.bgraph
 ```
 
