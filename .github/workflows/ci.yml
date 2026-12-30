@@ -129,7 +129,8 @@ jobs:
       kind: ${{ matrix.kind }}
       arch: ${{ matrix.arch }}
 
-  # GitHub is often short of Macs, so these do not hold up a release:
+  # Blood runs only on Apple silicon, so the Intel wheel is built there and tested
+  # under Rosetta. GitHub is often short of Macs, so these do not hold up a release:
   # release-mac and pypi-mac add them to it when they pass.
   wheels-mac:
     name: wheel ${{ matrix.kind }} ${{ matrix.os }}
@@ -138,7 +139,7 @@ jobs:
       matrix:
         include:
           - {os: macos-15, kind: macos-arm64, arch: arm64}
-          - {os: macos-15-intel, kind: macos-x64, arch: x64}
+          - {os: macos-15, kind: macos-x64, arch: x64}
     uses: ./.github/workflows/wheel.yml
     with:
       os: ${{ matrix.os }}

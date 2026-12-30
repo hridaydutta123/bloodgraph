@@ -7,7 +7,7 @@ hide:
 # Getting started
 
 BloodGraph is one self-contained program with no dependencies. It runs on Linux (x86-64 and
-ARM64), macOS 15 or newer, and Windows.
+ARM64) and Windows. Mac packages are on the way.
 
 ## Install
 
