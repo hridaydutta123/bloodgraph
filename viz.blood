@@ -6,7 +6,7 @@ namespace bloodgraph.viz
 // - HTML: fully self-contained interactive viewer (Blood-computed FR
 //   layout, embedded SVG, vanilla-JS wheel zoom / drag pan, works offline).
 
-pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.tasks.Tasks, std.sys.Fs } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
+pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iterations: u64) needs { std.tasks.Tasks, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.NotFound, bloodgraph.algos.AlgoError, std.sys.IoError, std.Malformed } {
     // very large graphs fall back to the circular layout (O(n^2) FR does
     // not scale past ~5k vertices)
     let pts = if g.n > 5000 {
@@ -15,9 +15,9 @@ pub fn write_svg(g: view bloodgraph.graph.Graph, path: str, size: u64, iteration
         bloodgraph.layout.layout_fr(g, iterations)?
     };
     let svg = svg_emit(g, pts, size)?;
-    std.sys.write_text(path, svg)?
+    bloodgraph.files.put(path, std.bytes.of_str(svg))?
 }
-pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs { std.tasks.Tasks, std.sys.Fs } fails { std.NotFound, std.sys.IoError, bloodgraph.algos.AlgoError, std.Malformed } {
+pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs { std.tasks.Tasks, std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.NotFound, std.sys.IoError, bloodgraph.algos.AlgoError, std.Malformed } {
     // Fully self-contained interactive viewer: Blood computes the
     // Fruchterman-Reingold layout, embeds the SVG, and wraps it with a tiny
     // vanilla-JS pan/zoom wheel — no external libraries, works offline.
@@ -39,7 +39,7 @@ pub fn write_html(g: view bloodgraph.graph.Graph, path: str, title: str) needs {
     buf.push_str("var scale=1,tx=0,ty=0,drag=null;\nvar pan=document.getElementById('wrap');\nfunction apply(){pan.style.transform='translate('+tx+'px,'+ty+'px) scale('+scale+')';}\n");
     buf.push_str("document.addEventListener('wheel',function(e){e.preventDefault();var f=e.deltaY<0?1.15:0.87;var r=pan.getBoundingClientRect();var cx=e.clientX-r.left,cy=e.clientY-r.top;tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;scale*=f;apply();},{passive:false});\n");
     buf.push_str("document.addEventListener('mousedown',function(e){drag={x:e.clientX-tx,y:e.clientY-ty};});\ndocument.addEventListener('mousemove',function(e){if(drag){tx=e.clientX-drag.x;ty=e.clientY-drag.y;apply();}});\ndocument.addEventListener('mouseup',function(){drag=null;});\napply();\n</script>\n</body>\n</html>\n");
-    std.sys.write_text(path, buf.view_of().to_str()?)?
+    bloodgraph.files.put(path, buf.view_of())?
 }
 
 // Okabe-Ito colorblind-safe palette — the publication standard
@@ -158,7 +158,7 @@ pub fn svg_emit(g: view bloodgraph.graph.Graph, pts: Vec<bloodgraph.layout.Point
 }
 
 // ---- GraphML export: writes standard .graphml for Cytoscape/Gephi ----
-pub fn write_graphml(g: view bloodgraph.graph.Graph, path: str, name: str) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, std.Malformed } {
+pub fn write_graphml(g: view bloodgraph.graph.Graph, path: str, name: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.NotFound, std.sys.IoError, std.Malformed } {
     let t = esc(name);
     let buf = std.bytes.Bytes.with_capacity(4096 + g.n * 100 + g.m * 80);
     buf.push_str("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");
@@ -193,12 +193,12 @@ pub fn write_graphml(g: view bloodgraph.graph.Graph, path: str, name: str) needs
         }
     }
     buf.push_str("</graph>\n</graphml>\n");
-    std.sys.write_text(path, buf.view_of().to_str()?)?
+    bloodgraph.files.put(path, buf.view_of())?
 }
 
 // ---- Degree distribution figure: P(k) histogram + log-log CCDF ----
 // Publication style: white surface, one hue, recessive grid, ink-color text.
-pub fn write_dist_svg(g: view bloodgraph.graph.Graph, path: str, width: u64, height: u64) needs { std.sys.Fs } fails { std.NotFound, std.sys.IoError, std.Malformed } {
+pub fn write_dist_svg(g: view bloodgraph.graph.Graph, path: str, width: u64, height: u64) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.NotFound, std.sys.IoError, std.Malformed } {
     let hist = bloodgraph.algos.degree_distribution(g)?;
     let maxdeg = hist.len();
     let nf = g.n.to_f64();
@@ -377,7 +377,7 @@ pub fn write_dist_svg(g: view bloodgraph.graph.Graph, path: str, width: u64, hei
         xcell.set(0, xcell.get(0)? * 10)?;
     }
     buf.push_str("</svg>\n");
-    std.sys.write_text(path, buf.view_of().to_str()?)?
+    bloodgraph.files.put(path, buf.view_of())?
 }
 
 // compact float text: up to 3 significant decimals, no trailing zeros

@@ -1,0 +1,94 @@
+namespace bloodgraph.memory
+
+// Asking for more memory than there is ends the program without a message, so the places that
+// need the most ask here first. Each asks for what it is certain to use, never for a guess that
+// could refuse a network that fits.
+const SMALL: u64 = 67108864;
+// Not a number the system uses, so that its own errors keep their messages.
+pub const SHORT: i32 = -12;
+
+fn text_of(path: str) -> str needs { std.sys.Fs } {
+    try { std.sys.Fs.read_text(path)? } catch { _ => "" }
+}
+
+fn number(word: str) -> Option<u64> {
+    try { .Some(std.num.parse_u64(word.trim())?) } catch { _ => .None }
+}
+
+// The number after `name` in the lines of a file like /proc/meminfo, or .None.
+fn field(text: str, name: str) -> Option<u64> {
+    for line in text.split("\n").view_of() {
+        if line.starts_with(name) {
+            let b = std.bytes.of_str(line);
+            let i = name.len();
+            while i < b.len() && b[i] == 32 {
+                i += 1;
+            }
+            let from = i;
+            let x: u64 = 0;
+            while i < b.len() && b[i] >= 48 && b[i] <= 57 && i < from + 18 {
+                x = x * 10 + (b[i] - 48).to_u64();
+                i += 1;
+            }
+            return if i > from { .Some(x) } else { .None };
+        }
+    }
+    .None
+}
+
+fn less(a: u64, b: u64) -> u64 {
+    if a > b { a - b } else { 0 }
+}
+
+// What this program can still get, in bytes: the memory and swap that are free, within the limits
+// of `ulimit -v` and of the container. .None where the system does not say (Mac, Windows).
+pub fn free() -> Option<u64> needs { std.sys.Fs } {
+    let info = text_of("/proc/meminfo");
+    let .Some(ram) = field(info, "MemAvailable:") else { return .None };
+    let left = (ram + (field(info, "SwapFree:") ?? 0)) * 1024;
+    if field(text_of("/proc/self/limits"), "Max address space") is .Some(cap) {
+        let used = (field(text_of("/proc/self/status"), "VmSize:") ?? 0) * 1024;
+        left = std.num.min(left, less(cap, used));
+    }
+    // a container's limit is on its group, or on any group above it
+    for line in text_of("/proc/self/cgroup").split("\n").view_of() {
+        if line.starts_with("0::/") {
+            let group = line[3..line.len()].trim().clone();
+            loop {
+                let at = "/sys/fs/cgroup$group";
+                if number(text_of("$at/memory.max")) is .Some(cap) {
+                    let used = number(text_of("$at/memory.current")) ?? 0;
+                    let stat = text_of("$at/memory.stat");
+                    let cache = (field(stat, "inactive_file ") ?? 0) + (field(stat, "active_file ") ?? 0);
+                    left = std.num.min(left, less(cap, less(used, cache)));
+                }
+                if group == "" || group == "/" { break; }
+                group = std.path.parent(group) ?? "";
+            }
+        }
+    }
+    .Some(left)
+}
+
+fn gb(x: u64) -> str {
+    let tenths = (x + 50000000) / 100000000;
+    "${tenths / 10}.${tenths % 10} GB"
+}
+
+// Fails unless `need` more bytes can be had for `what`.
+pub fn room(what: str, need: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    if need < SMALL {
+        return;
+    }
+    if free() is .Some(left) {
+        if need > left {
+            fail std.sys.IoError { path: "$what needs at least ${gb(need)} of memory, and ${gb(left)} is free", kind: .Other { code: SHORT } };
+        }
+    }
+}
+
+// The same for reading a file that takes `quarters` / 4 times its size.
+pub fn room_for_file(path: str, quarters: u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let size = try { std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))?.len } catch { _ => 0 };
+    room(path, size / 4 * quarters)?;
+}

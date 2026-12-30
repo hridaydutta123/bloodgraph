@@ -108,6 +108,12 @@ jobs:
       - name: The same answer on every run, with any number of threads
         run: python3 bench/steady.py
 
+      - name: Full disk, too little memory and Ctrl-C
+        run: python3 bench/hard.py --rounds 3
+
+      - name: Every command at growing sizes
+        run: python3 bench/scaling.py
+
       - name: PageRank accuracy on a busy CPU
         run: python3 bench/pagerank_stress.py --seconds 20
 

@@ -614,6 +614,22 @@ test "triad census on empty and tiny graphs" {
     assert c1.get(0)? == 0;
 }
 
+test "triad census counts repeated arcs once and skips loops" {
+    // 0->1 twice, 1->1, 1->2: the path 0->1->2
+    let g = bloodgraph.graph.Graph {
+        n: 3,
+        m: 4,
+        directed: true,
+        offsets: [0, 2, 4, 4],
+        targets: [1, 1, 1, 2],
+        names: [],
+        weights: [],
+    };
+    let c = triad_census(g)?;
+    assert c.get(5)? == 1; // 021C
+    assert c.get(0)? + c.get(1)? + c.get(3)? + c.get(4)? == 0;
+}
+
 test "triad census on mutual pair + arc" {
     // arcs 0<->1, 2->0 : triple {0,1,2} is 111D (single arc into mutual pair)
     let g = bloodgraph.graph.Graph {

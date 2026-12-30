@@ -1,3 +1,29 @@
+## 0.44.0 — 2026-12-30
+
+Large networks and hard conditions.
+
+### Fixed
+- `triad-census` counted repeated edges more than once. On networks with repeated edges its counts were wrong; they
+  now match NetworkX. Networks imported with `--simple` were not affected.
+- These commands took four times as long for a network twice the size, and did not finish on large ones:
+  `strongly-connected`, `mst`, `dijkstra`, `max-flow`, `dyad-census`, `triad-census`, `rich-club`,
+  `closeness-weighted`, `harmonic --weighted`, `betweenness --weighted`, `efficiency-per-vertex`, `spectral-radius`
+  (directed), `coloring`, `independent-set` and `vertex-cover`. They use standard fast methods now. `mst` on a network
+  of 262,000 vertices went from 31 s to 0.05 s; `strongly-connected` on 3.8 million vertices takes 0.7 s.
+- `communities --algorithm greedy` is faster too, but still meant for small networks. Between two equally good merges
+  it may choose differently than before.
+- Too little memory ends in a message that says how much is needed, instead of a crash, where that can be known.
+- Ctrl-C while a file is being saved leaves nothing half-written.
+- `-o /dev/stdout` works, a link given to `-o` stays a link, and a replaced file keeps its permissions.
+
+### Changed
+- New files can be read by others, as `umask` allows. They were private to the user before.
+- Files are flushed to the disk before they get their name. That adds about 0.8 s for each GB.
+- `plan` counts the memory that loading takes.
+
+### Added
+- `bench/hard.py` (full disk, little memory, Ctrl-C) and `bench/scaling.py` (every command at two sizes), on each push.
+
 ## 0.43.0 — 2026-12-30
 
 Two missing analyses, and new comparisons with the current cuGraph.

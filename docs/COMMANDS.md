@@ -52,7 +52,7 @@ scores. `--threads K` uses K processor threads, and `--deterministic` makes the 
 | `triad-census` | 16-type Davis–Leinhardt census (directed; NetworkX-identical ordering). |
 | `rich-club`, `degree-distribution [--svg]`, `powerlaw-fit` | Tail diagnostics. `--svg` renders a publication figure: P(k) histogram + log–log CCDF. |
 | `density`, `diameter --approximate`, `diameter --exact`, `eccentricity`, `average-path-length`, `radius`, `center`, `periphery`, `wiener-index`, `small-world`, `spectral-radius`, `efficiency`, `efficiency-per-vertex`, `reachability` | Global structure. Exact distance metrics are all-pairs BFS and match NetworkX exactly (verified in the acceptance harness). |
-| `shortest-path --from V --to W`, `bfs --from V`, `dijkstra --from V`, `mst`, `max-flow --from V --to W` | Paths, Prim MST, Edmonds–Karp. |
+| `shortest-path --from V --to W`, `bfs --from V`, `dijkstra --from V`, `mst`, `max-flow --from V --to W` | Paths, minimum spanning tree (Prim), maximum flow (Dinic). |
 | `articulation`, `bridges`, `has-cycle`, `neighbors --from V`, `edges [--weighted]` | Cut structure and adjacency. |
 | `coloring` | Greedy first-fit over descending degree; proper by construction. `--membership` lists per-vertex colors. |
 | `independent-set` | Greedy maximal independent set (min-degree first). |

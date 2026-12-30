@@ -111,11 +111,32 @@ On smaller networks and with fewer threads, the community methods also get slowe
 
 The promise is for one version of bloodgraph: a new version may improve a method and change its output.
 
+## When memory or disk runs out
+
+Reading a `.bgraph` file takes twice its size for a moment. BloodGraph asks for the memory first and stops with
+a message when there is too little:
+
+```
+bloodgraph: orkut.bgraph needs at least 1.9 GB of memory, and 1.2 GB is free
+```
+
+For scale: Orkut, with 117 million edges, imports in 4 s and 3.5 GB on the test PC. PageRank, k-core, triangles
+and connected components on it stay at 1.9 GB, communities at 3.2 GB.
+
+The check is made for loading, importing, generating, communities, k-truss and the commands that need the
+reversed network. It asks only for what is certain to be used, so a network that fits by a hair can still run out.
+Linux then ends the program itself (exit status 137), or it stops with `arena_out_of_memory` (exit status 101).
+The check works on Linux, with the limits of a container included.
+
+A file appears under its name only when it is complete. A full disk, Ctrl-C or a request to stop leaves the old
+file as it was, and nothing half-written beside it.
+
 ## Budget discipline
 
 - Prefer `--approximate` diameter and sampled betweenness at scale; go
   `--exact` only when the answer will be published.
-- `filter --min-degree K` before running quadratic algorithms; the
+- `filter --min-degree K` before commands that visit every pair of
+  vertices (closeness, exact diameter, efficiency); the
   subgraph usually carries the structure you care about.
 - `sample --vertices N` gives a uniform vertex-induced sample for quick
   looks.

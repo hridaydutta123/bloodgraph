@@ -1,0 +1,139 @@
+namespace bloodgraph.files
+
+// Every file the program writes goes through put(). The file appears under its name only once it
+// is complete: it is written beside the target, flushed to the disk, and then renamed.
+const PIECE: u64 = 16777216;
+const MARK: str = ".bloodgraph-";
+
+fn there(path: str) -> bool needs { std.sys.Fs } {
+    try { std.sys.Fs.exists(path)? } catch { _ => false }
+}
+
+fn drop_file(path: str) needs { std.sys.Fs } {
+    try { std.sys.Fs.remove(path)?; } catch { _ => {} }
+}
+
+// Removes what a killed run left beside `leaf`: hidden files named .LEAF.bloodgraph-PID whose
+// process is gone. Only where /proc can tell.
+fn sweep(dir: str, leaf: str) needs { std.sys.Fs } {
+    if !there("/proc/self") {
+        return;
+    }
+    let start = ".$leaf$MARK";
+    let names = try { std.sys.Fs.list(dir)? } catch { _ => Vec.new<std.sys.DirEntry>() };
+    for e in names.view_of() {
+        if e.name.starts_with(start) {
+            let pid = std.num.parse_u64(e.name[start.len()..e.name.len()]) ?? 0;
+            if pid > 0 && !there("/proc/$pid") {
+                drop_file(std.path.join(dir, e.name));
+            }
+        }
+    }
+}
+
+// Writes all of it to a new file, in pieces, so that Ctrl-C is noticed in between.
+fn fill(part: str, mode: u32, bytes: [u8]) needs { std.sys.Fs, std.sys.Signals, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let watch = std.sys.Signals.open([std.sys.Signal.Int, std.sys.Signal.Term].to_vec())?;
+    defer { try { std.sys.Signals.close(move watch)?; } catch { _ => {} } }
+    let fd = std.sys.Fs.open_mode_os(std.path.OsPath.from_str(part), std.sys.OpenHow.CreateNew, mode)?;
+    let stop: u8 = 0;
+    let failed: Option<std.sys.IoError> = .None;
+    try {
+        let at: u64 = 0;
+        while at < bytes.len() && stop == 0 {
+            let end = std.num.min(at + PIECE, bytes.len());
+            std.sys.Fs.write_all(fd, bytes[at..end])?;
+            at = end;
+            stop = asked(watch);
+        }
+        if stop == 0 {
+            std.sys.Fs.sync(fd, std.os.SyncMode.Stable)?;
+            stop = asked(watch);
+        }
+    } catch {
+        e => { failed = .Some(e); }
+    }
+    try { std.sys.Fs.close(move fd)?; } catch { e => { failed = .Some(e); } }
+    if stop > 0 {
+        drop_file(part);
+        std.sys.Stdio.eprintln("bloodgraph: interrupted, so no file was written");
+        std.sys.Process.exit(stop);
+    }
+    if failed is .Some(e) {
+        drop_file(part);
+        fail e;
+    }
+}
+
+// Starts every worker thread with Ctrl-C blocked, which they keep. It then always reaches the main
+// thread: that ends the program as usual, except in fill(), which cleans up first. A worker is
+// only started when all others are busy, so each one waits here until they have all come.
+pub fn shield() needs { std.sys.Process, std.sys.Clock, std.tasks.Tasks } {
+    provide { std.sys.Signals.Live } {
+        try {
+            let watch = std.sys.Signals.open([std.sys.Signal.Int, std.sys.Signal.Term].to_vec())?;
+            let all = std.num.min(std.tasks.Tasks.width() + 8, 64);
+            let here = std.sync.Atomic.new(0u64);
+            let limit = std.sys.Clock.now() + 20000000;
+            std.tasks.for_n_unordered(all, all, { _i =>
+                here.fetch_add(1, .Relaxed);
+                while here.load(.Relaxed) < all && std.sys.Clock.now() < limit {
+                    try { std.tasks.sleep(std.time.Duration { ns: 50000 })?; } catch { _ => {} }
+                }
+            });
+            std.sys.Signals.close(move watch)?;
+        } catch {
+            _ => {}
+        }
+    }
+}
+
+// The exit status for a signal that arrived, or 0.
+fn asked(watch: std.sys.SignalWatcher) -> u8 needs { std.sys.Signals } {
+    let got = try { std.sys.Signals.try_recv(watch)? } catch { _ => .None };
+    match got {
+        .Some(s) => if s == std.sys.Signal.Int { 130 } else { 143 },
+        .None => 0,
+    }
+}
+
+pub fn put(path: str, bytes: [u8]) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let real = path.clone();
+    let mode: u32 = 420; // 0644, less what umask takes away
+    let old: Option<std.sys.Stat> = try { .Some(std.sys.Fs.stat_follow_os(std.path.OsPath.from_str(path))?) } catch { _ => .None };
+    if old is .Some(s) {
+        if s.kind == std.sys.FileKind.Other {
+            // a device or a pipe, like /dev/stdout: write into it, never replace it
+            let fd = std.sys.Fs.open(path, std.sys.OpenHow.WriteOnly)?;
+            defer std.sys.Fs.close_quiet(move fd)
+            try {
+                std.sys.Fs.write_all(fd, bytes)?;
+            } catch {
+                e => { fail std.sys.IoError { path: path.clone(), kind: e.kind }; }
+            }
+            return;
+        }
+        mode = s.mode.to_u32() & 511;
+        real = std.sys.Fs.resolve(path)?; // the target of a link is replaced, the link stays
+    }
+    let dir = std.path.parent(real) ?? ".";
+    dir = if dir == "" { "." } else { dir };
+    let leaf = std.path.relative(dir, real);
+    sweep(dir, leaf);
+    provide { std.sys.Signals.Live } {
+        let part = std.path.join(dir, ".$leaf$MARK${std.sys.Process.pid()}");
+        try {
+            fill(part, mode, bytes)?;
+            std.sys.Fs.rename(part, real)?;
+        } catch {
+            std.sys.IoError { path: _, kind: .Other { code: 38 } } => {
+                // ENOSYS: signals cannot be watched here, so save without that
+                std.sys.Fs.write_atomic(real, bytes)?;
+            },
+            e => {
+                drop_file(part);
+                fail std.sys.IoError { path: path.clone(), kind: e.kind };
+            }
+        }
+    }
+}

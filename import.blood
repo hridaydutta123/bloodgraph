@@ -449,6 +449,7 @@ pub fn from_edge_list_file_dense(path: str, directed: bool, threads: u64) -> Opt
         offsets[v + 1] += offsets[v];
     }
     let m = offsets[n];
+    bloodgraph.memory.room(path, m * (if t > 1 { 12 } else { 8 }))?;
     let filled = Vec.zeroed_atomic_u32(m);
     let again = scan(fd, size, directed, header, t, cursor, filled);
     for p in again.view_of() {

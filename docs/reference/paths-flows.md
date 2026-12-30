@@ -77,7 +77,7 @@ component. **nx**: `nx.minimum_spanning_tree`.
 max-flow <g.bgraph> --from V --to W
 ```
 
-Edmonds–Karp with weights as capacities. Reports flow value and the
+Dinic's method, with weights as capacities. Reports flow value and the
 minimum cut's source-side size. **nx**: `nx.maximum_flow_value` +
 `nx.minimum_cut`.
 

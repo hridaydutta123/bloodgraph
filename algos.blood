@@ -1126,92 +1126,72 @@ pub fn pagerank_par(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_
 
 // ---- Strongly connected components (Tarjan, iterative) ----
 pub fn scc(g: view bloodgraph.graph.Graph) -> Components fails { std.NotFound } {
-    // iterative Tarjan. A vertex descends at most once per visit: pushing a
-    // child sets the scan cursor to end and the retire step is skipped when
-    // the call-stack top is no longer v. (0.0.23 note: flag reads inside a
-    // loop condition are loop-hoisted, so no boolean guards here.)
+    // A number is given to every vertex when it is first seen. `low` is the lowest number known to
+    // be reachable from it among the vertices whose component is still open; when that is its own
+    // number, everything opened since is one component.
     let n = g.n;
-    let index = Vec.filled<u64>(n, std.u64.MAX);
-    let low = Vec.filled<u64>(n, std.u64.MAX);
-    let on_stack = Vec.filled<bool>(n, false);
-    let labels = Vec.filled<u64>(n, std.u64.MAX);
-    let call_v = Vec.with_capacity<u64>(n + 8);
-    let call_i = Vec.with_capacity<u64>(n + 8);
-    let stack = Vec.with_capacity<u64>(n);
-    let counter = Vec.filled<u64>(1, 0);
-    let ncomp = Vec.filled<u64>(1, 0);
-    let largest = Vec.filled<u64>(1, 0);
+    let number = Vec.filled<u64>(n, INF);
+    let low = Vec.filled<u64>(n, 0);
+    let labels = Vec.filled<u64>(n, INF);
+    let next = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        next.push(g.offsets[v]);
+    }
+    let path = Vec.with_capacity<u64>(n);
+    let open = Vec.with_capacity<u64>(n);
+    let seen: u64 = 0;
+    let count: u64 = 0;
+    let largest: u64 = 0;
     for root in 0..n {
-        if index.get(root)? != std.u64.MAX {
+        if number[root] != INF {
             continue;
         }
-        index.set(root, counter.get(0)?)?;
-        low.set(root, counter.get(0)?)?;
-        counter.set(0, counter.get(0)? + 1)?;
-        stack.push(root);
-        on_stack.set(root, true)?;
-        call_v.clear();
-        call_i.clear();
-        call_v.push(root);
-        call_i.push(0);
-        while call_v.len() > 0 {
-            let v = call_v.get(call_v.len() - 1)?;
-            let pi = call_i.get(call_v.len() - 1)?;
-            let start = g.offsets.get(v)?;
-            let end = g.offsets.get(v + 1)?;
-            let i = pi;
-            while i < end {
-                let w = g.targets.get(i)?.to_u64();
-                if index.get(w)? == std.u64.MAX {
-                    index.set(w, counter.get(0)?)?;
-                    low.set(w, counter.get(0)?)?;
-                    counter.set(0, counter.get(0)? + 1)?;
-                    stack.push(w);
-                    on_stack.set(w, true)?;
-                    call_i.set(call_v.len() - 1, i + 1)?;
-                    call_v.push(w);
-                    call_i.push(g.offsets.get(w)?);
-                    i = end;
-                } else {
-                    if on_stack.get(w)? && index.get(w)? < low.get(v)? {
-                        low.set(v, index.get(w)?)?;
-                    }
-                    i += 1;
+        let into: Option<u64> = .Some(root);
+        while into is .Some(_) || path.len() > 0 {
+            if into is .Some(v) {
+                number[v] = seen;
+                low[v] = seen;
+                seen += 1;
+                path.push(v);
+                open.push(v);
+                into = .None;
+            }
+            let v = path[path.len() - 1];
+            while next[v] < g.offsets[v + 1] {
+                let w = g.targets[next[v]].to_u64();
+                next[v] += 1;
+                if number[w] == INF {
+                    into = .Some(w);
+                    break;
+                }
+                if labels[w] == INF {
+                    low[v] = std.num.min(low[v], number[w]);
                 }
             }
-            if call_v.get(call_v.len() - 1)? != v {
-                // descended: the child is on top; resume v later
+            if into is .Some(_) {
                 continue;
             }
-            // retire v: all arcs processed
-            call_v.pop()?;
-            call_i.pop()?;
-            if call_v.len() > 0 {
-                let parent = call_v.get(call_v.len() - 1)?;
-                if low.get(v)? < low.get(parent)? {
-                    low.set(parent, low.get(v)?)?;
-                }
+            let _ = path.pop()?;
+            if path.len() > 0 {
+                let up = path[path.len() - 1];
+                low[up] = std.num.min(low[up], low[v]);
             }
-            if low.get(v)? == index.get(v)? {
+            if low[v] == number[v] {
                 let size: u64 = 0;
                 loop {
-                    let w = stack.get(stack.len() - 1)?;
-                    stack.pop()?;
-                    on_stack.set(w, false)?;
-                    labels.set(w, ncomp.get(0)?)?;
+                    let w = open.pop()?;
+                    labels[w] = count;
                     size += 1;
                     if w == v {
                         break;
                     }
                 }
-                if size > largest.get(0)? {
-                    largest.set(0, size)?;
-                }
-                ncomp.set(0, ncomp.get(0)? + 1)?;
+                largest = std.num.max(largest, size);
+                count += 1;
             }
         }
     }
-    Components { labels: labels, count: ncomp.get(0)?, largest: largest.get(0)? }
+    Components { labels: labels, count: count, largest: largest }
 }
 
 // ---- HITS hubs & authorities (power iteration) ----
@@ -1460,8 +1440,6 @@ pub fn cuts(g: view bloodgraph.graph.Graph) -> Cuts fails { std.NotFound, AlgoEr
         low.set(root, counter.get(0)?)?;
         counter.set(0, counter.get(0)? + 1)?;
         root_children.set(root, 0)?;
-        call_v.clear();
-        call_i.clear();
         call_v.push(root);
         call_i.push(g.offsets.get(root)?);
         while call_v.len() > 0 {
@@ -1547,46 +1525,58 @@ fn arc_weight(g: view bloodgraph.graph.Graph, arc: u64) -> f64 {
     }
 }
 
-// ---- Dijkstra (O(n^2) selection; fine for CLI-scale graphs) ----
+// A queue that gives the smallest key first, and among equal keys the lowest vertex. An entry
+// is not removed when a better one comes in for its vertex: the reader skips it.
+struct Nearest {
+    heap: std.BinaryHeap<(u64, u64)>,
+}
+
+fn nearest() -> Nearest {
+    Nearest { heap: std.BinaryHeap.new<(u64, u64)>() }
+}
+
+// Whole numbers in the same order as the floats they stand for.
+fn in_order(x: f64) -> u64 {
+    let bits = x.to_bits();
+    if bits >> 63 == 1 { std.u64.MAX - bits } else { bits | (1u64 << 63) }
+}
+
+fn add(mut q: Nearest, key: f64, v: u64) {
+    q.heap.push((std.u64.MAX - in_order(key), std.u64.MAX - v));
+}
+
+fn take(mut q: Nearest) -> Option<u64> {
+    match q.heap.pop() {
+        .Some(top) => .Some(std.u64.MAX - top.1),
+        .None => .None,
+    }
+}
+
+// ---- Dijkstra ----
 pub fn dijkstra(g: view bloodgraph.graph.Graph, src: u64) -> Vec<f64> fails { std.NotFound } {
     let dist = Vec.filled<f64>(g.n, INF_D);
-    if g.n == 0 || src >= g.n {
+    if src >= g.n {
         return dist;
     }
     let done = Vec.filled<bool>(g.n, false);
-    dist.set(src, 0.0)?;
-    let it: u64 = 0;
-    while it < g.n {
-        // pick the closest unfinalized vertex
-        let best: u64 = std.u64.MAX;
-        let best = best;
-        let bv: f64 = INF_D;
-        for v in 0..g.n {
-            if done.get(v)? {
-                continue;
-            }
-            let d = dist.get(v)?;
-            if d < bv {
-                bv = d;
-                best = v;
+    dist[src] = 0.0;
+    let queue = nearest();
+    add(mut queue, 0.0, src);
+    while take(mut queue) is .Some(v) {
+        if done[v] {
+            continue;
+        }
+        done[v] = true;
+        for i in g.offsets[v]..g.offsets[v + 1] {
+            let w = g.targets[i].to_u64();
+            let d = dist[v] + arc_weight(g, i);
+            if d < dist[w] {
+                dist[w] = d;
+                if !done[w] {
+                    add(mut queue, d, w);
+                }
             }
         }
-        if best == std.u64.MAX {
-            break;
-        }
-        done.set(best, true)?;
-        let start = g.offsets.get(best)?;
-        let end = g.offsets.get(best + 1)?;
-        let i = start;
-        while i < end {
-            let w = g.targets.get(i)?.to_u64();
-            let nd = bv + arc_weight(g, i);
-            if nd < dist.get(w)? {
-                dist.set(w, nd)?;
-            }
-            i += 1;
-        }
-        it += 1;
     }
     dist
 }
@@ -1602,50 +1592,32 @@ pub fn mst(g: view bloodgraph.graph.Graph) -> Mst fails { std.NotFound, AlgoErro
         fail AlgoError.NeedsUndirected;
     }
     let out = Mst { total: 0.0, edges: 0 };
-    if g.n == 0 {
-        return out;
-    }
     let in_tree = Vec.filled<bool>(g.n, false);
     let key = Vec.filled<f64>(g.n, INF_D);
-    let root: u64 = 0;
-    let it: u64 = 0;
-    while it < g.n {
-        let best: u64 = std.u64.MAX;
-        let best = best;
-        let bv: f64 = INF_D;
-        for v in 0..g.n {
-            if in_tree.get(v)? {
-                continue;
-            }
-            let k = key.get(v)?;
-            if k < bv {
-                bv = k;
-                best = v;
-            }
+    let queue = nearest();
+    for root in 0..g.n {
+        if in_tree[root] {
+            continue;
         }
-        if best == std.u64.MAX {
-            // nothing left within reach: start the next component
-            while in_tree[root] {
-                root += 1;
+        let next: Option<u64> = .Some(root);
+        while next is .Some(v) {
+            if !in_tree[v] {
+                in_tree[v] = true;
+                if v != root {
+                    out.total += key[v];
+                    out.edges += 1;
+                }
+                for i in g.offsets[v]..g.offsets[v + 1] {
+                    let w = g.targets[i].to_u64();
+                    let x = arc_weight(g, i);
+                    if !in_tree[w] && x < key[w] {
+                        key[w] = x;
+                        add(mut queue, x, w);
+                    }
+                }
             }
-            best = root;
-        } else {
-            out.total += bv;
-            out.edges += 1;
+            next = take(mut queue);
         }
-        in_tree.set(best, true)?;
-        let start = g.offsets.get(best)?;
-        let end = g.offsets.get(best + 1)?;
-        let i = start;
-        while i < end {
-            let w = g.targets.get(i)?.to_u64();
-            let wt = arc_weight(g, i);
-            if !in_tree.get(w)? && wt < key.get(w)? {
-                key.set(w, wt)?;
-            }
-            i += 1;
-        }
-        it += 1;
     }
     out
 }
@@ -1708,7 +1680,7 @@ pub fn link_score(g: view bloodgraph.graph.Graph, a: u64, b: u64) -> LinkScore f
     }
 }
 
-// ---- Max-flow / min-cut (Edmonds-Karp on undirected-as-bidirectional) ----
+// ---- Max-flow / min-cut (Dinic; an undirected edge carries flow either way) ----
 // Weighted graphs use arc weights as capacities; unweighted default 1.0.
 pub struct Flow {
     pub max_flow: f64,
@@ -1717,88 +1689,110 @@ pub struct Flow {
 
 pub fn max_flow(g: view bloodgraph.graph.Graph, src: u64, dst: u64) -> Flow fails { std.NotFound } {
     let n = g.n;
-    let out = Flow { max_flow: 0.0, source_side: 0 };
-    if n == 0 || src >= n || dst >= n || src == dst {
-        return out;
+    if src >= n || dst >= n || src == dst {
+        return Flow { max_flow: 0.0, source_side: 0 };
     }
-    // dense residual matrix (CLI-scale graphs)
-    let cap = Vec.filled<f64>(n * n, 0.0);
-    for u in 0..n {
-        let start = g.offsets.get(u)?;
-        let end = g.offsets.get(u + 1)?;
-        let i = start;
-        while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            cap.set(u * n + v, cap.get(u * n + v)? + arc_weight(g, i))?;
-            i += 1;
+    // every arc also gets a way back, to undo flow: `back` is where that one is stored
+    let at = Vec.filled<u64>(n + 1, 0);
+    for v in 0..n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            at[v + 1] += 1;
+            at[w.to_u64() + 1] += 1;
         }
     }
-    let total = Vec.filled<f64>(1, 0.0);
-    // BFS augmenting paths
+    for v in 0..n {
+        at[v + 1] += at[v];
+    }
+    let first = at.clone();
+    let to = Vec.filled<u32>(2 * g.m, 0);
+    let back = Vec.filled<u64>(2 * g.m, 0);
+    let room = Vec.filled<f64>(2 * g.m, 0.0);
+    for v in 0..n {
+        for i in g.offsets[v]..g.offsets[v + 1] {
+            let w = g.targets[i].to_u64();
+            let there = at[v];
+            at[v] += 1;
+            let here = at[w];
+            at[w] += 1;
+            to[there] = w.to_u32();
+            to[here] = v.to_u32();
+            back[there] = here;
+            back[here] = there;
+            room[there] = arc_weight(g, i);
+        }
+    }
+    // Dinic: number the vertices by steps from the source, then send flow only one step
+    // further each time until nothing gets through; repeat until the target is cut off.
+    let total: f64 = 0.0;
+    let level = Vec.filled<u64>(n, INF);
+    let queue = Vec.with_capacity<u64>(n);
     loop {
-        let parent = Vec.filled<u64>(n, std.u64.MAX);
-        parent.set(src, src)?;
-        let queue = Vec.with_capacity<u64>(n);
+        for v in 0..n {
+            level[v] = INF;
+        }
+        level[src] = 0;
+        queue.clear();
         queue.push(src);
         let head: u64 = 0;
-        let head = head;
         while head < queue.len() {
-            let u = queue.get(head)?;
+            let v = queue[head];
             head += 1;
-            if u == dst {
-                break;
-            }
-            for v in 0..n {
-                if parent.get(v)? == std.u64.MAX && cap.get(u * n + v)? > 1e-12 {
-                    parent.set(v, u)?;
-                    queue.push(v);
+            for i in first[v]..first[v + 1] {
+                let w = to[i].to_u64();
+                if room[i] > 1e-12 && level[w] == INF {
+                    level[w] = level[v] + 1;
+                    queue.push(w);
                 }
             }
         }
-        if parent.get(dst)? == std.u64.MAX {
-            break;
+        if level[dst] == INF {
+            return Flow { max_flow: total, source_side: queue.len() };
         }
-        // bottleneck
-        let bottleneck = Vec.filled<f64>(1, INF_D);
-        let v = dst;
-        while v != src {
-            let p = parent.get(v)?;
-            let c = cap.get(p * n + v)?;
-            if c < bottleneck.get(0)? {
-                bottleneck.set(0, c)?;
+        let next = first.clone();
+        let path = Vec.new<u64>();
+        let v = src;
+        loop {
+            if v == dst {
+                let most: f64 = INF_D;
+                for i in path.view_of() {
+                    most = if room[i] < most { room[i] } else { most };
+                }
+                total += most;
+                // go on from the first arc this has filled
+                let keep = path.len();
+                for k in 0..path.len() {
+                    let i = path[k];
+                    room[i] -= most;
+                    room[back[i]] += most;
+                    if room[i] <= 1e-12 && k < keep {
+                        keep = k;
+                    }
+                }
+                v = to[back[path[keep]]].to_u64();
+                while path.len() > keep {
+                    let _ = path.pop()?;
+                }
             }
-            v = p;
-        }
-        // augment
-        v = dst;
-        while v != src {
-            let p = parent.get(v)?;
-            cap.set(p * n + v, cap.get(p * n + v)? - bottleneck.get(0)?)?;
-            cap.set(v * n + p, cap.get(v * n + p)? + bottleneck.get(0)?)?;
-            v = p;
-        }
-        total.set(0, total.get(0)? + bottleneck.get(0)?)?;
-    }
-    // source-side count on final residual
-    let reach = Vec.filled<bool>(n, false);
-    reach.set(src, true)?;
-    let queue = Vec.with_capacity<u64>(n);
-    queue.push(src);
-    let head: u64 = 0;
-    let head = head;
-    let side: u64 = 1;
-    while head < queue.len() {
-        let u = queue.get(head)?;
-        head += 1;
-        for v in 0..n {
-            if !reach.get(v)? && cap.get(u * n + v)? > 1e-12 {
-                reach.set(v, true)?;
-                side += 1;
-                queue.push(v);
+            while next[v] < first[v + 1] {
+                let i = next[v];
+                if room[i] > 1e-12 && level[to[i].to_u64()] == level[v] + 1 {
+                    break;
+                }
+                next[v] += 1;
+            }
+            if next[v] < first[v + 1] {
+                path.push(next[v]);
+                v = to[next[v]].to_u64();
+            } else if path.len() == 0 {
+                break;
+            } else {
+                // a dead end: step back and leave this arc out
+                let i = path.pop()?;
+                v = to[back[i]].to_u64();
+                next[v] += 1;
             }
         }
     }
-    Flow { max_flow: total.get(0)?, source_side: side }
 }
 
 fn n_of(g: view bloodgraph.graph.Graph) -> u64 {
@@ -2147,69 +2141,68 @@ pub fn local_efficiency(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.
     }
     let n = g.n;
     let out = Vec.filled<f64>(n, 0.0);
-    let in_subset = Vec.filled<bool>(n, false);
+    let number = Vec.filled<u64>(n, INF);
     for v in 0..n {
-        let vs = g.offsets.get(v)?;
-        let ve = g.offsets.get(v + 1)?;
-        if ve == vs {
+        let all = g.offsets[v + 1] - g.offsets[v];
+        if all < 2 {
             continue;
         }
-        // members: the neighbors of v, renumbered 0..nn-1
+        // the neighbors of v, numbered 0, 1, ..., and how often each is listed
         let members = Vec.new<u64>();
-        let i = vs;
-        while i < ve {
-            members.push(g.targets.get(i)?.to_u64());
-            i += 1;
+        let times = Vec.new<f64>();
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            let u = x.to_u64();
+            if number[u] == INF {
+                number[u] = members.len();
+                members.push(u);
+                times.push(1.0);
+            } else {
+                times[number[u]] += 1.0;
+            }
         }
-        let nn = members.len();
-        if nn < 2 {
-            continue;
+        // the links among them
+        let first = Vec.with_capacity<u64>(members.len() + 1);
+        first.push(0);
+        let to = Vec.new<u64>();
+        for u in members.view_of() {
+            for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+                if number[x.to_u64()] != INF {
+                    to.push(number[x.to_u64()]);
+                }
+            }
+            first.push(to.len());
         }
-        for m in members.view_of() {
-            in_subset.set(m, true)?;
-        }
-        // BFS from each member within the induced subgraph; accumulate
-        // 1/d over ordered pairs via a Vec cell (cross-loop f64 locals
-        // don't stick reliably on the 0.0.23 compiler)
-        let acc = Vec.filled<f64>(1, 0.0);
-        let src: u64 = 0;
-        while src < nn {
-            let s = members.get(src)?;
-            let d = Vec.filled<u64>(n, INF);
-            d.set(s, 0)?;
-            let queue = Vec.with_capacity<u64>(nn);
+        let near: f64 = 0.0;
+        let dist = Vec.filled<u64>(members.len(), INF);
+        let queue = Vec.with_capacity<u64>(members.len());
+        for s in 0..members.len() {
+            queue.clear();
             queue.push(s);
+            dist[s] = 0;
             let head: u64 = 0;
             while head < queue.len() {
-                let u = queue.get(head)?;
+                let u = queue[head];
                 head += 1;
-                let us = g.offsets.get(u)?;
-                let ue = g.offsets.get(u + 1)?;
-                let k = us;
-                while k < ue {
-                    let w = g.targets.get(k)?.to_u64();
-                    if in_subset.get(w)? && d.get(w)? == INF {
-                        d.set(w, d.get(u)? + 1)?;
+                if u != s {
+                    near += times[s] * times[u] / dist[u].to_f64();
+                }
+                for i in first[u]..first[u + 1] {
+                    let w = to[i];
+                    if dist[w] == INF {
+                        dist[w] = dist[u] + 1;
                         queue.push(w);
                     }
-                    k += 1;
                 }
             }
-            let t: u64 = 0;
-            while t < nn {
-                let member = members.get(t)?;
-                if member != s && d.get(member)? != INF && d.get(member)? > 0 {
-                    acc.set(0, acc.get(0)? + 1.0 / d.get(member)?.to_f64())?;
-                }
-                t += 1;
+            for u in queue.view_of() {
+                dist[u] = INF;
             }
-            src += 1;
         }
-        for m in members.view_of() {
-            in_subset.set(m, false)?;
+        for u in members.view_of() {
+            number[u] = INF;
         }
-        // nx divides by ALL ordered neighbor pairs (unreachable = 0)
-        out.set(v, acc.get(0)? / (nn.to_f64() * (nn.to_f64() - 1.0)))?;
+        // as NetworkX: over all ordered pairs of neighbors, out of reach counts as 0
+        out[v] = near / (all.to_f64() * (all.to_f64() - 1.0));
     }
     out
 }
@@ -2420,35 +2413,95 @@ pub struct DyadCensus {
 }
 
 pub fn dyad_census(g: view bloodgraph.graph.Graph) -> DyadCensus fails { std.NotFound } {
-    let n = g.n;
+    let t = ties(g, false);
     let mutual: u64 = 0;
-    let asymmetric: u64 = 0;
-    let null: u64 = 0;
-    let has_arc = Vec.filled<bool>(n * n, false);
-    for u in 0..n {
-        let start = g.offsets.get(u)?;
-        let end = g.offsets.get(u + 1)?;
-        let i = start;
-        while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            has_arc[u * n + v] = true;
-            i += 1;
-        }
-    }
-    for u in 0..n {
-        for v in (u + 1)..n {
-            let fwd = has_arc[u * n + v];
-            let bwd = has_arc[v * n + u];
-            if fwd && bwd {
-                mutual += 1;
-            } else if fwd || bwd {
-                asymmetric += 1;
-            } else {
-                null += 1;
+    let linked: u64 = 0;
+    for v in 0..g.n {
+        for x in t.items.view_of()[t.offsets[v]..t.offsets[v + 1]] {
+            if x / 4 > v {
+                linked += 1;
+                mutual += if x % 4 == 3 { 1 } else { 0 };
             }
         }
     }
-    DyadCensus { mutual: mutual, asymmetric: asymmetric, null: null }
+    let pairs = if g.n % 2 == 0 { g.n / 2 * (std.num.max(g.n, 1) - 1) } else { (g.n - 1) / 2 * g.n };
+    DyadCensus { mutual: mutual, asymmetric: linked - mutual, null: pairs - linked }
+}
+
+// The other end of every link of a vertex, in order and once each: 4 * vertex, plus 1 if an arc
+// goes out to it and 2 if one comes in. With `busiest_first` the vertices are renumbered, so that
+// a lower number means at least as many links.
+struct Ties {
+    offsets: Vec<u64>,
+    items: Vec<u64>,
+}
+
+fn ties(g: view bloodgraph.graph.Graph, busiest_first: bool) -> Ties {
+    let n = g.n;
+    let size = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            size[v] += 1;
+            size[w.to_u64()] += 1;
+        }
+    }
+    let name = Vec.with_capacity<u64>(n);
+    for v in 0..n {
+        name.push(v);
+    }
+    if busiest_first {
+        let order = Vec.with_capacity<(u64, u64)>(n);
+        for v in 0..n {
+            order.push((std.u64.MAX - size[v], v));
+        }
+        order.sort();
+        for k in 0..n {
+            name[order[k].1] = k;
+        }
+    }
+    let at = Vec.filled<u64>(n + 1, 0);
+    for v in 0..n {
+        at[name[v] + 1] = size[v];
+    }
+    for v in 0..n {
+        at[v + 1] += at[v];
+    }
+    let from = at.clone();
+    let all = Vec.filled<u64>(2 * g.m, 0);
+    for u in 0..n {
+        let v = name[u];
+        for x in g.targets.view_of()[g.offsets[u]..g.offsets[u + 1]] {
+            let w = name[x.to_u64()];
+            all[at[v]] = 4 * w + 1;
+            at[v] += 1;
+            all[at[w]] = 4 * v + 2;
+            at[w] += 1;
+        }
+    }
+    let offsets = Vec.with_capacity<u64>(n + 1);
+    offsets.push(0);
+    let items = Vec.with_capacity<u64>(2 * g.m);
+    let tmp = Vec.new<u64>();
+    for v in 0..n {
+        tmp.clear();
+        for x in all.view_of()[from[v]..from[v + 1]] {
+            if x / 4 != v {
+                tmp.push(x);
+            }
+        }
+        tmp.sort();
+        let start = items.len();
+        for x in tmp.view_of() {
+            let last = items.len();
+            if last > start && items[last - 1] / 4 == x / 4 {
+                items[last - 1] = items[last - 1] | x;
+            } else {
+                items.push(x);
+            }
+        }
+        offsets.push(items.len());
+    }
+    Ties { offsets: offsets, items: items }
 }
 
 // ---- Vertex strength: sum of arc weights for each vertex ----
@@ -2627,80 +2680,35 @@ pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, f64)> fails { std.
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
-    let n = g.n;
-    let max_deg: u64 = 0;
-    for v in 0..n {
+    let most: u64 = 0;
+    for v in 0..g.n {
+        most = std.num.max(most, bloodgraph.graph.degree(g, v));
+    }
+    // a vertex is in the club for every k below its degree, an edge for every k below the
+    // smaller degree of its two ends
+    let members = Vec.filled<u64>(most + 1, 0);
+    let edges = Vec.filled<u64>(most + 1, 0);
+    for v in 0..g.n {
         let d = bloodgraph.graph.degree(g, v);
-        if d > max_deg {
-            max_deg = d;
+        members[d] += 1;
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            if w.to_u64() > v {
+                edges[std.num.min(d, bloodgraph.graph.degree(g, w.to_u64()))] += 1;
+            }
         }
+    }
+    let k = most;
+    while k > 0 {
+        k -= 1;
+        members[k] += members[k + 1];
+        edges[k] += edges[k + 1];
     }
     let out = Vec.new();
-    // degree-sorted vertices (descending)
-    let sorted = Vec.filled<u64>(n, 0);
-    let degs = Vec.filled<u64>(n, 0);
-    for v in 0..n {
-        degs[v] = bloodgraph.graph.degree(g, v);
-    }
-    // simple counting sort (descending)
-    let count = Vec.filled<u64>(max_deg + 1, 0);
-    for v in 0..n {
-        count[degs[v]] += 1;
-    }
-    let acc: u64 = 0;
-    let acc = acc;
-    let start_at = Vec.filled<u64>(max_deg + 1, 0);
-    let d = max_deg + 1;
-    while d > 0 {
-        d -= 1;
-        start_at[d] = acc;
-        acc += count[d];
-    }
-    let order = Vec.filled<u64>(n, 0);
-    for v in 0..n {
-        order[start_at[degs[v]]] = v;
-        start_at[degs[v]] += 1;
-    }
-    // for each k from 0 to max_deg, count vertices with deg > k
-    // and edges among them
-    let k: u64 = 0;
-    while k <= max_deg {
-        // vertices with degree > k
-        let n_above = Vec.filled<bool>(n, false);
-        let cnt: u64 = 0;
-        for v in 0..n {
-            if degs[v] > k {
-                n_above[v] = true;
-                cnt += 1;
-            }
+    for k in 0..most {
+        let c = members[k + 1].to_f64();
+        if members[k + 1] >= 2 {
+            out.push((k, 2.0 * edges[k + 1].to_f64() / (c * (c - 1.0))));
         }
-        if cnt < 2 {
-            k += 1;
-            continue;
-        }
-        // count edges among them
-        let e_above: u64 = 0;
-        let e_above = e_above;
-        for u in 0..n {
-            if !n_above[u] { continue; }
-            let start = g.offsets.get(u)?;
-            let end = g.offsets.get(u + 1)?;
-            let i = start;
-            while i < end {
-                let v = g.targets.get(i)?.to_u64();
-                if n_above[v] && v > u {
-                    e_above += 1;
-                }
-                i += 1;
-            }
-        }
-        let phi_num: f64 = 2.0 * e_above.to_f64();
-        let phi_den: f64 = cnt.to_f64() * (cnt.to_f64() - 1.0);
-        if phi_den > 0.0 {
-            let phi = phi_num / phi_den;
-            out.push((k, phi));
-        }
-        k += 1;
     }
     out
 }
@@ -2794,32 +2802,7 @@ pub fn harmonic_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std
 // ---- Triad census: 16 Davis-Leinhardt types (directed graphs) ----
 // Vector ordering matches NetworkX triad_census:
 // 003 012 102 021D 021U 021C 111D 111U 030T 030C 201 120D 120U 120C 210 300
-// Enumerate every unordered connected pair (deduped), then every third
-// vertex; the pair is only counted when it is the lexicographically
-// smallest connected pair of its triple, so each triple is counted once.
-fn tc_search(sa: view bloodgraph.graph.Graph, lo0: u64, hi0: u64, key: u64) -> bool fails { std.NotFound } {
-    let mut_lo = lo0;
-    let mut_hi = hi0;
-    while mut_lo < mut_hi {
-        let mid = mut_lo + (mut_hi - mut_lo) / 2;
-        let t = sa.targets.get(mid)?.to_u64();
-        if t < key {
-            mut_lo = mid + 1;
-        } else if t > key {
-            mut_hi = mid;
-        } else {
-            return true;
-        }
-    }
-    false
-}
-
-fn tc_has_arc(sa: view bloodgraph.graph.Graph, a: u64, b: u64) -> bool fails { std.NotFound } {
-    let lo = sa.offsets.get(a)?;
-    let hi = sa.offsets.get(a + 1)?;
-    tc_search(sa, lo, hi, b)?
-}
-
+// Batagelj and Mrvar: look at every linked pair and at the vertices linked to either end.
 fn tc_type(ab: u64, ba: u64, ac: u64, ca: u64, bc: u64, cb: u64) -> u64 {
     // vertices a < b < c; ab = arc a->b exists (0/1), etc.
     let m_ab = ab * ba;
@@ -2902,68 +2885,68 @@ pub fn triad_census(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
     if !g.directed {
         fail AlgoError.NeedsDirected;
     }
-    // no triples exist below 3 vertices; also guards the C(n,3) arithmetic
-    // below from underflow on the empty graph
-    if g.n < 3 {
-        return Vec.filled<u64>(16, 0);
-    }
-    let sa = sort_adjacency(g)?;
+    let n = g.n;
     let census = Vec.filled<u64>(16, 0);
-    for u in 0..g.n {
-        let start = sa.offsets.get(u)?;
-        let end = sa.offsets.get(u + 1)?;
-        let i = start;
-        while i < end {
-            let v = sa.targets.get(i)?.to_u64();
-            let p = if v > u { u } else { v };
-            let q = if v > u { v } else { u };
-            // emit sorted pair (p, q) exactly once:
-            // - arc p->q found while scanning p (v > u): emit here
-            // - arc u->v with v < u: emit only if arc v->u is absent
-            let fresh = if v > u { true } else { !tc_has_arc(sa, v, u)? };
-            if fresh {
-                for w in 0..g.n {
-                    if w == p || w == q {
-                        continue;
-                    }
-                    // sorted triple x < y < z
-                    let x = if p < w { p } else { w };
-                    let z = if q > w { q } else { w };
-                    let y = p + q + w - x - z;
-                    let ab = if tc_has_arc(sa, x, y)? { 1 } else { 0 };
-                    let ba = if tc_has_arc(sa, y, x)? { 1 } else { 0 };
-                    let ac = if tc_has_arc(sa, x, z)? { 1 } else { 0 };
-                    let ca = if tc_has_arc(sa, z, x)? { 1 } else { 0 };
-                    let bc = if tc_has_arc(sa, y, z)? { 1 } else { 0 };
-                    let cb = if tc_has_arc(sa, z, y)? { 1 } else { 0 };
-                    let d_xy = ab + ba;
-                    let d_xz = ac + ca;
-                    // count only when (p, q) is the smallest connected pair
-                    let eligible = if p == x && q == y {
-                        true
-                    } else if p == x && q == z {
-                        d_xy == 0
-                    } else {
-                        d_xy == 0 && d_xz == 0
-                    };
-                    if eligible {
-                        let t = tc_type(ab, ba, ac, ca, bc, cb);
-                        census.set(t, census.get(t)? + 1)?;
-                    }
+    if n < 3 {
+        return census;
+    }
+    let t = ties(g, true);
+    let code = Vec.filled<u64>(n, 0);
+    for v in 0..n {
+        let mine = t.items.view_of()[t.offsets[v]..t.offsets[v + 1]];
+        // how many of v's links are still ahead, by kind
+        let ahead = [0u64, 0, 0, 0].to_vec();
+        for x in mine {
+            code[x / 4] = x % 4;
+            if x / 4 > v {
+                ahead[x % 4] += 1;
+            }
+        }
+        for x in mine {
+            let u = x / 4;
+            if u < v {
+                continue;
+            }
+            let uv = x % 4;
+            ahead[uv] -= 1;
+            // the third vertex w is linked to u: u has at most as many links as v
+            let alone = [ahead[0], ahead[1], ahead[2], ahead[3]].to_vec();
+            let either = mine.len() - 1;
+            for y in t.items.view_of()[t.offsets[u]..t.offsets[u + 1]] {
+                let w = y / 4;
+                if w == v {
+                    continue;
+                }
+                let vw = code[w];
+                if vw == 0 {
+                    either += 1;
+                } else if w > u {
+                    alone[vw] -= 1;
+                }
+                // each triple once: at its first linked pair
+                if w > u || w > v && vw == 0 {
+                    census[tc_type(uv % 2, uv / 2, vw % 2, vw / 2, y % 2, y % 4 / 2)] += 1;
                 }
             }
-            i += 1;
+            // w is linked to v only
+            for vw in 1..4 {
+                census[tc_type(uv % 2, uv / 2, vw % 2, vw / 2, 0, 0)] += alone[vw];
+            }
+            // w is linked to neither
+            census[if uv == 3 { 2 } else { 1 }] += n - either - 2;
+        }
+        for x in mine {
+            code[x / 4] = 0;
         }
     }
-    // pure-null triples (003) contain no connected pair and are never
-    // generated; derive them combinatorially: C(n,3) - counted
-    let counted: u64 = census.get(1)? + census.get(2)? + census.get(3)?
-        + census.get(4)? + census.get(5)? + census.get(6)? + census.get(7)?
-        + census.get(8)? + census.get(9)? + census.get(10)? + census.get(11)?
-        + census.get(12)? + census.get(13)? + census.get(14)? + census.get(15)?;
-    let npairs = g.n * (g.n - 1) / 2;
-    let all3 = npairs * (g.n - 2) / 3;
-    census.set(0, all3 - counted)?;
+    let counted: u64 = 0;
+    for x in census.view_of() {
+        counted += x;
+    }
+    // one of the two factors can be divided by 3
+    let pairs = if n % 2 == 0 { n / 2 * (n - 1) } else { (n - 1) / 2 * n };
+    let all = if pairs % 3 == 0 { pairs / 3 * (n - 2) } else { pairs * ((n - 2) / 3) };
+    census[0] = all - counted;
     census
 }
 
@@ -2988,6 +2971,7 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
     let delta = Vec.filled<f64>(n, 0.0);
     let done = Vec.filled<bool>(n, false);
     let order = Vec.with_capacity<u64>(n);
+    let queue = nearest();
     let si: u64 = 0;
     while si < s {
         let src = si * stride;
@@ -3002,22 +2986,10 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
         sigma.set(src, 1.0)?;
         // Dijkstra with path counting; finalization order doubles as the
         // dependency accumulation order (all predecessors finalize first)
-        let it = Vec.filled<u64>(1, 0);
-        while it.get(0)? < n {
-            let best = Vec.filled<u64>(1, std.u64.MAX);
-            let bv = Vec.filled<f64>(1, INF_D);
-            for v in 0..n {
-                if done.get(v)? {
-                    continue;
-                }
-                if dist.get(v)? < bv.get(0)? {
-                    bv.set(0, dist.get(v)?)?;
-                    best.set(0, v)?;
-                }
-            }
-            let b = best.get(0)?;
-            if b == std.u64.MAX {
-                break;
+        add(mut queue, 0.0, src);
+        while take(mut queue) is .Some(b) {
+            if done[b] {
+                continue;
             }
             done.set(b, true)?;
             order.push(b);
@@ -3039,10 +3011,10 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
                     let sb = sigma.get(b)?;
                     dist.set(w, nd)?;
                     sigma.set(w, sb)?;
+                    add(mut queue, nd, w);
                 }
                 i += 1;
             }
-            it.set(0, it.get(0)? + 1)?;
         }
         // back-propagate dependencies in reverse finalization order; clearing
         // `done` marks the vertices already handled, which are the only successors
@@ -3083,40 +3055,14 @@ pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound
         fail AlgoError.NeedsUndirected;
     }
     let colors = Vec.filled<u64>(g.n, std.u64.MAX);
-    // vertex order: degree descending, ties by index
-    let used = Vec.filled<bool>(g.n, false);
-    let order = Vec.with_capacity<u64>(g.n);
-    let cnt = Vec.filled<u64>(1, 0);
-    while cnt.get(0)? < g.n {
-        let best = Vec.filled<u64>(1, std.u64.MAX);
-        let bd = Vec.filled<u64>(1, 0);
-        for v in 0..g.n {
-            if used.get(v)? {
-                continue;
-            }
-            let d = bloodgraph.graph.degree(g, v);
-            if best.get(0)? == std.u64.MAX || d > bd.get(0)? {
-                // the MAX clause matters on all-degree-0 graphs (single
-                // vertex, no edges): a strict `>` alone never selects and
-                // every vertex would stay uncolored
-                bd.set(0, d)?;
-                best.set(0, v)?;
-            }
-        }
-        let b = best.get(0)?;
-        if b == std.u64.MAX {
-            break;
-        }
-        used.set(b, true)?;
-        order.push(b);
-        cnt.set(0, cnt.get(0)? + 1)?;
-    }
+    let order = rank_by_degree(g)?;
     let ncol = Vec.filled<u64>(1, 0);
     let oi: u64 = 0;
     while oi < order.len() {
         let v = order.get(oi)?;
         // neighbor color marks
-        let banned = Vec.filled<bool>(ncol.get(0)? + 1, false);
+        // with d neighbors one of the first d + 1 colors is free
+        let banned = Vec.filled<bool>(std.num.min(ncol.get(0)?, bloodgraph.graph.degree(g, v)) + 1, false);
         let start = g.offsets.get(v)?;
         let end = g.offsets.get(v + 1)?;
         let i = start;
@@ -3148,49 +3094,24 @@ pub fn independent_set(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.N
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
-    let in_set = Vec.filled<bool>(g.n, false);
-    let decided = Vec.filled<bool>(g.n, false);
-    let cnt = Vec.filled<u64>(1, 0);
-    while cnt.get(0)? < g.n {
-        // pick the smallest-degree undecided vertex
-        let best = Vec.filled<u64>(1, std.u64.MAX);
-        let bd = Vec.filled<u64>(1, std.u64.MAX);
-        for v in 0..g.n {
-            if decided.get(v)? {
-                continue;
-            }
-            let d = bloodgraph.graph.degree(g, v);
-            if d < bd.get(0)? {
-                bd.set(0, d)?;
-                best.set(0, v)?;
-            }
-        }
-        let b = best.get(0)?;
-        if b == std.u64.MAX {
-            break;
-        }
-        in_set.set(b, true)?;
-        decided.set(b, true)?;
-        cnt.set(0, cnt.get(0)? + 1)?;
-        let start = g.offsets.get(b)?;
-        let end = g.offsets.get(b + 1)?;
-        let i = start;
-        while i < end {
-            let w = g.targets.get(i)?.to_u64();
-            if !decided.get(w)? {
-                decided.set(w, true)?;
-                cnt.set(0, cnt.get(0)? + 1)?;
-            }
-            i += 1;
-        }
-    }
-    // compact: members first
-    let out = Vec.with_capacity<u64>(g.n);
+    let order = Vec.with_capacity<(u64, u64)>(g.n);
     for v in 0..g.n {
-        if in_set.get(v)? {
+        order.push((bloodgraph.graph.degree(g, v), v));
+    }
+    order.sort();
+    let decided = Vec.filled<bool>(g.n, false);
+    let out = Vec.new<u64>();
+    for x in order.view_of() {
+        let v = x.1;
+        if !decided[v] {
             out.push(v);
+            decided[v] = true;
+            for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                decided[w.to_u64()] = true;
+            }
         }
     }
+    out.sort();
     out
 }
 
@@ -3228,52 +3149,32 @@ pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
         fail AlgoError.NeedsUndirected;
     }
     let in_cover = Vec.filled<bool>(g.n, false);
-    let live_deg = Vec.filled<u64>(g.n, 0);
-    let remaining = Vec.filled<u64>(1, 0);
+    // always take the vertex with the most uncovered edges, the lowest one on a tie. The queue
+    // also holds counts that are out of date: those are skipped.
+    let live = Vec.with_capacity<u64>(g.n);
+    let queue: std.BinaryHeap<(u64, u64)> = std.BinaryHeap.new<(u64, u64)>();
     for v in 0..g.n {
-        live_deg.set(v, bloodgraph.graph.degree(g, v))?;
-        if bloodgraph.graph.degree(g, v) > 0 {
-            remaining.set(0, remaining.get(0)? + 1)?;
+        live.push(bloodgraph.graph.degree(g, v));
+        if live[v] > 0 {
+            queue.push((live[v], std.u64.MAX - v));
         }
     }
-    while remaining.get(0)? > 0 {
-        let best = Vec.filled<u64>(1, std.u64.MAX);
-        let bd = Vec.filled<u64>(1, 0);
-        for v in 0..g.n {
-            if in_cover.get(v)? || live_deg.get(v)? == 0 {
-                continue;
-            }
-            if live_deg.get(v)? > bd.get(0)? {
-                bd.set(0, live_deg.get(v)?)?;
-                best.set(0, v)?;
-            }
+    while queue.pop() is .Some(top) {
+        let v = std.u64.MAX - top.1;
+        if in_cover[v] || live[v] != top.0 {
+            continue;
         }
-        let b = best.get(0)?;
-        if b == std.u64.MAX {
-            break;
-        }
-        in_cover.set(b, true)?;
-        remaining.set(0, remaining.get(0)? - 1)?;
-        let start = g.offsets.get(b)?;
-        let end = g.offsets.get(b + 1)?;
-        let i = start;
-        while i < end {
-            let w = g.targets.get(i)?.to_u64();
-            if w == b {
-                // self-loop: b is already out of `remaining`; counting it
-                // again here would underflow the counter
-                i += 1;
-                continue;
-            }
-            if live_deg.get(w)? > 0 {
-                live_deg.set(w, live_deg.get(w)? - 1)?;
-                if live_deg.get(w)? == 0 {
-                    remaining.set(0, remaining.get(0)? - 1)?;
+        in_cover[v] = true;
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            let w = x.to_u64();
+            if w != v && live[w] > 0 {
+                live[w] -= 1;
+                if live[w] > 0 && !in_cover[w] {
+                    queue.push((live[w], std.u64.MAX - w));
                 }
             }
-            i += 1;
         }
-        live_deg.set(b, 0)?;
+        live[v] = 0;
     }
     // Greedy alone can be a log factor off. Both ends of a maximal matching
     // are never more than twice the optimum, so keep the smaller of the two.
@@ -3768,118 +3669,89 @@ pub fn distance_summary(g: view bloodgraph.graph.Graph) -> DistanceSummary fails
 }
 
 // ---- Greedy modularity communities (Clauset-Newman-Moore) ----
-// Repeatedly merge the community pair with the largest positive modularity
-// gain. Pair edge counts live in a Map keyed i*n+j (i<j); zero entries are
-// tombstones. Deterministic: ties break to the smallest key. O(merges * P)
-// where P is the current inter-community pair count.
+// Repeatedly merge the community pair with the largest positive modularity gain; ties go to the
+// lowest pair of communities, and a merged community keeps its lower number. Each community has
+// a table of its links to others. A queue holds every gain that was ever right; one that no
+// longer matches the tables is skipped.
 pub fn greedy_modularity(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
     let n = g.n;
-    if n == 0 {
-        return Vec.filled<u64>(0, 0);
-    }
     let m: f64 = (g.m / 2).to_f64();
-    let com = Vec.filled<u64>(n, 0);
-    let a = Vec.filled<f64>(n, 0.0);
+    let into = Vec.with_capacity<u64>(n);
+    let a = Vec.with_capacity<f64>(n);
+    let links = Vec.with_capacity<std.Map<u64, f64>>(n);
     for v in 0..n {
-        com.set(v, v)?;
-        a.set(v, bloodgraph.graph.degree(g, v).to_f64())?;
+        into.push(v);
+        a.push(bloodgraph.graph.degree(g, v).to_f64());
+        let mine: std.Map<u64, f64> = std.Map.new<u64, f64>();
+        for x in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            let w = x.to_u64();
+            if w != v {
+                mine.insert(w, (if mine.contains(w) { mine.get(w)? } else { 0.0 }) + 1.0);
+            }
+        }
+        links.push(mine);
     }
-    if m <= 0.0 {
-        // no edges: every vertex is its own community
-        return com;
-    }
-    let eij: std.Map<u64, f64> = std.Map.new<u64, f64>();
-    for u in 0..n {
-        let start = g.offsets.get(u)?;
-        let end = g.offsets.get(u + 1)?;
-        let i = start;
-        while i < end {
-            let v = g.targets.get(i)?.to_u64();
-            if v > u {
-                let key = u * n + v;
-                let cur = if eij.contains(key) { eij.get(key)? } else { 0.0 };
-                eij.insert(key, cur + 1.0);
-            }
-            i += 1;
-        }
-    }
-    // at most n-1 merges
-    let steps = Vec.filled<u64>(1, n);
-    let done = Vec.filled<bool>(1, false);
-    while !done.get(0)? && steps.get(0)? > 0 {
-        steps.set(0, steps.get(0)? - 1)?;
-        // best positive-gain pair (ties -> smallest key)
-        let bestk = Vec.filled<u64>(1, std.u64.MAX);
-        let bestg = Vec.filled<f64>(1, 0.0);
-        for k in eij.keys_view() {
-            let val = eij.get(k)?;
-            if val <= 0.0 {
-                continue;
-            }
-            let ci = k / n;
-            let cj = k % n;
-            let gain = val / m - a.get(ci)? * a.get(cj)? / (2.0 * m * m);
-            if gain > bestg.get(0)? || (gain == bestg.get(0)? && k < bestk.get(0)?) {
-                bestg.set(0, gain)?;
-                bestk.set(0, k)?;
-            }
-        }
-        let bk = bestk.get(0)?;
-        if bk == std.u64.MAX {
-            break;
-        }
-        let ci = bk / n;
-        let cj = bk % n;
-        // relabel community cj -> ci
-        for v in 0..n {
-            if com.get(v)? == cj {
-                com.set(v, ci)?;
-            }
-        }
-        // move cj's pair entries onto ci
-        let scratch = Vec.with_capacity<u64>(64);
-        for k in eij.keys_view() {
-            if eij.get(k)? <= 0.0 {
-                continue;
-            }
-            let ki = k / n;
-            let kj = k % n;
-            if ki == cj || kj == cj {
-                scratch.push(k);
-            }
-        }
-        for k in scratch.view_of() {
-            let val = eij.get(k)?;
-            let ki = k / n;
-            let kj = k % n;
-            let other = if ki == cj { kj } else { ki };
-            eij.insert(k, 0.0);
-            if other != ci {
-                let nk = if ci < other { ci * n + other } else { other * n + ci };
-                let cur = if eij.contains(nk) { eij.get(nk)? } else { 0.0 };
-                eij.insert(nk, cur + val);
-            }
-        }
-        a.set(ci, a.get(ci)? + a.get(cj)?)?;
-        a.set(cj, 0.0)?;
-    }
-    // compact labels
-    let relabel = Vec.filled<u64>(n, std.u64.MAX);
-    let nc = Vec.filled<u64>(1, 0);
+    let queue: std.BinaryHeap<(u64, u64)> = std.BinaryHeap.new<(u64, u64)>();
     for v in 0..n {
-        let c = com.get(v)?;
-        if relabel.get(c)? == std.u64.MAX {
-            let idx = nc.get(0)?;
-            relabel.set(c, idx)?;
-            nc.set(0, idx + 1)?;
+        for w in links[v].keys_view() {
+            if w > v {
+                let gain = links[v].get(w)? / m - a[v] * a[w] / (2.0 * m * m);
+                if gain > 0.0 {
+                    queue.push((gain.to_bits(), std.u64.MAX - (v * n + w)));
+                }
+            }
         }
     }
-    let out = Vec.filled<u64>(n, 0);
-    for v in 0..n {
-        out.set(v, relabel.get(com.get(v)?)?)?;
+    while queue.pop() is .Some(top) {
+        let key = std.u64.MAX - top.1;
+        let ci = key / n;
+        let cj = key % n;
+        if into[ci] != ci || into[cj] != cj || !links[ci].contains(cj) {
+            continue;
+        }
+        let gain = links[ci].get(cj)? / m - a[ci] * a[cj] / (2.0 * m * m);
+        if gain.to_bits() != top.0 {
+            continue;
+        }
+        into[cj] = ci;
+        let moved = Vec.new<(u64, f64)>();
+        for w in links[cj].keys_view() {
+            moved.push((w, links[cj].get(w)?));
+        }
+        links[cj] = std.Map.new<u64, f64>();
+        for x in moved.view_of() {
+            let w = x.0;
+            links[w].remove(cj);
+            if w != ci {
+                let sum = x.1 + (if links[ci].contains(w) { links[ci].get(w)? } else { 0.0 });
+                links[ci].insert(w, sum);
+                links[w].insert(ci, sum);
+            }
+        }
+        a[ci] += a[cj];
+        a[cj] = 0.0;
+        for w in links[ci].keys_view() {
+            let gain = links[ci].get(w)? / m - a[ci] * a[w] / (2.0 * m * m);
+            if gain > 0.0 {
+                let lo = std.num.min(ci, w);
+                let hi = std.num.max(ci, w);
+                queue.push((gain.to_bits(), std.u64.MAX - (lo * n + hi)));
+            }
+        }
     }
-    out
+    // a community was always merged into a lower number, so its own label is known by then
+    let label = Vec.with_capacity<u64>(n);
+    let count: u64 = 0;
+    for v in 0..n {
+        if into[v] == v {
+            label.push(count);
+            count += 1;
+        } else {
+            label.push(label[into[v]]);
+        }
+    }
+    label
 }

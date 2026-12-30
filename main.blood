@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.43.0";
+pub const VERSION: str = "bloodgraph 0.44.0";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }
@@ -159,6 +159,8 @@ structure:
   max-flow <g.bgraph> --from V --to W     Edmonds-Karp, weighted capacities
   articulation <g.bgraph>                 articulation points
   bridges <g.bgraph>                      bridge edges
+  coloring <g.bgraph> [--membership]      colors so that no edge joins two alike (greedy)
+  independent-set | matching | vertex-cover <g.bgraph>    greedy; the cover is at most twice the smallest
 
 communities:
   communities <g.bgraph> [--algorithm louvain|label-prop|greedy] [--membership]
@@ -580,7 +582,7 @@ fn set_value(mut opts: Opts, a: str, v: str) needs { std.sys.Stdio } fails { Cli
 
 // ---------- shared helpers ----------
 
-fn load_graph(path: str, threads: u64) -> bloodgraph.graph.Graph needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
+fn load_graph(path: str, threads: u64) -> bloodgraph.graph.Graph needs { std.sys.Fs, std.tasks.Tasks, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
     bloodgraph.graph.load(path, threads)?
 }
 
@@ -724,7 +726,8 @@ fn other_format(path: str) -> bool {
     bloodgraph.import.is_graphml(path) || bloodgraph.import.is_pajek(path) || bloodgraph.import.is_dot(path) || bloodgraph.import.is_nodelink(path)
 }
 
-fn read_other(path: str, directed: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs, std.sys.Stdio } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, std.Malformed, std.io.TooLong, std.json.Bad } {
+fn read_other(path: str, directed: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, std.Malformed, std.io.TooLong, std.json.Bad } {
+    bloodgraph.memory.room_for_file(path, 8)?;
     let kind = if bloodgraph.import.is_pajek(path) { "Pajek" } else if bloodgraph.import.is_dot(path) { "DOT" } else if bloodgraph.import.is_nodelink(path) { "node-link JSON" } else { "GraphML" };
     try {
         if bloodgraph.import.is_pajek(path) {
@@ -745,14 +748,14 @@ fn read_other(path: str, directed: bool) -> bloodgraph.graph.Graph needs { std.s
     }
 }
 
-fn cmd_convert(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, std.Malformed, std.io.TooLong, std.json.Bad } {
+fn cmd_convert(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, std.Malformed, std.io.TooLong, std.json.Bad } {
     let g = read_other(p.input, p.opts.directed)?;
     bloodgraph.graph.save(g, p.opts.out)?;
     std.sys.Stdio.eprintln("converted: n=${g.n} m=${g.m} -> ${p.opts.out}");
     0
 }
 
-fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
+fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, std.json.Bad } {
     let t = std.time.Timer.start();
     if other_format(p.input) {
         if p.opts.simple || p.opts.compact || p.opts.model != "" {
@@ -820,7 +823,7 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
     0
 }
 
-fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed } {
+fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed } {
     let out = if p.opts.out == "" { "graph.bgraph" } else { p.opts.out };
     let made = p.opts.model;
     if made != "configuration" && p.opts.nodes == 0 {
@@ -829,6 +832,10 @@ fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Cloc
     if made == "complete" && p.opts.nodes > 100000 {
         usage("a complete network of ${p.opts.nodes} vertices has ${p.opts.nodes.to_f64() * (p.opts.nodes.to_f64() - 1.0)} arcs. The limit is 100000 vertices")?;
     }
+    // every vertex takes 8 bytes and every link at least 4
+    let each = if made == "" || made == "barabasi-albert" || made == "random-regular" || made == "watts-strogatz" { std.num.min(p.opts.m, std.u32.MAX.to_u64()) } else { 0 };
+    let vertices = std.num.min(p.opts.nodes, 1000000000000);
+    bloodgraph.memory.room("this network", vertices * std.num.min(8 + each * 4, 1000000))?;
     let t = std.time.Timer.start();
     let g = if p.opts.model == "watts-strogatz" {
         bloodgraph.generate.watts_strogatz(p.opts.nodes, p.opts.m, p.opts.prob, p.opts.seed)?
@@ -1081,7 +1088,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
 }
 
 // Runs one command on a loaded graph. `gi` keeps the reversed arcs once they are needed.
-fn answer(p: Parsed, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+fn answer(p: Parsed, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     let opts = p.opts.clone();
     if opts.has_from && p.cmd != "pagerank" {
         opts.from = find_vertex(g, opts.from_name)?;
@@ -1097,10 +1104,15 @@ fn answer(p: Parsed, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Gr
             }
         }
     }
+    // the least these two were seen to take, per link
+    if c == "ktruss" || c == "communities" && p.opts.model == "" {
+        bloodgraph.memory.room("$c on this network", g.m * (if c == "ktruss" { 28 } else if p.opts.threads > 1 { 8 } else { 5 }))?;
+    }
     // an undirected graph is its own reverse, but reciprocity needs sorted lists
     let as_is = !g.directed && p.cmd != "reciprocity";
     if !as_is && wants_incoming(p) && gi.n != g.n {
         let t0 = std.perf.now_ns();
+        bloodgraph.memory.room("$c on this network", g.m * 4 + g.n * 8)?;
         gi = bloodgraph.kernels.transpose(g, p.opts.threads);
         lap(p, "reverse", t0);
     }
@@ -1237,7 +1249,7 @@ fn shares_of(move w: Vec<f64>) -> Vec<f64> needs { std.sys.Stdio } fails { CliEr
 
 // For `pagerank --from A,B`: the share of each vertex, together 1. Empty without --from.
 // --from-shares FILE has a weight for every vertex, as 64-bit floats; the Python package uses it.
-fn restarts(p: Parsed, g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.sys.Fs, std.sys.Stdio } fails { CliErr, std.sys.IoError } {
+fn restarts(p: Parsed, g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } fails { CliErr, std.sys.IoError } {
     let out = Vec.new<f64>();
     if p.opts.from_shares != "" {
         let raw = std.sys.Fs.read(p.opts.from_shares)?;
@@ -1297,7 +1309,7 @@ fn restarts(p: Parsed, g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.s
     shares_of(move out)?
 }
 
-fn cmd_truss(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound } {
+fn cmd_truss(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound } {
     if (p.opts.k > 0) != (p.opts.out != "") {
         usage("ktruss saves a K-truss with both --k K and -o FILE; without them it lists the truss number of every edge")?;
     }
@@ -1341,7 +1353,7 @@ fn has_raw(p: Parsed) -> bool {
 }
 
 // `gi` holds g with its arcs reversed, for the commands `wants_incoming` names.
-fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
+fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     if p.cmd == "plan" {
         return cmd_plan(p, g)?;
     }
@@ -1707,7 +1719,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
                     i += 1;
                 }
             }
-            std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+            bloodgraph.files.put(p.opts.out, buf.view_of())?;
             std.sys.Stdio.eprintln("exported Pajek (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
             return 0;
         }
@@ -1738,7 +1750,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
                 }
             }
             buf.push_str("}\n");
-            std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+            bloodgraph.files.put(p.opts.out, buf.view_of())?;
             std.sys.Stdio.eprintln("exported DOT (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
             return 0;
         }
@@ -1768,7 +1780,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
                     i += 1;
                 }
             }
-            std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+            bloodgraph.files.put(p.opts.out, buf.view_of())?;
             std.sys.Stdio.eprintln("exported weighted CSV (${g.n} vertices, ${g.m} arcs) -> ${p.opts.out}");
             return 0;
         }
@@ -1810,7 +1822,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
             }
         }
         buf.push_str("]}");
-        std.sys.write_text(p.opts.out, buf.view_of().to_str()?)?;
+        bloodgraph.files.put(p.opts.out, buf.view_of())?;
         std.sys.Stdio.eprintln("exported node-link JSON (${g.n} nodes, ${g.m} arcs) -> ${p.opts.out}");
         return 0;
     }
@@ -2587,7 +2599,7 @@ if p.cmd == "dyad-census" {
 // single graph load. Default output is markdown on stdout; --html wraps the
 // same content in a self-contained page that embeds an inline network SVG
 // for graphs up to 2000 vertices.
-fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock, std.sys.Fs } fails { std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.import.ImportError, std.NotFound, std.Malformed, CliErr } {
+fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.tasks.Tasks, std.sys.Stdio, std.sys.Clock, std.sys.Fs, std.sys.Process } fails { std.sys.IoError, bloodgraph.algos.AlgoError, bloodgraph.import.ImportError, std.NotFound, std.Malformed, CliErr } {
     let t = std.time.Timer.start();
 
     // ---- degree summary (mirrors cmd_stats) ----
@@ -2787,7 +2799,7 @@ fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.tasks
     }
     let text = buf.view_of().to_str()?;
     if p.opts.out != "" {
-        std.sys.write_text(p.opts.out, text)?;
+        bloodgraph.files.put(p.opts.out, std.bytes.of_str(text))?;
         std.sys.Stdio.eprintln("wrote report (${g.n} vertices, ${ms} ms) -> ${p.opts.out}");
     } else {
         std.sys.Stdio.write_out(text)?;
@@ -2927,6 +2939,8 @@ fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Std
     r.push("");
     r.push("resident while loaded");
     rows.push(r);
+    // loading holds the file and the network at the same time
+    sum = std.num.max(sum, 2 * total);
     let r2 = Vec.new<str>();
     r2.push("TOTAL");
     r2.push("$sum");
@@ -2938,7 +2952,7 @@ fn cmd_plan(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Std
 }
 
 // Declarative pipeline: graph, format, threads, algorithms list.
-fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err, std.json.Bad } {
+fn cmd_run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow, bloodgraph.minitoml.Err, std.json.Bad } {
     let opts = default_opts();
     opts.threads = p.opts.threads;
     opts.profile = p.opts.profile;
@@ -3005,7 +3019,14 @@ pub fn main() -> u8 needs { std.sys.Stdio, std.sys.Fs, std.sys.Env, std.sys.Cloc
 fn outcome(args: Vec<str>, loaded: bool, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } {
     try {
         let p = parse_args(args)?;
-        if loaded { answer(p, g, mut gi)? } else { run(p)? }
+        if loaded {
+            answer(p, g, mut gi)?
+        } else {
+            if p.opts.out != "" || p.cmd == "generate" {
+                bloodgraph.files.shield();
+            }
+            run(p)?
+        }
     } catch {
         CliErr.Exited => 0,
         CliErr.Usage => 2,
@@ -3059,6 +3080,11 @@ fn outcome(args: Vec<str>, loaded: bool, g: view bloodgraph.graph.Graph, mut gi:
             1
         },
         std.sys.IoError { path, kind } => {
+            // memory.room() has put the whole message in the path
+            if kind == (std.sys.IoKind.Other { code: bloodgraph.memory.SHORT }) {
+                std.sys.Stdio.eprintln("bloodgraph: $path");
+                return 1;
+            }
             let why = std.sys.IoKind.message(kind);
             std.sys.Stdio.eprintln("bloodgraph: ${if path == "" { "" } else { "$path: " }}$why");
             1

@@ -95,8 +95,10 @@ fn seal(sum: u64, n: u64, m: u64, flags: u8) -> u64 {
     if y == 0 { 1 } else { y }
 }
 
-pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoError } {
-    let out = std.bytes.Bytes.with_capacity(24 + (g.n + 1) * 8 + g.m * 4 + 16);
+pub fn save(g: view Graph, path: str) needs { std.sys.Fs, std.sys.Process, std.sys.Stdio } fails { std.sys.IoError } {
+    let size = 24 + (g.n + 1) * 8 + g.m * 4 + 16;
+    bloodgraph.memory.room(path, size)?;
+    let out = std.bytes.Bytes.with_capacity(size);
     out.push_bytes(MAGIC);
     out.push_u64_le(g.n);
     out.push_u64_le(g.m);
@@ -157,10 +159,11 @@ pub fn save(g: view Graph, path: str) needs { std.sys.Fs } fails { std.sys.IoErr
         out.push_u32_le(t);
     }
     out.push_bytes(tail);
-    std.sys.Fs.write(path, std.bytes.Bytes.into_vec(move out))?
+    bloodgraph.files.put(path, out.view_of())?
 }
 
 pub fn load(path: str, threads: u64) -> Graph needs { std.sys.Fs, std.tasks.Tasks } fails { std.sys.IoError, bloodgraph.graph.IoError, std.Malformed } {
+    bloodgraph.memory.room_for_file(path, 8)?;
     let raw = std.sys.Fs.read(path)?;
     loop (i: u64 = 0) {
         if i >= 8 || i >= raw.len() { break; }

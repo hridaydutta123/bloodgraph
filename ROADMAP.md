@@ -28,16 +28,18 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 
 ## 0.44: hard conditions
 
-- [ ] Full disk, too little memory and interrupted runs leave no half-written files and give a message.
-- [ ] Every file reader survives damaged input.
-- [ ] Networks of 100 million edges or more pass on a PC with 32 GB of memory.
+- [x] Full disk, too little memory and interrupted runs leave no half-written files and give a message.
+- [x] Every file reader survives damaged input.
+- [x] Networks of 100 million edges or more pass on a PC with 32 GB of memory.
+- [x] Every command is timed at growing sizes, and none gets slower much faster than the network grows, except
+      those that visit every pair of vertices by definition.
 
 ## 1.0 release candidate, then 1.0
 
 - [ ] Commands, options, output columns, exit codes, Python functions and the `.bgraph` format are written
       down as stable, and a test fails if one changes.
 - [ ] Files written by earlier versions still open.
-- [ ] A guide for people coming from NetworkX.
+- [x] A guide for people coming from NetworkX.
 - [ ] The candidate installs from PyPI on Linux, Windows and Mac. Then only fixes until 1.0.
 
 Try the candidate on your own networks and [tell us](https://github.com/hridaydutta123/bloodgraph/issues)
