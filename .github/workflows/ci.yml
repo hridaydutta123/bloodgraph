@@ -55,7 +55,7 @@ jobs:
       - name: Build
         run: |
           for i in 1 2 3 4 5; do
-            if blood build; then exit 0; fi
+            if bash scripts/portable_build.sh bloodgraph; then exit 0; fi
             echo "retrying"
           done
           exit 1

@@ -8,7 +8,8 @@ clang=$(command -v clang)
 lld=$(clang -print-prog-name=ld.lld)
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT
-# blood asks clang where ld.lld is, then runs it directly
+# blood picks clang or clang-N, takes the ld.lld it names or the one beside it,
+# and runs that directly
 cat > "$dir/clang" <<EOF
 #!/bin/sh
 for a in "\$@"; do
@@ -21,6 +22,8 @@ cat > "$dir/ld.lld" <<EOF
 exec "$lld" "\$@" -z nopack-relative-relocs
 EOF
 chmod +x "$dir/clang" "$dir/ld.lld"
+major=$("$clang" -dumpversion | cut -d. -f1)
+cp "$dir/clang" "$dir/clang-$major"
 rm -f "$1"
 PATH="$dir:$PATH" blood build -o "$1"
 if readelf -V "$1" | grep -q DT_RELR; then
