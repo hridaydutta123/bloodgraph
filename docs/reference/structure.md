@@ -11,7 +11,7 @@ emit a `metric`/`value` table (JSON: `{"metric": ..., "value": ...}`).
 
 | Command | Signature | Algorithm | nx |
 |---|---|---|---|
-| `components` | `components <g>` | union-find | `nx.connected_components` |
+| `components` | `components <g> [--membership]` | union-find; `--membership` lists each vertex | `nx.connected_components` |
 | `strongly-connected` | `strongly-connected <g>` | iterative Tarjan | `nx.strongly_connected_components` |
 | `bipartite` | `bipartite <g> [--membership]` | BFS 2-coloring; reports odd-cycle conflict | `nx.is_bipartite` |
 | `bipartite-projection` | `bipartite-projection <g> [--side 0] -o out.bgraph` | weighted one-mode projection | `nx.weighted_projected_graph` |

@@ -20,7 +20,7 @@ description: "82 commands in 10 families, with one consistent interface."
 | Centrality | `degree` `pagerank` `hits` `betweenness` `edge-betweenness` `closeness` `closeness-weighted` `harmonic` `eigenvector` `katz` `constraint` `strength` `average-neighbor-degree` | [centrality](centrality.md) |
 | Structure | `components` `strongly-connected` `triangles` `clustering` `transitivity` `kcore` `assortativity` `reciprocity` `dyad-census` `triad-census` `density` `diameter` `radius` `center` `periphery` `eccentricity` `average-path-length` `wiener-index` `efficiency` `efficiency-per-vertex` `small-world` `spectral-radius` `bipartite` `bipartite-projection` `powerlaw-fit` `degree-distribution` `rich-club` | [structure](structure.md) |
 | Communities | `communities` `conductance` `coverage` `modularity-score` | [communities](communities.md) |
-| Paths & flows | `shortest-path` `dijkstra` `mst` `max-flow` `has-cycle` `reachability` `neighbors` `edges` | [paths-flows](paths-flows.md) |
+| Paths & flows | `shortest-path` `bfs` `dijkstra` `mst` `max-flow` `has-cycle` `reachability` `neighbors` `edges` | [paths-flows](paths-flows.md) |
 | Structure search | `coloring` `independent-set` `matching` `vertex-cover` | [structure-search](structure-search.md) |
 | Link prediction & robustness | `link-score` `link-prediction` `robustness` `articulation` `bridges` | [link-robustness](link-robustness.md) |
 | Transform & run | `filter` `sample` `analyze` `run` `benchmark` `plan` | [transform-run](transform-run.md) |

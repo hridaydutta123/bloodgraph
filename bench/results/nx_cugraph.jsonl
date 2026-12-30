@@ -1,0 +1,75 @@
+{"graph": "netscience", "algo": "pagerank", "bloodgraph": 0.00866, "nx_cugraph": 0.00269, "why": null, "published_gpu": 0.003885, "published_networkx": 0.006589}
+{"graph": "netscience", "algo": "hits", "bloodgraph": 0.01316, "nx_cugraph": 0.00295, "why": null, "published_gpu": 0.00428, "published_networkx": 0.0072900000000000005}
+{"graph": "netscience", "algo": "eigenvector_centrality", "bloodgraph": 0.01116, "nx_cugraph": 0.00269, "why": null, "published_gpu": 0.003866, "published_networkx": 0.028642}
+{"graph": "netscience", "algo": "katz_centrality", "bloodgraph": 0.00736, "nx_cugraph": null, "why": "did not converge", "published_gpu": 0.034534999999999996, "published_networkx": 4.219}
+{"graph": "netscience", "algo": "out_degree_centrality", "bloodgraph": 0.00204, "nx_cugraph": 0.00023, "why": null, "published_gpu": 0.000634436, "published_networkx": 0.00028739}
+{"graph": "netscience", "algo": "betweenness_centrality, k=10", "bloodgraph": 0.00362, "nx_cugraph": 0.00575, "why": null, "published_gpu": 0.019923, "published_networkx": 0.005449}
+{"graph": "netscience", "algo": "betweenness_centrality, k=100", "bloodgraph": 0.00389, "nx_cugraph": 0.00645, "why": null, "published_gpu": 0.177676, "published_networkx": 0.04245}
+{"graph": "netscience", "algo": "is_weakly_connected", "bloodgraph": 0.00435, "nx_cugraph": 0.01111, "why": null, "published_gpu": 0.031511, "published_networkx": 2.8766999999999997e-05}
+{"graph": "netscience", "algo": "number_weakly_connected_components", "bloodgraph": 0.00422, "nx_cugraph": 0.0112, "why": null, "published_gpu": 0.031745, "published_networkx": 0.001296}
+{"graph": "netscience", "algo": "weakly_connected_components", "bloodgraph": 0.00474, "nx_cugraph": 0.01366, "why": null, "published_gpu": 0.036601, "published_networkx": 0.0012749999999999999}
+{"graph": "netscience", "algo": "overall_reciprocity", "bloodgraph": 0.00514, "nx_cugraph": 0.00065, "why": null, "published_gpu": 0.001944, "published_networkx": 0.015359000000000001}
+{"graph": "netscience", "algo": "single_source_shortest_path_length", "bloodgraph": 0.00345, "nx_cugraph": 0.0034, "why": null, "published_gpu": 0.005613000000000001, "published_networkx": 0.000235942}
+{"graph": "netscience", "algo": "descendants", "bloodgraph": 0.0035, "nx_cugraph": 0.00332, "why": null, "published_gpu": 0.005552, "published_networkx": 0.000325657}
+{"graph": "netscience", "algo": "triangles", "bloodgraph": 0.00447, "nx_cugraph": 0.00329, "why": null, "published_gpu": 0.008105000000000001, "published_networkx": 0.005069}
+{"graph": "netscience", "algo": "clustering", "bloodgraph": 0.00465, "nx_cugraph": 0.00374, "why": null, "published_gpu": 0.009162000000000002, "published_networkx": 0.014618}
+{"graph": "netscience", "algo": "average_clustering", "bloodgraph": 0.00483, "nx_cugraph": 0.0037, "why": null, "published_gpu": 0.009212999999999999, "published_networkx": 0.014917999999999999}
+{"graph": "netscience", "algo": "transitivity", "bloodgraph": 0.00444, "nx_cugraph": 0.00367, "why": null, "published_gpu": 0.009115999999999999, "published_networkx": 0.015338}
+{"graph": "netscience", "algo": "core_number", "bloodgraph": 0.00398, "nx_cugraph": 0.00568, "why": null, "published_gpu": 0.010652, "published_networkx": 0.002372}
+{"graph": "netscience", "algo": "louvain_communities", "bloodgraph": 0.00559, "nx_cugraph": 0.01517, "why": null, "published_gpu": 0.029185, "published_networkx": 0.07236100000000001}
+{"graph": "amazon0302", "algo": "pagerank", "bloodgraph": 0.0407, "nx_cugraph": 0.02634, "why": null, "published_gpu": 0.037065, "published_networkx": 2.828}
+{"graph": "amazon0302", "algo": "hits", "bloodgraph": 0.91605, "nx_cugraph": null, "why": "did not converge", "published_gpu": null, "published_networkx": null}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "bloodgraph": 2.0859, "nx_cugraph": 0.03601, "why": null, "published_gpu": null, "published_networkx": null}
+{"graph": "amazon0302", "algo": "katz_centrality", "bloodgraph": 0.08189, "nx_cugraph": 0.02677, "why": null, "published_gpu": 0.038376, "published_networkx": 24.87}
+{"graph": "amazon0302", "algo": "out_degree_centrality", "bloodgraph": 0.05596, "nx_cugraph": 0.02106, "why": null, "published_gpu": 0.027227, "published_networkx": 0.05869100000000001}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=10", "bloodgraph": 0.07646, "nx_cugraph": 0.06081, "why": null, "published_gpu": 0.250186, "published_networkx": 14.256}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=100", "bloodgraph": 0.48905, "nx_cugraph": 0.24538, "why": null, "published_gpu": 2.197, "published_networkx": 110.614}
+{"graph": "amazon0302", "algo": "is_weakly_connected", "bloodgraph": 0.01689, "nx_cugraph": 0.01619, "why": null, "published_gpu": 0.049747, "published_networkx": 0.46972500000000006}
+{"graph": "amazon0302", "algo": "number_weakly_connected_components", "bloodgraph": 0.01783, "nx_cugraph": 0.01639, "why": null, "published_gpu": 0.049599, "published_networkx": 0.493798}
+{"graph": "amazon0302", "algo": "weakly_connected_components", "bloodgraph": 0.04341, "nx_cugraph": 0.02175, "why": null, "published_gpu": 0.06423999999999999, "published_networkx": 0.493186}
+{"graph": "amazon0302", "algo": "overall_reciprocity", "bloodgraph": 0.02325, "nx_cugraph": 0.00153, "why": null, "published_gpu": 0.008032000000000001, "published_networkx": 4.525}
+{"graph": "amazon0302", "algo": "single_source_shortest_path_length", "bloodgraph": 0.03846, "nx_cugraph": 0.02202, "why": null, "published_gpu": 0.044572, "published_networkx": 0.280148}
+{"graph": "amazon0302", "algo": "descendants", "bloodgraph": 0.04001, "nx_cugraph": 0.01546, "why": null, "published_gpu": 0.032708, "published_networkx": 1.259}
+{"graph": "amazon0302", "algo": "triangles", "bloodgraph": 0.03772, "nx_cugraph": 0.02227, "why": null, "published_gpu": 0.045977, "published_networkx": 2.591}
+{"graph": "amazon0302", "algo": "clustering", "bloodgraph": 0.0422, "nx_cugraph": 0.02626, "why": null, "published_gpu": 0.049747, "published_networkx": 6.775}
+{"graph": "amazon0302", "algo": "average_clustering", "bloodgraph": 0.04322, "nx_cugraph": 0.01287, "why": null, "published_gpu": 0.022988, "published_networkx": 6.745}
+{"graph": "amazon0302", "algo": "transitivity", "bloodgraph": 0.02405, "nx_cugraph": 0.01284, "why": null, "published_gpu": 0.022726, "published_networkx": 7.525}
+{"graph": "amazon0302", "algo": "core_number", "bloodgraph": 0.03013, "nx_cugraph": 0.03293, "why": null, "published_gpu": 0.067706, "published_networkx": 1.52}
+{"graph": "amazon0302", "algo": "louvain_communities", "bloodgraph": 0.10628, "nx_cugraph": 0.10979, "why": null, "published_gpu": 0.423034, "published_networkx": 43.659}
+{"graph": "citpatents", "algo": "pagerank", "bloodgraph": 0.7266, "nx_cugraph": 0.36074, "why": null, "published_gpu": 0.8783139999999999, "published_networkx": 72.134}
+{"graph": "citpatents", "algo": "hits", "bloodgraph": 3.28581, "nx_cugraph": 0.77982, "why": null, "published_gpu": 1.887, "published_networkx": 64.038}
+{"graph": "citpatents", "algo": "katz_centrality", "bloodgraph": 0.66774, "nx_cugraph": 0.38658, "why": null, "published_gpu": 0.9148350000000001, "published_networkx": 274.585}
+{"graph": "citpatents", "algo": "out_degree_centrality", "bloodgraph": 1.07383, "nx_cugraph": 0.31576, "why": null, "published_gpu": 0.77576, "published_networkx": 1.202}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=10", "bloodgraph": 0.61933, "nx_cugraph": 0.38309, "why": null, "published_gpu": 0.9636530000000001, "published_networkx": 95.752}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=100", "bloodgraph": 0.85221, "nx_cugraph": 0.42214, "why": null, "published_gpu": 1.857, "published_networkx": 966.55}
+{"graph": "citpatents", "algo": "is_weakly_connected", "bloodgraph": 0.22928, "nx_cugraph": 0.2109, "why": null, "published_gpu": 0.19585, "published_networkx": 10.313}
+{"graph": "citpatents", "algo": "number_weakly_connected_components", "bloodgraph": 0.22302, "nx_cugraph": 0.21291, "why": null, "published_gpu": 0.199216, "published_networkx": 10.795}
+{"graph": "citpatents", "algo": "weakly_connected_components", "bloodgraph": 0.61473, "nx_cugraph": 0.45304, "why": null, "published_gpu": 0.945427, "published_networkx": 10.928}
+{"graph": "citpatents", "algo": "overall_reciprocity", "bloodgraph": 0.23319, "nx_cugraph": 0.03714, "why": null, "published_gpu": 0.051529000000000005, "published_networkx": 78.576}
+{"graph": "citpatents", "algo": "single_source_shortest_path_length", "bloodgraph": 0.15473, "nx_cugraph": 0.04182, "why": null, "published_gpu": 0.031925999999999996, "published_networkx": 8.9561e-05}
+{"graph": "citpatents", "algo": "descendants", "bloodgraph": 0.15624, "nx_cugraph": 0.04168, "why": null, "published_gpu": 0.031525, "published_networkx": 0.000127983}
+{"graph": "citpatents", "algo": "triangles", "bloodgraph": 0.69792, "nx_cugraph": 0.51142, "why": null, "published_gpu": 0.99056, "published_networkx": 55.304}
+{"graph": "citpatents", "algo": "clustering", "bloodgraph": 0.81436, "nx_cugraph": 0.58088, "why": null, "published_gpu": 1.076, "published_networkx": 181.769}
+{"graph": "citpatents", "algo": "average_clustering", "bloodgraph": 0.86295, "nx_cugraph": 0.23359, "why": null, "published_gpu": 0.209474, "published_networkx": 181.956}
+{"graph": "citpatents", "algo": "transitivity", "bloodgraph": 0.38275, "nx_cugraph": 0.2323, "why": null, "published_gpu": 0.209769, "published_networkx": 196.579}
+{"graph": "citpatents", "algo": "core_number", "bloodgraph": 0.53803, "nx_cugraph": 0.5831, "why": null, "published_gpu": null, "published_networkx": null}
+{"graph": "citpatents", "algo": "louvain_communities", "bloodgraph": 2.97559, "nx_cugraph": 7.5378, "why": null, "published_gpu": 8.837, "published_networkx": 2409.3}
+{"graph": "livejournal", "algo": "pagerank", "bloodgraph": 1.57255, "nx_cugraph": 0.66463, "why": null, "published_gpu": 1.188, "published_networkx": 223.766}
+{"graph": "livejournal", "algo": "hits", "bloodgraph": 5.7333, "nx_cugraph": 1.47902, "why": null, "published_gpu": 2.685, "published_networkx": 233.893}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "bloodgraph": 2.75238, "nx_cugraph": 0.69307, "why": null, "published_gpu": 1.218, "published_networkx": 458.153}
+{"graph": "livejournal", "algo": "katz_centrality", "bloodgraph": 1.0365, "nx_cugraph": null, "why": "did not converge", "published_gpu": 3.081, "published_networkx": 76304.239}
+{"graph": "livejournal", "algo": "out_degree_centrality", "bloodgraph": 1.29099, "nx_cugraph": 0.37969, "why": null, "published_gpu": 0.9923630000000001, "published_networkx": 1.714}
+{"graph": "livejournal", "algo": "betweenness_centrality, k=10", "bloodgraph": 3.54479, "nx_cugraph": 1.63813, "why": null, "published_gpu": 2.304, "published_networkx": 610.395}
+{"graph": "livejournal", "algo": "betweenness_centrality, k=100", "bloodgraph": 28.57552, "nx_cugraph": null, "why": "out of memory", "published_gpu": 13.722, "published_networkx": 6688.933}
+{"graph": "livejournal", "algo": "is_weakly_connected", "bloodgraph": 0.29189, "nx_cugraph": 0.64834, "why": null, "published_gpu": 0.356123, "published_networkx": 22.803}
+{"graph": "livejournal", "algo": "number_weakly_connected_components", "bloodgraph": 0.28773, "nx_cugraph": 0.6486, "why": null, "published_gpu": 0.366558, "published_networkx": 23.51}
+{"graph": "livejournal", "algo": "weakly_connected_components", "bloodgraph": 0.75542, "nx_cugraph": 0.87463, "why": null, "published_gpu": 1.167, "published_networkx": 24.027}
+{"graph": "livejournal", "algo": "overall_reciprocity", "bloodgraph": 0.49569, "nx_cugraph": 0.16287, "why": null, "published_gpu": 0.106294, "published_networkx": 239.907}
+{"graph": "livejournal", "algo": "single_source_shortest_path_length", "bloodgraph": 0.81365, "nx_cugraph": 0.59653, "why": null, "published_gpu": 1.078, "published_networkx": 15.347}
+{"graph": "livejournal", "algo": "descendants", "bloodgraph": 0.93927, "nx_cugraph": 0.46639, "why": null, "published_gpu": 0.7508490000000001, "published_networkx": 61.836}
+{"graph": "livejournal", "algo": "triangles", "bloodgraph": 1.2819, "nx_cugraph": 1.2966, "why": null, "published_gpu": 1.771, "published_networkx": 220.697}
+{"graph": "livejournal", "algo": "clustering", "bloodgraph": 1.42429, "nx_cugraph": 1.38837, "why": null, "published_gpu": 1.897, "published_networkx": 2149.226}
+{"graph": "livejournal", "algo": "average_clustering", "bloodgraph": 1.51861, "nx_cugraph": 0.96879, "why": null, "published_gpu": 0.760719, "published_networkx": 2151.41}
+{"graph": "livejournal", "algo": "transitivity", "bloodgraph": 0.76111, "nx_cugraph": 0.96729, "why": null, "published_gpu": 0.7618360000000001, "published_networkx": 2157.31}
+{"graph": "livejournal", "algo": "core_number", "bloodgraph": 0.71687, "nx_cugraph": 1.58633, "why": null, "published_gpu": null, "published_networkx": null}
+{"graph": "livejournal", "algo": "louvain_communities", "bloodgraph": 4.80876, "nx_cugraph": 30.04811, "why": null, "published_gpu": 20.551, "published_networkx": 4291.899}

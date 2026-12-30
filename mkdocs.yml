@@ -76,6 +76,7 @@ nav:
       - One-page cheat sheet: COMMANDS.md
   - Examples gallery: gallery.md
   - Benchmarks: benchmarks.md
+  - NVIDIA's benchmark: nx-cugraph.md
   - Correctness: correctness.md
   - About: about.md
 

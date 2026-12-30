@@ -17,14 +17,34 @@ class BloodGraphError(RuntimeError):
     """The engine refused or failed; the message says why."""
 
 
-def _call(*args):
-    p = subprocess.run([_BIN, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE, encoding="utf-8")
+def _run(args):
+    p = subprocess.run([_BIN, *map(str, args)], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if p.returncode:
-        text = (p.stderr or p.stdout).strip()
+        text = (p.stderr or p.stdout).decode("utf-8", "replace").strip()
         if text.startswith("bloodgraph: "):
             text = text[len("bloodgraph: "):]
         raise BloodGraphError(text or f"exit code {p.returncode}")
     return p.stdout
+
+
+def _call(*args):
+    return _run(args).decode("utf-8")
+
+
+def _flags(flags):
+    argv = []
+    for k, v in flags.items():
+        if v is not None and v is not False:
+            argv += ["--" + k.rstrip("_").replace("_", "-")] + ([] if v is True else [str(v)])
+    return argv
+
+
+def _native(kind, data):
+    a = array.array(kind)
+    a.frombytes(data)
+    if sys.byteorder == "big":
+        a.byteswap()
+    return a
 
 
 def _little(kind, values):
@@ -87,7 +107,8 @@ class Graph:
             raise BloodGraphError(f"not a .bgraph file: {self.path}")
         self._n = int.from_bytes(h[8:16], "little")
         self._arcs = int.from_bytes(h[16:24], "little")
-        self.directed, self.weighted = bool(h[24] & 1), bool(h[24] & 4)
+        self.directed, self.weighted, self._has_names = bool(h[24] & 1), bool(h[24] & 4), bool(h[24] & 2)
+        self._labels = None
 
     def __len__(self):
         return self._n
@@ -113,11 +134,7 @@ class Graph:
 
         g.run("kcore", top=5, threads=8) is `bloodgraph kcore g --top 5 --threads 8`.
         Vertices in these rows are the engine's own ids."""
-        argv = [str(a) for a in args]
-        for k, v in flags.items():
-            if v is not None and v is not False:
-                argv += ["--" + k.rstrip("_").replace("_", "-")] + ([] if v is True else [str(v)])
-        out = _call(command, self.path, *argv, "--format", "json")
+        out = _call(command, self.path, *args, *_flags(flags), "--format", "json")
         return json.loads(out) if out.strip() else []
 
     def _name(self, v):
@@ -133,15 +150,55 @@ class Graph:
         except ValueError:
             raise KeyError(v) from None
 
-    def _scores(self, command, field=None, **flags):
-        rows = self.run(command, top=max(self._n, 1), **flags) if self._n else []
-        return {self._name(r["vertex"]): r[field or [k for k in r if k not in ("vertex", "label")][0]] for r in rows}
+    def _all_names(self):
+        """Every vertex, in the engine's order. A file's own names are read once."""
+        if self._names is None:
+            if self._labels is None:
+                self._labels = self._read_labels()
+            return self._labels
+        return self._names
+
+    def _read_labels(self):
+        if not self._has_names:
+            return range(self._n)
+        with open(self.path, "rb") as f:
+            f.seek(32 + 8 * (self._n + 1) + 4 * self._arcs)
+            if self.weighted:
+                f.seek(int.from_bytes(f.read(8), "little"), 1)
+            data = f.read()
+        names, at, size = [], 8, int.from_bytes
+        for _ in range(self._n):
+            end = at + 8 + size(data[at:at + 8], "little")
+            names.append(data[at + 8:end])
+            at = end
+        return [int(b) if b.isdigit() else b.decode("utf-8") for b in names]
+
+    def _columns(self, command, **flags):
+        """(vertices, column, ...) of a per-vertex command, as arrays."""
+        names = self._all_names()
+        if not self._n:
+            return names, [], []
+        data = memoryview(_run([command, self.path, *_flags(flags), "--format", "raw"]))
+        rows, some = _native("Q", data[:16])
+        size, at, columns = 8 * rows, 16, []
+        if some:
+            names = [names[v] for v in _native("Q", data[16:16 + size])]
+            at += size
+        while at < len(data):
+            kind = "d" if data[at] else "Q"
+            columns.append(_native(kind, data[at + 8:at + 8 + size]))
+            at += 8 + size
+        return (names, *columns)
+
+    def _scores(self, command, **flags):
+        names, values = self._columns(command, **flags)[:2]
+        return dict(zip(names, values))
 
     def _value(self, command, key=None, **flags):
         rows = {r["metric"]: r["value"] for r in self.run(command, **flags)}
         return rows if key is None else rows[key]
 
-    # ---- centrality: {vertex: score}, highest first
+    # ---- centrality: {vertex: score}
 
     def degree(self):
         """Number of neighbors (outgoing ones on directed graphs)."""
@@ -162,14 +219,18 @@ class Graph:
     def harmonic(self, *, weighted=False, threads=1):
         return self._scores("harmonic", weighted=weighted, threads=threads)
 
-    def eigenvector(self):
+    def eigenvector(self, *, threads=1):
         """Scaled so the highest score is 1."""
-        return self._scores("eigenvector")
+        return self._scores("eigenvector", threads=threads)
 
-    def hits(self):
+    def katz(self, *, threads=1):
+        """Katz centrality with alpha = 0.85 / largest degree, highest score 1."""
+        return self._scores("katz", threads=threads)
+
+    def hits(self, *, threads=1):
         """(hubs, authorities)"""
-        rows = self.run("hits", top=max(self._n, 1)) if self._n else []
-        return tuple({self._name(r["vertex"]): r[k] for r in rows} for k in ("hub", "authority"))
+        names, hubs, authorities = self._columns("hits", threads=threads)
+        return dict(zip(names, hubs)), dict(zip(names, authorities))
 
     # ---- structure
 
@@ -180,8 +241,24 @@ class Graph:
         """{"components": how many, "largest": size of the largest}"""
         return self._value("components", threads=threads)
 
+    def component_sets(self, *, threads=1):
+        """List of vertex sets, largest first. Directions are ignored."""
+        return _groups(*self._columns("components", membership=True, threads=threads))
+
     def triangles(self, *, threads=1):
         return self._value("triangles", "triangles", threads=threads)
+
+    def vertex_triangles(self, *, threads=1):
+        """{vertex: triangles through it}"""
+        return self._scores("triangles", per_vertex=True, threads=threads)
+
+    def clustering(self, *, threads=1):
+        """{vertex: local clustering coefficient}"""
+        return self._scores("clustering", local=True, threads=threads)
+
+    def reciprocity(self, *, threads=1):
+        """Fraction of arcs whose reverse is also in the graph."""
+        return self._value("reciprocity", "reciprocity", threads=threads)
 
     def transitivity(self, *, threads=1):
         """Global clustering coefficient."""
@@ -192,6 +269,10 @@ class Graph:
 
     def diameter(self):
         return self._value("diameter", "diameter", exact=True)
+
+    def distances(self, source, *, threads=1):
+        """{vertex: hops from source}, for every vertex it can reach."""
+        return self._scores("bfs", from_=self._id(source), threads=threads)
 
     def shortest_path(self, source, target):
         """Vertices on a shortest path, or None if there is none."""
@@ -204,10 +285,17 @@ class Graph:
 
     def communities(self, algorithm="louvain", *, threads=1):
         """List of vertex sets, largest first: louvain, greedy or label-prop."""
-        groups = {}
-        for v, c in self._scores("communities", "community", algorithm=algorithm, membership=True, threads=threads).items():
-            groups.setdefault(c, set()).add(v)
-        return sorted(groups.values(), key=len, reverse=True)
+        return _groups(*self._columns("communities", algorithm=algorithm, membership=True, threads=threads))
+
+
+def _groups(names, label, *_):
+    groups = {}
+    for v, c in zip(names, label):
+        if c in groups:
+            groups[c].append(v)
+        else:
+            groups[c] = [v]
+    return sorted(map(set, groups.values()), key=len, reverse=True)
 
 
 def from_networkx(G, weight=None):

@@ -404,6 +404,32 @@ def _(c):
     same(c.one("assortativity"), a, 1e-6)
 
 
+@check("one thread and many agree", "ud", has_edges)
+def _(c):
+    for field, *args in (("eigenvector", "eigenvector"), ("katz", "katz"), ("hub", "hits"), ("authority", "hits")):
+        if args == ["eigenvector"] and not connected(c) or args == ["hits"] and hits_reference(c) is None:
+            continue
+        one, many = (c.col(field, *args, "--top", c.n, "--threads", t) for t in (1, 7))
+        same_map(many, one, 1e-7, field)
+    if not c.G.is_directed():
+        same_map(c.col("triangles", "triangles", "--per-vertex", "--top", c.n, "--threads", 7), nx.triangles(c.G))
+        same_map(c.col("clustering", "clustering", "--local", "--top", c.n, "--threads", 7), nx.clustering(c.G))
+    else:
+        same(c.one("reciprocity", "--threads", 7), nx.overall_reciprocity(c.G))
+
+
+@check("bfs", "ud")
+def _(c):
+    for t in (1, 7):
+        same_map(c.col("distance", "bfs", "--from", 0, "--threads", t), nx.single_source_shortest_path_length(c.G, 0))
+
+
+@check("components --membership", "ud")
+def _(c):
+    parts = nx.weakly_connected_components(c.G) if c.G.is_directed() else nx.connected_components(c.G)
+    same_map(c.col("component", "components", "--membership"), {v: min(p) for p in parts for v in p})
+
+
 @check("reciprocity", "d", has_edges)
 def _(c):
     both({0: c.one("reciprocity")}, {0: nx.overall_reciprocity(c.G)}, {0: c.I.reciprocity()})

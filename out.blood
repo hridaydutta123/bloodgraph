@@ -4,7 +4,8 @@ namespace bloodgraph.out
 // Machine formats go to stdout; diagnostics go to stderr.
 
 @derive(Eq)
-pub enum Format { Table, Csv, Tsv, Json, Jsonl }
+// Raw is what the Python package reads, see `Raw` below.
+pub enum Format { Table, Csv, Tsv, Json, Jsonl, Raw }
 
 pub enum FmtErr { BadFormat }
 
@@ -19,6 +20,8 @@ pub fn parse_format(s: str) -> Format fails { bloodgraph.out.FmtErr } {
         Format.Json
     } else if s == "jsonl" {
         Format.Jsonl
+    } else if s == "raw" {
+        Format.Raw
     } else {
         fail FmtErr.BadFormat;
     }
@@ -203,4 +206,40 @@ fn csv_cell(move c: str) -> str {
     } else {
         c
     }
+}
+
+// ---- Raw: whole result columns as little-endian 8-byte values ----
+// u64 rows | u64 1 if vertex numbers follow, 0 if rows are vertices 0..n
+// | [rows x u64] | per column: u64 kind (0 = u64, 1 = f64), rows x value
+pub fn raw(rows: u64, vertices: Vec<u64>, ints: Vec<u64>, floats: Vec<Vec<f64>>) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.with_capacity(32 + rows * 8 * (2 + floats.len()));
+    buf.push_u64_le(rows);
+    buf.push_u64_le(if vertices.len() > 0 { 1 } else { 0 });
+    for v in vertices.view_of() {
+        buf.push_u64_le(v);
+    }
+    if ints.len() > 0 {
+        buf.push_u64_le(0);
+        for x in ints.view_of() {
+            buf.push_u64_le(x);
+        }
+    }
+    for col in floats.view_of() {
+        buf.push_u64_le(1);
+        for x in col.view_of() {
+            buf.push_u64_le(x.to_bits());
+        }
+    }
+    std.sys.Stdio.write_out(buf.view_of())?;
+}
+
+pub fn raw_ints(ints: Vec<u64>) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    raw(ints.len(), Vec.new<u64>(), ints, Vec.new<Vec<f64>>())?
+}
+
+pub fn raw_floats(move a: Vec<f64>) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let n = a.len();
+    let cols = Vec.new<Vec<f64>>();
+    cols.push(a);
+    raw(n, Vec.new<u64>(), Vec.new<u64>(), cols)?
 }

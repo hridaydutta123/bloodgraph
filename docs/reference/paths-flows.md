@@ -23,6 +23,25 @@ length  2
 path    0 -> 8 -> 33
 ```
 
+## `bfs`
+
+```
+bfs <g.bgraph> --from V [--threads N]
+```
+
+Hops from one vertex to every vertex it can reach, following arcs. Unreachable vertices
+are omitted. **nx**: `nx.single_source_shortest_path_length`.
+
+```console
+$ bloodgraph bfs k.bgraph --from 0 --format csv
+vertex,distance
+0,0
+1,1
+2,1
+3,1
+...
+```
+
 ## `dijkstra`
 
 ```

@@ -13,7 +13,7 @@ import networkx as nx
 import bloodgraph as bg
 
 g = bg.from_networkx(nx.karate_club_graph())
-g.pagerank()           # {33: 0.1009, 0: 0.0970, ...}
+g.pagerank()           # {0: 0.0970, 1: 0.0529, ...}
 g.communities()        # [{...}, {...}, ...]
 g.triangles()          # 45
 
@@ -27,9 +27,8 @@ No dependencies. Python 3.8 or newer on:
 | System | Processors |
 |---|---|
 | Linux, including Alpine | x86-64, ARM64 |
+| macOS 15 or newer | Apple silicon, Intel |
 | Windows | x86-64 |
-
-Mac packages are on the way.
 
 Installing it also gives you the `bloodgraph` command.
 

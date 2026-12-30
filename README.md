@@ -223,11 +223,11 @@ import networkx as nx
 import bloodgraph as bg
 
 g = bg.from_networkx(nx.karate_club_graph())   # or bg.read("edges.txt")
-g.pagerank()        # {33: 0.1009, 0: 0.0970, ...}
+g.pagerank()        # {0: 0.0970, 1: 0.0529, ...}
 g.communities()     # [{...}, {...}, ...]
 ```
 
-Linux (x86-64, ARM64) and Windows, Python 3.8+, no dependencies. Mac packages are on the way. If pip says
+Linux (x86-64, ARM64), macOS 15+ and Windows, Python 3.8+, no dependencies. If pip says
 `externally-managed-environment` (Ubuntu 24.04, Debian 12), install it in a virtual environment:
 `python3 -m venv env && env/bin/pip install bloodgraph`. Details: [python/README.md](python/README.md).
 

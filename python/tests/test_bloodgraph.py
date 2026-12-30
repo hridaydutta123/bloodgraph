@@ -102,3 +102,27 @@ def test_errors_and_empty():
 def test_command_line():
     out = subprocess.run([sys.executable, "-c", "import bloodgraph,sys; sys.argv=['x','--version']; bloodgraph._main()"], capture_output=True, text=True).stdout
     assert out.startswith("bloodgraph 0.")
+
+
+def test_new_calls_match_networkx(G, tmp_path):
+    D = nx.DiGraph([("a", "b"), ("b", "a"), ("b", "c"), ("c", "c")])
+    assert bg.from_networkx(D).reciprocity() == nx.overall_reciprocity(D)
+    U = nx.Graph(G)
+    for threads in (1, 4):
+        g, u = bg.from_networkx(G), bg.from_networkx(U)
+        assert u.vertex_triangles(threads=threads) == nx.triangles(U)
+        close(u.clustering(threads=threads), nx.clustering(U))
+        assert g.distances("name 0", threads=threads) == dict(nx.single_source_shortest_path_length(G, "name 0"))
+        key = lambda s: sorted(map(str, s))
+        parts = nx.weakly_connected_components(G) if G.is_directed() else nx.connected_components(G)
+        assert sorted(map(key, g.component_sets(threads=threads))) == sorted(map(key, parts))
+        assert list(g.pagerank(threads=threads)) == list(G)
+
+
+def test_names_from_a_file(tmp_path):
+    f = tmp_path / "e.txt"
+    f.write_text("10 20\n20 30\n30 10\n")
+    g = bg.read(f)
+    assert g.vertex_triangles() == {10: 1, 20: 1, 30: 1}
+    f.write_text("ann bob\nbob cat\n")
+    assert bg.read(f).distances("ann") == {"ann": 0, "bob": 1, "cat": 2}

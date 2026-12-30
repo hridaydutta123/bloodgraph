@@ -1,3 +1,31 @@
+## 0.39.0 — 2026-12-30
+
+### Faster
+These commands used one core. They now use every core given with `--threads`. Times are for
+LiveJournal (4.8 million vertices, 68 million arcs) with 28 threads:
+
+| Command | 0.38.2 | 0.39.0 |
+|---|---|---|
+| `clustering --local` | 39.1 s | 1.3 s |
+| `katz` | 31.7 s | 0.8 s |
+| `hits` | 39.2 s | 5.1 s |
+| `eigenvector` | 21.1 s | 2.5 s |
+| `reciprocity` | 11.6 s | 0.5 s |
+
+`triangles --per-vertex`, and PageRank on directed graphs, are faster too. Graph files load twice as
+fast. In Python, results no longer pass through JSON.
+
+### Added
+- **Packages for macOS 15 and newer**, Apple silicon and Intel.
+- `bfs --from V`: hops to every reachable vertex. `components --membership`: the component of
+  every vertex.
+- Python: `distances`, `clustering`, `vertex_triangles`, `component_sets`, `reciprocity`, `katz`.
+- A comparison on [NVIDIA's nx-cugraph benchmark](https://hridaydutta123.github.io/bloodgraph/nx-cugraph/).
+
+### Changed
+- `hits` and `eigenvector` stop at a change of 1e-10 of the total score, not 1e-10 in absolute terms.
+- Python: results are in the graph's vertex order, as in NetworkX, instead of highest first.
+
 ## 0.38.2 — 2026-12-30
 
 ### Fixed
