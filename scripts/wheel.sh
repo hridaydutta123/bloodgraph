@@ -16,13 +16,14 @@ run() {
 }
 out="$PWD/bloodgraph-$kind"
 arch=$(uname -m)
+# blood builds for macOS 15 by default and cannot go below 14.4
 case "$kind" in
   fast) tag="manylinux_2_34_$arch"; run bash scripts/portable_build.sh "$out" ;;
   static)
     tag="manylinux_2_17_$arch.manylinux2014_$arch.musllinux_1_1_$arch"
     run blood build bloodgraph.main --target "$arch-unknown-linux-musl" -o "$out" ;;
-  macos-arm64) tag=macosx_11_0_arm64; export MACOSX_DEPLOYMENT_TARGET=11.0; run blood build bloodgraph.main --target macos-arm64 -o "$out" ;;
-  macos-x64) tag=macosx_10_15_x86_64; export MACOSX_DEPLOYMENT_TARGET=10.15; run blood build bloodgraph.main --target macos-x64 -o "$out" ;;
+  macos-arm64) tag=macosx_15_0_arm64; run blood build bloodgraph.main --target macos-arm64 -o "$out" ;;
+  macos-x64) tag=macosx_15_0_x86_64; run blood build bloodgraph.main --target macos-x64 -o "$out" ;;
   windows) tag=win_amd64; out="$out.exe"; run blood build bloodgraph.main -o "$out" ;;
 esac
 if [ "$(uname)" = Darwin ]; then
@@ -37,15 +38,17 @@ if [ "$(uname)" = Darwin ]; then
 fi
 export BLOODGRAPH_BIN="$out" BLOODGRAPH_TAG="$tag"
 command -v cygpath >/dev/null && BLOODGRAPH_BIN=$(cygpath -w "$out")
-py=$(command -v python || command -v python3)
+py=("$(command -v python || command -v python3)")
+# a universal Python on an ARM Mac has to be told to run as Intel
+[ "$kind" = macos-x64 ] && [ "$arch" = arm64 ] && py=(arch -x86_64 "${py[@]}")
 rm -rf python/build python/dist
-run "$py" -m pip install build pytest networkx numpy scipy igraph
-run "$py" -m build --wheel python
-run "$py" -m pip install --force-reinstall --no-deps python/dist/*.whl
+run "${py[@]}" -m pip install build pytest networkx numpy scipy igraph
+run "${py[@]}" -m build --wheel python
+run "${py[@]}" -m pip install --force-reinstall --no-deps python/dist/*.whl
 cd python/tests
-run "$py" -m pytest -q --tb=short .
+run "${py[@]}" -m pytest -q --tb=short .
 cd ../..
 case "$kind" in
   windows) ;;
-  *) BG="$out" run "$py" bench/verify.py --graphs 12 ;;
+  *) BG="$out" run "${py[@]}" bench/verify.py --graphs 12 ;;
 esac
