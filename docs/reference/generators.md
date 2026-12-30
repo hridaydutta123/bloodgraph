@@ -20,8 +20,8 @@ generate --model M --nodes N -o <out.bgraph> [--m K] [--prob P]
 | `configuration` | `--nodes --m` | degree-sequence random graph | O(m) expected |
 | `complete` | `--nodes` | K_n | O(n²) |
 | `star` | `--nodes` | hub + leaves | O(n) |
-| `grid` | `--nodes` | square lattice | O(n) |
-| `random-regular` | `--nodes --m` | d-regular | O(m) expected |
+| `grid` | `--nodes` (a square number), or `--nodes ROWS --m COLUMNS` | lattice | O(n) |
+| `random-regular` | `--nodes --m` (n·d even, d < n) | every vertex has degree d; no loops or repeats | O(m) expected |
 
 All models accept `--seed` and are **bit-deterministic** for a given seed
 (unit-tested across releases).

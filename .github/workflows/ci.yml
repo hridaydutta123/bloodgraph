@@ -89,6 +89,12 @@ jobs:
           python3 bench/crosscheck.py
           python3 bench/karate_check.py
 
+      - name: Audit every command vs NetworkX, igraph and SciPy
+        run: python3 bench/verify.py --graphs 20
+
+      - name: PageRank accuracy on a busy CPU
+        run: python3 bench/pagerank_stress.py --seconds 20
+
   docs-build:
     runs-on: ubuntu-latest
     steps:
@@ -147,4 +153,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "${{ inputs.tag || github.ref_name }}" bloodgraph --clobber
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          test "$(./bloodgraph --version)" = "bloodgraph ${TAG#v}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            awk -v v="## ${TAG#v} " 'index($0, "## ") == 1 { on = index($0, v) == 1; next } on' CHANGELOG.md > notes.md
+            gh release create "$TAG" --verify-tag --title "BloodGraph $TAG" --notes-file notes.md
+          fi
+          gh release upload "$TAG" bloodgraph --clobber

@@ -1,6 +1,41 @@
-## 0.37.0 — 2026-12-29
+## 0.37.0 — 2026-12-30
+
+### Wrong results fixed
+A new audit compares every command with NetworkX, igraph and SciPy (`bench/verify.py`).
+These commands gave wrong answers in earlier versions. Run them again if you relied on them.
+
+- Density was wrong: `stats` and `report` showed half the value on undirected graphs, and
+  `density` showed double on directed ones.
+- `hits` stopped before its scores had settled.
+- `bridges` missed some of the bridges.
+- `mst` covered only the first component.
+- `conductance` counted the total degree twice.
+- `link-score`: Adamic–Adar used log10 instead of the natural logarithm.
+- `clustering --weighted-clustering` used a wrong formula; it is now Onnela's, as in NetworkX.
+- `closeness` and `closeness-weighted` lacked the scaling for disconnected graphs.
+- `closeness`, `closeness-weighted` and `harmonic` on directed graphs now measure distances
+  to the vertex, as NetworkX does. **This changes directed results.**
+- `betweenness --weighted` missed equally short paths whose lengths differed by rounding.
+- `eigenvector` and `spectral-radius` were wrong on bipartite graphs, such as trees and stars.
+- `powerlaw-fit` used a rough approximation; it is now the exact discrete fit, and matches igraph.
+- `efficiency` was far too high on disconnected graphs, `assortativity` was wrong on directed
+  graphs, `small-world` used a different baseline, and `rich-club` rounded to three digits.
+- `edge-betweenness` crashed on small and disconnected graphs.
+- `kcore`, `bipartite`, `edges` and isolated counts were wrong on directed graphs, and
+  `has-cycle` on undirected ones.
+- `clustering` and `transitivity` counted self-loops as neighbors.
+- CSV and JSON export dropped some directed edges; Pajek and DOT dropped self-loops and weights.
+- `convert` ignored the direction stated in the file, and some weights and labels.
+- `generate --model random-regular` returned a Barabási–Albert graph.
+- `coloring`, `independent-set`, `matching`, `vertex-cover`, `rich-club` and
+  `bipartite-projection` now refuse directed graphs instead of answering wrongly.
+- `vertex-cover` is now really at most twice the optimum, as documented.
+- Unknown `--model` and `--strategy` names are errors instead of being ignored.
+- Parallel PageRank could exceed its error limit on a busy machine (new in development,
+  never in a released version).
 
 ### Fixed
+- `--version` printed 0.6.0.
 - **Louvain never aggregated communities**, so partitions were poor on anything but
   small graphs. It is now multi-level with refinement (Karate Q 0.361 -> 0.4198).
 - **`communities` without `--algorithm` ran label propagation**, although Louvain was

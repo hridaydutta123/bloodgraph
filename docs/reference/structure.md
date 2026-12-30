@@ -31,10 +31,10 @@ largest     34
 | Command | Notes | nx |
 |---|---|---|
 | `triangles` | total; `--per-vertex` for counts per vertex | `nx.triangles` |
-| `clustering` | global; `--local` per-vertex; `--weighted-clustering` | `nx.transitivity` / `nx.clustering` |
+| `clustering` | global; `--local` per-vertex; `--weighted-clustering` | `nx.transitivity` / `nx.clustering` (weighted: Onnela, `weight=`) |
 | `transitivity` | alias of global clustering | `nx.transitivity` |
-| `kcore` | per-vertex core numbers | `nx.core_number` |
-| `density` | m / C(n,2) | `nx.density` |
+| `kcore` | per-vertex core numbers; directed graphs use in + out degree | `nx.core_number` |
+| `density` | edges / possible edges | `nx.density` |
 | `average-neighbor-degree` | knn(v) | `nx.average_neighbor_degree` |
 
 ```console
@@ -51,7 +51,7 @@ triangles  45
 | `reciprocity` | fraction of arcs with a reverse arc | `nx.reciprocity` |
 | `dyad-census` | mutual / asymmetric / null | `nx.reciprocity_graph` dyad counts |
 | `triad-census` | all 16 Davis–Leinhardt types, exact | `nx.triadic_census` |
-| `has-cycle` | Kahn's algorithm | `nx.find_cycle` existence |
+| `has-cycle` | Kahn's algorithm; undirected graphs too | `nx.find_cycle` existence |
 | `reachability` | per-vertex reachable count | — (BFS per vertex) |
 
 ```console
@@ -91,15 +91,15 @@ wiener_index  1351.0
 |---|---|---|
 | `efficiency` | global + mean local | `nx.global_efficiency`, `nx.local_efficiency` |
 | `efficiency-per-vertex` | local per vertex | `nx.local_efficiency` (per node) |
-| `small-world` | σ vs degree-lattice baseline | — (Humphries–Gurney) |
-| `spectral-radius` | power iteration | `nx.adjacency_spectrum` max |
-| `assortativity` | degree Pearson r | `nx.degree_assortativity_coefficient` |
+| `small-world` | σ vs a random graph with the same mean degree: C = k/(n−1), L = ln n / ln k | — (Humphries–Gurney) |
+| `spectral-radius` | power iteration, also on bipartite and directed graphs | `nx.adjacency_spectrum` max |
+| `assortativity` | degree Pearson r; directed graphs: out-degree of the source vs in-degree of the target | `nx.degree_assortativity_coefficient` |
 
 ```console
 $ bloodgraph small-world k.bgraph
 metric         value
 -------------  -------------------
-sigma          1.733538298200088
+sigma          1.767507059856851
 ...
 ```
 
@@ -108,7 +108,8 @@ sigma          1.733538298200088
 | Command | Output |
 |---|---|
 | `degree-distribution` | degree histogram (`degree`, `count`); `--svg -o f.svg` renders the P(k) + log-log CCDF figure |
-| `powerlaw-fit` | fitted `gamma`, `d_min`, `n_tail`, KS statistic (Clauset–Shalizi–Newman style) |
+| `powerlaw-fit` | fitted `gamma`, `d_min`, `n_tail`, KS statistic. Discrete maximum likelihood; the tail starts where the KS distance is smallest (Clauset–Shalizi–Newman), or at `--min-degree K` |
 | `rich-club` | coefficient φ(k) per degree level |
 
-**nx** for fits: `powerlaw` package (`Fit`), not core NetworkX.
+**nx** for fits: `igraph.power_law_fit` or the `powerlaw` package, not core NetworkX. igraph
+shrinks the exponent for tails under 50 vertices; BloodGraph reports the plain estimate.

@@ -285,64 +285,69 @@ pub fn grid(r: u64, c: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloo
     from_edges(n, mut edges, false)?
 }
 
-// ---- Random d-regular graph: pairing model with rejection sampling ----
+// ---- Random d-regular graph (Steger-Wormald, as in NetworkX) ----
+// Pair up shuffled half-edges and keep the pairs that make a new edge; reshuffle
+// the leftovers. Start over only if the leftovers cannot be paired at all, so
+// this stays fast where rejecting whole pairings would never finish. An odd n * d
+// has no solution and is rounded down to degree d - 1.
 @overflow(wrap)
 pub fn random_regular(n: u64, d: u64, seed: u64) -> bloodgraph.graph.Graph fails { std.NotFound, bloodgraph.import.ImportError } {
-    // Build n*d half-edges, shuffle, pair sequentially; regenerate the whole
-    // pairing when a self-loop or duplicate pair appears (expected rounds are
-    // few when d << n). Falls back to complete/star at the extremes.
-    let edges = Vec.with_capacity<EdgeU>(n * d / 2 + 8);
     if d >= n {
         return complete(n)?;
     }
     let dd = if (n * d) % 2 == 1 { d - 1 } else { d };
-    if dd < 1 {
-        // 0-regular (or rounded down to it): no arcs
-        return from_edges(n, mut edges, false)?;
-    }
-    let total = n * dd;
-    let round: u64 = 0;
+    let edges = Vec.with_capacity<EdgeU>(n * dd / 2 + 8);
     let state: u64 = if seed == 0 { 0x9E3779B97F4A7C15 } else { seed };
-    let ok: bool = false;
-    while !ok {
-        let half = Vec.filled<u32>(total, 0);
-        for v in 0..n {
-            for k in 0..dd {
-                half[v * dd + k] = v.to_u32();
+    let left = Vec.new<u32>();
+    let seen: std.Map<u64, bool> = std.Map.new<u64, bool>();
+    let stuck = true;
+    while edges.len() < n * dd / 2 {
+        if stuck {
+            edges.clear();
+            left.clear();
+            seen = std.Map.new<u64, bool>();
+            for v in 0..n {
+                for _ in 0..dd {
+                    left.push(v.to_u32());
+                }
             }
         }
-        let i: u64 = total;
+        let i = left.len();
         while i > 1 {
             i -= 1;
             state = state * 6364136223846793005 + 1442695040888963407;
             let j = ((state >> 29) | (state << 35)) % (i + 1);
-            let tmp = half.get(i)?;
-            half.set(i, half.get(j)?)?;
-            half.set(j, tmp)?;
+            let tmp = left[i];
+            left[i] = left[j];
+            left[j] = tmp;
         }
-        edges.clear();
-        let clean: bool = true;
-        let p: u64 = 0;
-        while p + 1 < total {
-            let a = half.get(p)?.to_u64();
-            let b = half.get(p + 1)?.to_u64();
-            p += 2;
-            if a == b {
-                clean = false;
+        let rest = Vec.new<u32>();
+        for k in 0..(left.len() / 2) {
+            let a = std.num.min(left[2 * k], left[2 * k + 1]);
+            let b = std.num.max(left[2 * k], left[2 * k + 1]);
+            let key = a.to_u64() * n + b.to_u64();
+            if a == b || seen.contains(key) {
+                rest.push(a);
+                rest.push(b);
+            } else {
+                seen.insert(key, true);
+                edges.push(EdgeU { a: a, b: b });
+            }
+        }
+        // is any pair of leftovers still allowed?
+        stuck = rest.len() > 0;
+        for x in rest.view_of() {
+            for y in rest.view_of() {
+                if x < y && !seen.contains(x.to_u64() * n + y.to_u64()) {
+                    stuck = false;
+                    break;
+                }
+            }
+            if !stuck {
                 break;
             }
-            let lo = if a < b { a } else { b };
-            let hi = if a < b { b } else { a };
-            let e = EdgeU { a: lo.to_u32(), b: hi.to_u32() };
-            if edges.contains(e) {
-                clean = false;
-                break;
-            }
-            edges.push(e);
         }
-        if clean {
-            ok = true;
-        }
+        left = rest;
     }
     from_edges(n, mut edges, false)?
 }

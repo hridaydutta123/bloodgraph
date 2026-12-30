@@ -203,3 +203,54 @@ pub fn load(path: str) -> Graph needs { std.sys.Fs } fails { std.sys.IoError, bl
 pub fn label(g: view Graph, v: u64) -> str {
     g.names.get_cloned(v) ?? "$v"
 }
+
+// Undirected edges are stored at both ends, self-loops once.
+pub fn edge_count(g: view Graph) -> u64 {
+    if g.directed {
+        return g.m;
+    }
+    let loops: u64 = 0;
+    for v in 0..g.n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            if w.to_u64() == v {
+                loops += 1;
+            }
+        }
+    }
+    (g.m + loops) / 2
+}
+
+// Edges over possible edges: ordered pairs if directed, unordered if not.
+pub fn density(g: view Graph) -> f64 {
+    if g.n < 2 {
+        return 0.0;
+    }
+    let ends = edge_count(g).to_f64() * (if g.directed { 1.0 } else { 2.0 });
+    ends / (g.n.to_f64() * (g.n.to_f64() - 1.0))
+}
+
+// A directed graph with every arc also stored backwards, so that a walk ignores
+// direction. Mutual arcs stay doubled: degree is in-degree plus out-degree.
+pub fn both_ways(g: view Graph) -> Graph {
+    let at = Vec.filled<u64>(g.n + 1, 0);
+    for v in 0..g.n {
+        at[v + 1] += g.offsets[v + 1] - g.offsets[v];
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            at[w.to_u64() + 1] += 1;
+        }
+    }
+    for v in 0..g.n {
+        at[v + 1] += at[v];
+    }
+    let offsets = at.clone();
+    let targets = Vec.filled<u32>(2 * g.m, 0);
+    for v in 0..g.n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            targets[at[v]] = w;
+            at[v] += 1;
+            targets[at[w.to_u64()]] = v.to_u32();
+            at[w.to_u64()] += 1;
+        }
+    }
+    Graph { n: g.n, m: 2 * g.m, directed: false, offsets: offsets, targets: targets, names: Vec.new<str>(), weights: Vec.new<f64>() }
+}

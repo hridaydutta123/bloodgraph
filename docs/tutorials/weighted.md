@@ -41,7 +41,8 @@ vertex  strength
 | `mst` | weight = cost (minimize) |
 | `closeness-weighted` | Dijkstra distances |
 | `betweenness --weighted` | Dijkstra shortest paths |
-| `harmonic --weighted`, `katz --weighted` | weighted walk counts |
+| `harmonic --weighted` | Dijkstra distances |
+| `katz --weighted` | weighted walk counts |
 | `pagerank --weighted` | weight-propagated walks |
 | `constraint --weighted` | weighted ties in Burt's model |
 | `clustering --weighted-clustering` | weighted triangle closure |
@@ -81,10 +82,10 @@ max_flow          11.0
 source_side_size  33
 ```
 
-## 5. Weighted community quality
+## 5. Community quality
 
-Weight-aware modularity and conductance use tie strengths, not just
-topology:
+Community detection, modularity and conductance look at which vertices are
+connected and ignore the weights:
 
 ```console
 $ bloodgraph modularity-score kw.bgraph

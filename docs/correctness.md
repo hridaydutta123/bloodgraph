@@ -1,25 +1,55 @@
 ---
-description: "Three independent layers of checks, run on every push."
+description: "Every command compared with NetworkX, igraph and SciPy, on every push."
 hide:
   - navigation
 ---
 
 # Correctness
 
-We treat correctness as a release gate, not a hope. Three independent
-layers, all run on every push in CI.
+Every command that computes something is compared with an independent
+implementation, on every push.
 
-## 1. Unit tests: hand-verified answers
+## 1. The audit: every command, hundreds of graphs
 
-**100 unit tests** where each expected value was computed by hand or from
-first principles, not from the implementation being tested:
+`bench/verify.py` runs each command on random graphs and compares the whole
+answer, vertex by vertex, with NetworkX, igraph, SciPy, or the definition
+written out directly. Where two references exist, they must first agree with
+each other.
+
+```console
+$ python3 bench/verify.py --graphs 40
+6414 comparisons, 0 mismatches in 0 of 72 checks
+```
+
+It covers directed, undirected and weighted graphs, disconnected pieces,
+self-loops, repeated edges, all file formats in both directions, the
+generators, and larger graphs at 1, 3 and 8 threads. Use `--seed` for graphs
+nobody has tried yet.
+
+On real networks, k-core, components, triangles, clustering, degrees and
+PageRank match igraph at every vertex: Amazon, DBLP, YouTube, California roads
+and the Google web graph, up to 4.3 million edges.
+
+`bench/pagerank_stress.py` checks PageRank while other programs compete for the
+CPU, the hardest case for parallel sweeps. The error stays below 1e-7.
+
+!!! note "What the first audit found"
+    The audit was written for version 0.37.0 and found wrong results in earlier
+    versions. All are fixed, and the
+    [changelog](https://github.com/hridaydutta123/bloodgraph/blob/master/CHANGELOG.md)
+    lists each one. If you used the commands listed there in an older version,
+    run them again.
+
+## 2. Unit tests
+
+**109 unit tests** on small graphs with known answers:
 
 ```console
 $ blood test
-ok listed=0 picked=100 executed=100 passed=100 failed=0
+ok listed=0 picked=109 executed=109 passed=109 failed=0
 ```
 
-## 2. NetworkX crosscheck: independent implementation
+## 3. NetworkX crosscheck: independent implementation
 
 `bench/crosscheck.py` builds a deterministic 2,000-node graph, then
 compares BloodGraph against NetworkX across 9 algorithm families:
@@ -44,7 +74,7 @@ Notable pinned agreements:
 | center / periphery sets | exact | Karate |
 | wiener-index | exact (1351) | Karate |
 
-## 3. Karate Club acceptance: every release
+## 4. Karate Club acceptance: every release
 
 `bench/karate_check.py` validates the full command surface against the
 published Karate Club answers (diameter 5, Q = 0.380670611, the vertex-0

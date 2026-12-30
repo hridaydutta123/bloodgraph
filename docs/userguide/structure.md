@@ -36,7 +36,7 @@ statistics that characterize it.
 | `average-path-length` | exact mean shortest path |
 | `wiener-index` | sum of distances over all unordered pairs |
 | `efficiency` | global (and `efficiency-per-vertex` local) efficiency |
-| `small-world` | σ vs the degree-preserving lattice baseline |
+| `small-world` | σ vs a random graph with the same mean degree |
 | `spectral-radius` | largest adjacency eigenvalue (power iteration) |
 
 ```console
@@ -48,14 +48,14 @@ $ bloodgraph small-world karate.bgraph
 ```
 metric         value
 -------------  -------------------
-sigma          1.733538298200088
+sigma          1.767507059856851
 clustering     0.2556818181818182
 clustering_ER  0.13903743315508021
 path_length    2.408199643493761
-path_ER        2.2701670923799018
+path_ER        2.3146511196218422
 ```
 
-σ ≈ 1.7: Karate is more "small-world" than its randomized baseline, driven
+σ ≈ 1.8: Karate is more "small-world" than its randomized baseline, driven
 by clustering 1.8× the random graph.
 
 ## A one-command summary
@@ -76,7 +76,7 @@ mean_degree  4.588235294117647
 max_degree   17
 min_degree   1
 isolated     0
-density      0.06951871657754011
+density      0.13903743315508021
 ```
 
 ## Degree distributions
@@ -92,10 +92,10 @@ $ bloodgraph powerlaw-fit ba.bgraph
 ```
 metric   value
 -------  -------------------
-gamma    3.214536514628204
+gamma    2.4754583311923355
 d_min    2
 n_tail   200
-ks_stat  0.10454425310513285
+ks_stat  0.02202778245918402
 ```
 
 See [Visualizing](visualize.md) for what the figure looks like.

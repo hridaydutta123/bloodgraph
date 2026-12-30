@@ -80,10 +80,10 @@ inner shell.
 $ bloodgraph communities net.bgraph --algorithm louvain
 community  size
 ---------  -----
-0          12141
-1          1753
-2          11724
-3          8356
+0          15823
+1          15253
+2          15633
+3          11509
 ...
 
 $ bloodgraph modularity-score net.bgraph

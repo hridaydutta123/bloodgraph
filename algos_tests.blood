@@ -430,9 +430,9 @@ test "link scores on path endpoints" {
     let s = link_score(g, 0, 2)?;
     assert s.common == 1;
     assert feq(s.jaccard, 0.5);
-    // adamic-adar: neighbor 1 has degree 2 -> 1/log10(2)
+    // adamic-adar: neighbor 1 has degree 2 -> 1/ln(2), natural log
     let two: f64 = 2.0;
-    let denom: f64 = two.log10();
+    let denom: f64 = two.ln();
     let expect: f64 = 1.0 / denom;
     assert feq(s.adamic_adar, expect);
     assert feq(s.resource, 0.5);
@@ -677,13 +677,13 @@ test "triad census mutual pair plus disjoint arc" {
 }
 
 test "weighted harmonic hand case" {
-    // 0 -2-> 1, 0 -4-> 2 : harmonic(0) = 1/2 + 1/4 = 0.75
+    // 1 -2-> 0, 2 -4-> 0 : distances towards 0 give 1/2 + 1/4 = 0.75
     let g = bloodgraph.graph.Graph {
         n: 3,
         m: 2,
         directed: true,
-        offsets: [0, 2, 2, 2],
-        targets: [1, 2],
+        offsets: [0, 0, 1, 2],
+        targets: [0, 0],
         names: [],
         weights: [2.0, 4.0],
     };
@@ -982,4 +982,122 @@ test "greedy modularity finds the two cliques" {
         assert labels.get(v)? == c1;
     }
     assert c0 != c1;
+}
+
+// Arc lists with offsets built here, so the fixtures below stay readable.
+fn from_arcs(n: u64, directed: bool, arcs: Vec<(u64, u64)>, w: Vec<f64>) -> bloodgraph.graph.Graph {
+    let offsets = Vec.filled<u64>(n + 1, 0);
+    let targets = Vec.new<u32>();
+    let weights = Vec.new<f64>();
+    for v in 0..n {
+        for i in 0..arcs.len() {
+            if arcs[i].0 == v {
+                targets.push(arcs[i].1.to_u32());
+                if w.len() > 0 {
+                    weights.push(w[i]);
+                }
+            }
+        }
+        offsets[v + 1] = targets.len();
+    }
+    bloodgraph.graph.Graph {
+        n: n,
+        m: targets.len(),
+        directed: directed,
+        offsets: offsets,
+        targets: targets,
+        names: [],
+        weights: weights,
+    }
+}
+
+fn near(a: f64, b: f64) -> bool {
+    a - b < 1.0e-9 && b - a < 1.0e-9
+}
+
+test "weighted betweenness: 0.1 + 0.2 ties with 0.3" {
+    // 0 -> 1 -> 2 costs 0.1 + 0.2; 0 -> 3 -> 2 costs 0.3 + 0.0 split as 0.15 + 0.15
+    let g = from_arcs(4, true, [(0, 1), (1, 2), (0, 3), (3, 2)], [0.1, 0.2, 0.15, 0.15]);
+    let bc = betweenness_weighted_approx(g, 0)?;
+    assert near(bc.get(1)?, 0.5);
+    assert near(bc.get(3)?, 0.5);
+}
+
+test "transitivity ignores self-loops" {
+    // triangle with a loop on vertex 0
+    let g = from_arcs(3, false, [(0, 0), (0, 1), (0, 2), (1, 0), (1, 2), (2, 0), (2, 1)], []);
+    assert near(clustering_global(g)?, 1.0);
+}
+
+test "minimum spanning forest covers every component" {
+    let g = from_arcs(5, false, [(0, 1), (1, 0), (2, 3), (3, 2), (3, 4), (4, 3)], [2.0, 2.0, 3.0, 3.0, 4.0, 4.0]);
+    let r = mst(g)?;
+    assert r.edges == 3;
+    assert near(r.total, 9.0);
+}
+
+test "bridges finds every edge of a path" {
+    let c = cuts(path_graph())?;
+    let both_ways: u64 = 0;
+    for x in c.bridge_arcs.view_of() {
+        if x {
+            both_ways += 1;
+        }
+    }
+    assert both_ways == 6;
+}
+
+test "independent set refuses a directed graph" {
+    let g = from_arcs(2, true, [(0, 1)], []);
+    let refused = try { independent_set(g)?; false } catch { AlgoError.NeedsUndirected => true, _ => false };
+    assert refused;
+}
+
+test "vertex cover stays within twice the optimum where greedy does not" {
+    // Left side a0..a5; right side groups of size 6/i sharing i left vertices.
+    // Optimum is the 6 left vertices.
+    let e = Vec.new<(u64, u64)>();
+    let next: u64 = 6;
+    for size in 1..7 {
+        for k in 0..6 / size {
+            for x in 0..size {
+                e.push((k * size + x, next));
+                e.push((next, k * size + x));
+            }
+            next += 1;
+        }
+    }
+    let n = next;
+    let g = from_arcs(n, false, e, []);
+    let cover = vertex_cover(g)?;
+    let size: u64 = 0;
+    for v in 0..n {
+        size += cover[v];
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            assert cover[v] == 1 || cover[w.to_u64()] == 1;
+        }
+    }
+    assert size <= 12;
+}
+
+test "power-law fit starts the tail where the fit is best" {
+    let degrees: Vec<u64> = [2, 2, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 8, 12, 1];
+    let value = Vec.new<u64>();
+    let count = Vec.new<u64>();
+    for d in 1..13 {
+        let k: u64 = 0;
+        for x in degrees.view_of() {
+            if x == d {
+                k += 1;
+            }
+        }
+        if k > 0 {
+            value.push(d);
+            count.push(k);
+        }
+    }
+    let all = powerlaw_tail(value, count, 0);
+    let from_two = powerlaw_tail(value, count, 1);
+    assert from_two.n_tail == 15;
+    assert from_two.ks_stat < all.ks_stat;
 }

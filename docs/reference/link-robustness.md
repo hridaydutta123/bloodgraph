@@ -16,7 +16,7 @@ Scores **one vertex pair** with all four standard predictors at once:
 |---|---|
 | `common_neighbors` | \|Γ(u) ∩ Γ(v)\| |
 | `jaccard` | common / \|Γ(u) ∪ Γ(v)\| |
-| `adamic_adar` | Σ 1 / log(deg(w)) over shared neighbors |
+| `adamic_adar` | Σ 1 / ln(deg(w)) over shared neighbors |
 | `resource_allocation` | Σ 1 / deg(w) over shared neighbors |
 | `preferential_attachment` | deg(u)·deg(v) |
 
@@ -30,7 +30,7 @@ metric                   value
 -----------------------  --------------------
 common_neighbors         1
 jaccard                  0.058823529411764705
-adamic_adar              1.2850972089384687
+adamic_adar              0.5581106265512472
 resource_allocation      0.16666666666666666
 preferential_attachment  32.0
 ```
@@ -47,11 +47,11 @@ name, kept for script compatibility.
 ## `robustness`
 
 ```
-robustness <g.bgraph>
+robustness <g.bgraph> [--strategy degree|betweenness|random]
 ```
 
-Sequential-targeted-attack simulation: repeatedly remove the
-highest-degree remaining vertex; report the largest component's fraction
+Targeted-attack simulation: rank vertices by degree once, remove them from the
+top, and report the largest component's fraction
 at each removal percentage (`removed_pct`, `lcc_fraction`). **nx**:
 no single call; this is the classic targeted-attack experiment.
 
@@ -62,6 +62,7 @@ removed_pct  lcc_fraction
 10           0.5882352941176471
 20           0.23529411764705882
 30           0.14705882352941177
+...
 ```
 
 ## `articulation`

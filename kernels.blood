@@ -54,7 +54,9 @@ fn parts_for(t: u64) -> u64 {
 // share at once (Gauss-Seidel), so later vertices in the same sweep already use
 // it. Such sweeps let total rank drift, an error that decays only by `damping`
 // per sweep; computing the base term from the current total removes it. Same
-// fixed point and L1 stopping rule as algos.pagerank in fewer sweeps.
+// fixed point and L1 stopping rule as algos.pagerank in fewer sweeps. Racing
+// threads can drift the total far from 1, and the answer is scaled back at the
+// end, so steps are measured relative to the total.
 // On undirected graphs the system is symmetric up to scaling, so each step may
 // also be stretched by PUSH (successive over-relaxation). Its error shrinks by
 // PUSH - 1 per sweep at best, so it starts once plain sweeps do worse than that.
@@ -111,6 +113,8 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
     let rough: u64 = 0;
     let prev: f64 = 2.0;
     let push: f64 = 1.0;
+    let calm = false;
+    let best: f64 = 2.0;
     while rough < max_iter {
         let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
         let src = from;
@@ -148,6 +152,39 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
             mass += e.2;
         }
         rough += 1;
+        if mass < 0.5 || mass > 2.0 || mass != mass {
+            // Racing threads threw the total off: scale it back, or start over if
+            // too little is left, and take plain sweeps from here on.
+            let keep = mass > 0.01 && mass < 100.0;
+            let fix = 1.0 / mass;
+            let at = dst;
+            let pools = std.tasks.for_n_bounded(nc, t, { c =>
+                let dd: f64 = 0.0;
+                for v in chunks[c].lo..chunks[c].hi {
+                    let x = if keep { std.f64.from_bits(rank[v].load(.Relaxed)) * fix } else { inv };
+                    rank[v].store(x.to_bits(), .Relaxed);
+                    let deg = g.offsets[v + 1] - g.offsets[v];
+                    if deg == 0 {
+                        dd += x;
+                    } else {
+                        small[at + v].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+                    }
+                }
+                dd
+            });
+            dang = 0.0;
+            for x in pools.view_of() {
+                dang += x;
+            }
+            mass = 1.0;
+            from = dst;
+            into = dst;
+            push = 1.0;
+            calm = true;
+            prev = 2.0;
+            continue;
+        }
+        diff /= mass;
         from = dst;
         into = if rough == 1 && diff > 0.1 { dst } else if src == dst { dst } else { src };
         // Single precision bottoms out near 6e-8. Once close, hand over as soon as
@@ -157,9 +194,17 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         }
         // Alternating halves go in place too once their head start is used up.
         let slow: f64 = if src == dst { PUSH - 1.0 } else { 0.76 };
-        if !g.directed && diff > slow * prev {
+        if push > 1.0 {
+            // Racing on a hub can make over-relaxed sweeps swing ever wider.
+            best = if diff < best { diff } else { best };
+            if diff > 1.5 * best {
+                push = 1.0;
+                calm = true;
+            }
+        } else if !g.directed && !calm && diff > slow * prev {
             into = from;
             push = PUSH;
+            best = PUSH * diff;
         }
         prev = diff;
     }
@@ -173,7 +218,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
         }
     });
     let dangling = dang;
-    let it: u64 = rough;
+    let it: u64 = 0;
     let last: f64 = 2.0;
     let goal = tol;
     while it < max_iter {
@@ -210,6 +255,7 @@ fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph
             dangling += e.1;
             mass += e.2;
         }
+        diff /= mass;
         // Threads racing on a hub can stall over-relaxed sweeps, or make one look
         // smaller than the error left. Then finish with plain sweeps, which always
         // converge, and hold them to a tighter step.
@@ -378,7 +424,7 @@ pub fn transitivity(g: view bloodgraph.graph.Graph, threads: u64) -> f64 needs {
     let t = triangles(g, threads)?;
     let wedges: f64 = 0.0;
     for v in 0..g.n {
-        let d = (g.offsets[v + 1] - g.offsets[v]).to_f64();
+        let d = bloodgraph.algos.other_neighbors(g, v).to_f64();
         wedges += d * (d - 1.0) / 2.0;
     }
     if wedges <= 0.0 { 0.0 } else { 3.0 * t.to_f64() / wedges }
@@ -637,7 +683,17 @@ fn betweenness_batched(g: view bloodgraph.graph.Graph, s: u64, t: u64) -> Option
 }
 
 // ---- Closeness / harmonic: one BFS per vertex, spread over workers ----
-pub fn closeness(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+pub fn closeness(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound } {
+    // distances run towards each vertex
+    if g.directed {
+        let gi = bloodgraph.algos.transpose(g)?;
+        closeness_from(gi, harmonic, threads)
+    } else {
+        closeness_from(g, harmonic, threads)
+    }
+}
+
+fn closeness_from(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
     let n = g.n;
     let t = clamp_threads(threads);
     let res = Vec.zeroed_atomic_u64(n);
@@ -675,7 +731,9 @@ pub fn closeness(g: view bloodgraph.graph.Graph, harmonic: bool, threads: u64) -
                 let score: f64 = if harmonic {
                     inv
                 } else if sum > 0 {
-                    (order.len() - 1).to_f64() / sum.to_f64()
+                    // Wasserman-Faust: scaled by the share of vertices reached
+                    let r = (order.len() - 1).to_f64();
+                    r / sum.to_f64() * (r / (n - 1).to_f64())
                 } else {
                     0.0
                 };
@@ -1282,7 +1340,7 @@ pub fn components(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.al
         count += x.0;
         largest += x.1;
     }
-    if largest < n - largest {
+    if giant == std.u32.MAX || largest < n - largest {
         let most = std.tasks.for_n_bounded(t, t, { w =>
             let m: u32 = 0;
             for v in (n * w / t)..(n * (w + 1) / t) {
@@ -1301,6 +1359,9 @@ pub fn components(g: view bloodgraph.graph.Graph, threads: u64) -> bloodgraph.al
 // One thread: Batagelj-Zaversnik bucket peeling. More: peel level by level,
 // each worker chasing the vertices its own removals push down to level k.
 pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound } {
+    if g.directed {
+        return kcore(bloodgraph.graph.both_ways(g), threads)?;
+    }
     let t = clamp_threads(threads);
     let n = g.n;
     let maxd: u64 = 0;
@@ -1311,7 +1372,7 @@ pub fn kcore(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64> needs { s
     }
     // with degrees this small there are few levels, and rescanning per level is
     // cheaper than keeping buckets
-    if g.directed || t == 1 && maxd > 16 {
+    if t == 1 && maxd > 16 {
         return kcore_seq(g);
     }
     let deg = Vec.zeroed_atomic_u32(n);

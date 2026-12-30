@@ -5,7 +5,7 @@ description: "Coloring, independent sets, matchings and covers."
 # Structure search
 
 Combinatorial optimizers; all greedy/approximation with stated guarantees,
-all deterministic.
+all deterministic, all for undirected graphs.
 
 ## `coloring`
 
@@ -47,9 +47,9 @@ matching, the classic ½-approximation. **nx**:
 vertex-cover <g.bgraph>
 ```
 
-Greedy max-degree 2-approximation. The set size is at most twice the
-optimum vertex cover. Pairs naturally with `matching` (any maximal
-matching's endpoints form a 2-cover).
+The smaller of two covers: greedy by degree, and both ends of a maximal
+matching. The second is never more than twice the optimum, so neither is the
+result.
 
 ## Determinism note
 

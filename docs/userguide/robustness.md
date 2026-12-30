@@ -8,7 +8,7 @@ description: "What breaks under attack, and which links are likely to appear nex
 
 ## Hub-removal robustness
 
-`robustness` repeatedly removes the highest-degree remaining vertex and
+`robustness` removes vertices from the highest degree down and
 tracks the largest connected component's collapse:
 
 ```console
@@ -21,6 +21,7 @@ removed_pct  lcc_fraction
 10           0.5882352941176471
 20           0.23529411764705882
 30           0.14705882352941177
+...
 ```
 
 On Karate, removing the top ~10% of degree hubs already destroys 40% of
@@ -47,7 +48,7 @@ metric                   value
 -----------------------  --------------------
 common_neighbors         1
 jaccard                  0.058823529411764705
-adamic_adar              1.2850972089384687
+adamic_adar              0.5581106265512472
 resource_allocation      0.16666666666666666
 preferential_attachment  32.0
 ```
@@ -80,8 +81,8 @@ $ bloodgraph powerlaw-fit ba.bgraph
 ```
 metric   value
 -------  -------------------
-gamma    3.214536514628204
+gamma    2.4754583311923355
 d_min    2
 n_tail   200
-ks_stat  0.10454425310513285
+ks_stat  0.02202778245918402
 ```

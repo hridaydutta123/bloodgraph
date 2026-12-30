@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.6.0";
+pub const VERSION: str = "bloodgraph 0.37.0";
 
 pub enum CliErr { BadUsage, BadInput, Unsupported, Exited }
 
@@ -123,7 +123,7 @@ structure:
   average-path-length <g.bgraph>          exact mean shortest path
   small-world <g.bgraph>                  sigma vs degree-lattice baseline
   spectral-radius <g.bgraph>              power iteration
-  powerlaw-fit <g.bgraph>                 degree distribution power-law alpha
+  powerlaw-fit <g.bgraph>                 power-law fit of the degrees (--min-degree K fixes the tail start)
   degree-distribution <g.bgraph>          degree histogram
   efficiency <g.bgraph>                   global efficiency
   efficiency-per-vertex <g.bgraph>        local efficiency per vertex
@@ -220,7 +220,9 @@ fn parse_args(args: Vec<str>) -> Parsed needs { std.sys.Stdio } fails { CliErr, 
         } else if a == "--simple" {
             opts.simple = true;
         } else if a == "--local" {
-            opts.model = "local";
+            if opts.model != "weighted" {
+                opts.model = "local";
+            }
         } else if a == "--centrality" {
             opts.model = "centrality";
         } else if a == "--exact" {
@@ -576,7 +578,17 @@ fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Cloc
         if p.opts.nodes == 0 {
             fail CliErr.BadInput;
         }
-        bloodgraph.generate.grid(p.opts.nodes, p.opts.m)?
+        if p.opts.m > 0 {
+            // rows x columns
+            bloodgraph.generate.grid(p.opts.nodes, p.opts.m)?
+        } else {
+            let side = p.opts.nodes.to_f64().sqrt().round().to_u64();
+            if side * side != p.opts.nodes {
+                std.sys.Stdio.eprintln("a square grid needs a square number of --nodes; use --nodes ROWS --m COLUMNS otherwise");
+                fail CliErr.BadUsage;
+            }
+            bloodgraph.generate.grid(side, side)?
+        }
     } else if p.opts.model == "erdos-renyi" {
         if p.opts.nodes == 0 {
             fail CliErr.BadInput;
@@ -599,7 +611,16 @@ fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Cloc
         let pin = if p.opts.prob_in < 0.0 { p.opts.prob } else { p.opts.prob_in };
         let pout = if p.opts.prob_out < 0.0 { p.opts.prob / 10.0 } else { p.opts.prob_out };
         bloodgraph.generate.sbm(p.opts.nodes, p.opts.blocks, pin, pout, p.opts.seed)?
+    } else if p.opts.model == "random-regular" {
+        if p.opts.nodes == 0 {
+            fail CliErr.BadInput;
+        }
+        bloodgraph.generate.random_regular(p.opts.nodes, p.opts.m, p.opts.seed)?
     } else {
+        if p.opts.model != "" && p.opts.model != "barabasi-albert" {
+            std.sys.Stdio.eprintln("unknown model: ${p.opts.model}");
+            fail CliErr.BadUsage;
+        }
         if p.opts.nodes == 0 || p.opts.m == 0 {
             fail CliErr.BadInput;
         }
@@ -641,19 +662,17 @@ fn cmd_stats(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.St
         if d > max_d {
             max_d = d;
         }
-        if d == 0 {
-            isolated += 1;
-        }
         sum += d;
     }
     let mean: f64 = if g.n == 0 { 0.0 } else { sum.to_f64() / g.n.to_f64() };
-    let edges = if g.directed { g.m } else { g.m / 2 };
-    let dens: f64 = if g.n > 1 {
-        let pairs: f64 = g.n.to_f64() * (g.n.to_f64() - 1.0);
-        edges.to_f64() / pairs
-    } else {
-        0.0
-    };
+    let edges = bloodgraph.graph.edge_count(g);
+    let into = if g.directed { bloodgraph.algos.in_degrees(g)? } else { Vec.filled<u64>(g.n, 0) };
+    for v in 0..g.n {
+        if bloodgraph.graph.degree(g, v) + into[v] == 0 {
+            isolated += 1;
+        }
+    }
+    let dens = bloodgraph.graph.density(g);
     let list = Vec.new<str>();
     list.push("vertices");
     list.push("${g.n}");
@@ -789,6 +808,8 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
             bloodgraph.import.from_pajek_file(p.input, p.opts.directed)?
         } else if bloodgraph.import.is_dot(p.input) {
             bloodgraph.import.from_dot_file(p.input, p.opts.directed)?
+        } else if bloodgraph.import.is_nodelink(p.input) {
+            bloodgraph.import.from_nodelink_file(p.input, p.opts.directed)?
         } else {
             let text = std.sys.Fs.read_text(p.input)?;
             bloodgraph.import.from_graphml(text, p.opts.directed)?
@@ -834,7 +855,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return cmd_scored(p, g, scores, "eigenvector")?;
     }
     if p.cmd == "closeness" {
-        let scores = bloodgraph.kernels.closeness(g, false, p.opts.threads);
+        let scores = bloodgraph.kernels.closeness(g, false, p.opts.threads)?;
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "closeness")?;
     }
@@ -876,7 +897,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "hits" {
-        let r = bloodgraph.algos.hits(g, 100)?;
+        let r = bloodgraph.algos.hits(g, 10000)?;
         let k = if p.opts.has_top { p.opts.top } else { g.n };
         let pick = top_f64(r.hubs, k)?;
         let cols = Vec.new<str>();
@@ -906,7 +927,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         let scores = if p.opts.model == "weighted" {
             bloodgraph.algos.harmonic_weighted(g)?
         } else {
-            bloodgraph.kernels.closeness(g, true, p.opts.threads)
+            bloodgraph.kernels.closeness(g, true, p.opts.threads)?
         };
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "harmonic")?;
@@ -1082,15 +1103,15 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
                 let quoted = if lab.byte(0) == 34 { lab } else { "\"${lab}\"" };
                 buf.push_str("${v + 1} ${quoted}\n");
             }
-            buf.push_str(if g.directed { "*Arcs ${g.m}\n" } else { "*Edges ${g.m / 2}\n" });
+            buf.push_str(if g.directed { "*Arcs ${g.m}\n" } else { "*Edges ${bloodgraph.graph.edge_count(g)}\n" });
             for u in 0..g.n {
                 let start = g.offsets.get(u)?;
                 let end = g.offsets.get(u + 1)?;
                 let i = start;
                 while i < end {
                     let v = g.targets.get(i)?.to_u64();
-                    if g.directed || u < v {
-                        buf.push_str("${u + 1} ${v + 1}\n");
+                    if g.directed || u <= v {
+                        buf.push_str(if i < g.weights.len() { "${u + 1} ${v + 1} ${g.weights[i]}\n" } else { "${u + 1} ${v + 1}\n" });
                     }
                     i += 1;
                 }
@@ -1115,12 +1136,12 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
                 let i = start;
                 while i < end {
                     let v = g.targets.get(i)?.to_u64();
-                    if g.directed || u < v {
+                    if g.directed || u <= v {
                         let lu = bloodgraph.graph.label(g, u);
                         let lv = bloodgraph.graph.label(g, v);
                         let qu = if lu.byte(0) == 34 { lu } else { "\"${lu}\"" };
                         let qv = if lv.byte(0) == 34 { lv } else { "\"${lv}\"" };
-                        buf.push_str("  ${qu}${sep}${qv};\n");
+                        buf.push_str(if i < g.weights.len() { "  ${qu}${sep}${qv} [weight=${g.weights[i]}];\n" } else { "  ${qu}${sep}${qv};\n" });
                     }
                     i += 1;
                 }
@@ -1145,7 +1166,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
                 let i = start;
                 while i < end {
                     let v = g.targets.get(i)?.to_u64();
-                    if u <= v {
+                    if g.directed || u <= v {
                         let w = if i < g.weights.len() {
                             g.weights.get(i) ?? 1.0
                         } else {
@@ -1169,7 +1190,7 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             if v > 0 {
                 buf.push_str(", ");
             }
-            let name = bloodgraph.graph.label(g, v).replace("\"", "\\\"");
+            let name = bloodgraph.graph.label(g, v).replace("\\", "\\\\").replace("\"", "\\\"");
             buf.push_str("{\"id\": \"$name\"}");
         }
         buf.push_str("], \"edges\": [");
@@ -1180,13 +1201,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             let i = start;
             while i < end {
                 let v = g.targets.get(i)?.to_u64();
-                if u <= v {
+                if g.directed || u <= v {
                     if !first {
                         buf.push_str(", ");
                     }
                     first = false;
-                    let su = bloodgraph.graph.label(g, u).replace("\"", "\\\"");
-                    let sv = bloodgraph.graph.label(g, v).replace("\"", "\\\"");
+                    let su = bloodgraph.graph.label(g, u).replace("\\", "\\\\").replace("\"", "\\\"");
+                    let sv = bloodgraph.graph.label(g, v).replace("\\", "\\\\").replace("\"", "\\\"");
                     buf.push_str("{\"source\": \"$su\", \"target\": \"$sv\"");
                     if i < g.weights.len() {
                         let w = g.weights.get(i) ?? 1.0;
@@ -1273,9 +1294,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
         return 0;
     }
     if p.cmd == "edges" {
+        let weighted = p.opts.model == "weighted";
         let cols = Vec.new<str>();
         cols.push("source");
         cols.push("target");
+        if weighted {
+            cols.push("weight");
+        }
         let rows = Vec.new<Vec<str>>();
         for u in 0..g.n {
             let start = g.offsets.get(u)?;
@@ -1283,10 +1308,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs,
             let i = start;
             while i < end {
                 let v = g.targets.get(i)?.to_u64();
-                if !g.directed && u < v {
+                if g.directed || u <= v {
                     let row = Vec.new<str>();
                     row.push(bloodgraph.graph.label(g, u));
                     row.push(bloodgraph.graph.label(g, v));
+                    if weighted {
+                        row.push(show_f(if i < g.weights.len() { g.weights[i] } else { 1.0 }));
+                    }
                     rows.push(row);
                 }
                 i += 1;
@@ -1421,60 +1449,30 @@ if p.cmd == "average-neighbor-degree" {
     }
 if p.cmd == "edge-betweenness" {
         let eb = bloodgraph.algos.edge_betweenness_approx(g, p.opts.samples)?;
-        // top arcs by score, reported as vertex pairs
+        // each edge once: undirected scores are the same in both directions
+        let from = Vec.new<u64>();
+        let arc = Vec.new<u64>();
+        let score = Vec.new<f64>();
+        for u in 0..g.n {
+            for i in g.offsets[u]..g.offsets[u + 1] {
+                if g.directed || u <= g.targets[i].to_u64() {
+                    from.push(u);
+                    arc.push(i);
+                    score.push(eb[i]);
+                }
+            }
+        }
         let k = if p.opts.has_top { p.opts.top } else { 20 };
         let cols = Vec.new<str>();
         cols.push("src");
         cols.push("dst");
         cols.push("score");
         let rows = Vec.new<Vec<str>>();
-        let picked = Vec.filled<bool>(g.m, false);
-        let kk = if k > g.m { g.m } else { k };
-        let c = Vec.filled<u64>(1, 0);
-        while c.get(0)? < kk {
-            c.set(0, c.get(0)? + 1)?;
-            let best = Vec.filled<u64>(1, std.u64.MAX);
-            let bs = Vec.filled<f64>(1, -1.0);
-            for i in 0..g.m {
-                if picked.get(i)? {
-                    continue;
-                }
-                if eb.get(i)? > bs.get(0)? {
-                    bs.set(0, eb.get(i)?)?;
-                    best.set(0, i)?;
-                }
-            }
-            let bi = best.get(0)?;
-            if bi == std.u64.MAX {
-                break;
-            }
-            picked.set(bi, true)?;
-            // undirected: list each pair once (skip the reversed arc)
-            if !g.directed {
-                let src = Vec.filled<u64>(1, 0);
-                for u in 0..g.n {
-                    if g.offsets.get(u)? <= bi && bi < g.offsets.get(u + 1)? {
-                        src.set(0, u)?;
-                        break;
-                    }
-                }
-                if g.targets.get(bi)?.to_u64() < src.get(0)? {
-                    c.set(0, c.get(0)? - 1)?;
-                    continue;
-                }
-            }
-            // locate the arc's source vertex
-            let src = Vec.filled<u64>(1, 0);
-            for u in 0..g.n {
-                if g.offsets.get(u)? <= bi && bi < g.offsets.get(u + 1)? {
-                    src.set(0, u)?;
-                    break;
-                }
-            }
+        for x in top_f64(score, k)?.view_of() {
             let r = Vec.new<str>();
-            r.push(bloodgraph.graph.label(g, src.get(0)?).clone());
-            r.push(bloodgraph.graph.label(g, g.targets.get(bi)?.to_u64()).clone());
-            r.push(show_f(eb.get(bi)?));
+            r.push(bloodgraph.graph.label(g, from[x]));
+            r.push(bloodgraph.graph.label(g, g.targets[arc[x]].to_u64()));
+            r.push(show_f(score[x]));
             rows.push(r);
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
@@ -1500,7 +1498,7 @@ if p.cmd == "coloring" || p.cmd == "independent-set" || p.cmd == "matching" || p
         } else {
             detail
         };
-        if p.opts.membership {
+        if p.opts.membership || p.opts.model == "vertex" {
             let cols = Vec.new<str>();
             cols.push("vertex");
             cols.push("label");
@@ -1599,9 +1597,7 @@ if p.cmd == "dyad-census" {
         return 0;
     }
     if p.cmd == "density" {
-        let edges = if g.directed { g.m } else { g.m / 2 };
-        let pairs = if g.n > 1 { (g.n * (g.n - 1)) / 2 } else { 1 };
-        let dens = edges.to_f64() / pairs.to_f64();
+        let dens = bloodgraph.graph.density(g);
         let list = Vec.new<str>();
         list.push("density");
         list.push(show_f(dens));
@@ -1758,7 +1754,7 @@ if p.cmd == "dyad-census" {
         return 0;
     }
     if p.cmd == "powerlaw-fit" {
-        let fit = bloodgraph.algos.powerlaw_fit(g, 1)?;
+        let fit = bloodgraph.algos.powerlaw_fit(g, p.opts.min_degree)?;
         let list = Vec.new<str>();
         list.push("gamma");
         list.push(show_f(fit.gamma));
@@ -1780,7 +1776,7 @@ if p.cmd == "dyad-census" {
         for pair in rc.view_of() {
             let row = Vec.new<str>();
             row.push("${pair.0}");
-            row.push(show_f(pair.1.to_f64() / 1000.0));
+            row.push(show_f(pair.1));
             rows.push(row);
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
@@ -1857,6 +1853,10 @@ if p.cmd == "dyad-census" {
         return 0;
     }
     if p.cmd == "robustness" {
+        if p.opts.model != "" && p.opts.model != "degree" && p.opts.model != "random" && p.opts.model != "betweenness" {
+            std.sys.Stdio.eprintln("unknown strategy: ${p.opts.model}");
+            fail CliErr.BadUsage;
+        }
         let order = if p.opts.model == "random" {
             bloodgraph.algos.rank_random(g, p.opts.seed)?
         } else if p.opts.model == "betweenness" {
@@ -1985,16 +1985,17 @@ fn cmd_report(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.tasks
         let d = bloodgraph.graph.degree(g, v);
         if d < min_d { min_d = d; }
         if d > max_d { max_d = d; }
-        if d == 0 { isolated += 1; }
         dsum += d;
     }
     let mean_d: f64 = if g.n == 0 { 0.0 } else { dsum.to_f64() / g.n.to_f64() };
-    let edges = if g.directed { g.m } else { g.m / 2 };
-    let dens: f64 = if g.n > 1 {
-        edges.to_f64() / (g.n.to_f64() * (g.n.to_f64() - 1.0))
-    } else {
-        0.0
-    };
+    let edges = bloodgraph.graph.edge_count(g);
+    let into = if g.directed { bloodgraph.algos.in_degrees(g)? } else { Vec.filled<u64>(g.n, 0) };
+    for v in 0..g.n {
+        if bloodgraph.graph.degree(g, v) + into[v] == 0 {
+            isolated += 1;
+        }
+    }
+    let dens = bloodgraph.graph.density(g);
 
     // ---- structure ----
     let comps = bloodgraph.algos.components(g)?;

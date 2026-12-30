@@ -14,27 +14,6 @@ pub struct Tokens {
     pub w: f64,
 }
 
-// strip trailing statement terminator and graphviz attribute list
-fn dot_clean(s: str) -> str {
-    let t = s.trim();
-    if t.contains("[") {
-        let idx = try { t.find("[")? } catch { _ => return t };
-        return t[0 .. idx].trim().clone();
-    }
-    if t.ends_with(";") {
-        return t[0 .. t.len() - 1].trim().clone();
-    }
-    t
-}
-
-fn unquote(s: str) -> str {
-    let t = s.trim();
-    if t.len() >= 2 && t.byte(0) == 34 && t.byte(t.len() - 1) == 34 {
-        return t[1 .. t.len() - 1].trim().clone();
-    }
-    t
-}
-
 // find a quoted label inside a line, e.g. pajek vertex lines: 12 "alice"
 fn quoted_label(s: str) -> str {
     // returns "" when the line has no quoted label
@@ -487,80 +466,182 @@ pub fn from_edge_list_file_dense(path: str, directed: bool, threads: u64) -> Opt
     })
 }
 
-// ---- GraphML ingestion (pragmatic tag scan) ----
-// Extracts <node id=".."> and <edge source=".." target=".."/> declarations;
-// isolated nodes are kept. Data/key elements are ignored.
-
-fn attr_in(s: str, at: u64, name: str) -> str fails { ImportError, std.NotFound } {
-    let pat = name.clone();
-    pat.push("=\"");
-    let p = s.find_from(pat, at)?;
-    let vstart = p + pat.len();
-    let vend = s.find_from("\"", vstart)?;
-    s[vstart .. vend]
+// ---- Shared by the GraphML, Pajek, DOT and JSON readers ----
+struct Links {
+    from: Vec<u64>,
+    to: Vec<u64>,
+    weight: Vec<f64>,
 }
 
-fn intern_all(mut ids: std.Map<str, u64>, mut names: Vec<str>, mut deg: Vec<u64>, move key: str) -> u64 fails { std.NotFound } {
+fn no_links() -> Links {
+    Links { from: Vec.new<u64>(), to: Vec.new<u64>(), weight: Vec.new<f64>() }
+}
+
+fn add_link(mut l: Links, a: u64, b: u64, w: f64) {
+    l.from.push(a);
+    l.to.push(b);
+    l.weight.push(w);
+}
+
+fn vertex_id(mut ids: std.Map<str, u64>, mut names: Vec<str>, key: str) -> u64 fails { std.NotFound } {
     if ids.contains(key) {
         return ids.get(key)?;
     }
-    intern(mut ids, mut names, mut deg, key.clone())?
+    let id = names.len();
+    names.push(key.clone());
+    ids.insert(key.clone(), id);
+    id
 }
 
-pub fn from_graphml(text: str, directed: bool) -> bloodgraph.graph.Graph fails { ImportError, std.NotFound } {
+// Undirected links are stored at both ends. Weights are kept if any differs from 1.
+fn build(move names: Vec<str>, l: Links, directed: bool) -> bloodgraph.graph.Graph {
+    let n = names.len();
+    let at = Vec.filled<u64>(n + 1, 0);
+    let weighted = false;
+    for i in 0..l.from.len() {
+        at[l.from[i] + 1] += 1;
+        if !directed && l.from[i] != l.to[i] {
+            at[l.to[i] + 1] += 1;
+        }
+        if l.weight[i] != 1.0 {
+            weighted = true;
+        }
+    }
+    for v in 0..n {
+        at[v + 1] += at[v];
+    }
+    let offsets = at.clone();
+    let m = offsets[n];
+    let targets = Vec.filled<u32>(m, 0);
+    let weights = Vec.filled<f64>(if weighted { m } else { 0 }, 1.0);
+    for i in 0..l.from.len() {
+        let a = l.from[i];
+        let b = l.to[i];
+        targets[at[a]] = b.to_u32();
+        if weighted {
+            weights[at[a]] = l.weight[i];
+        }
+        at[a] += 1;
+        if !directed && a != b {
+            targets[at[b]] = a.to_u32();
+            if weighted {
+                weights[at[b]] = l.weight[i];
+            }
+            at[b] += 1;
+        }
+    }
+    bloodgraph.graph.Graph { n: n, m: m, directed: directed, offsets: offsets, targets: targets, names: names, weights: weights }
+}
+
+// ---- GraphML ----
+// Reads nodes, edges, edgedefault, edge weights (the key named "weight") and node
+// labels (the key named "label", when every node has its own). Other data is ignored.
+
+// Value of an attribute inside the tag text[lo..hi], or "" if absent.
+fn tag_attr(text: str, lo: u64, hi: u64, name: str) -> str {
+    let i = lo;
+    while i + name.len() + 2 < hi {
+        let gap = text.byte(i);
+        let end = i + 1 + name.len();
+        if (gap == 32 || gap == 10 || gap == 9 || gap == 13) && text[i + 1 .. end] == name && text.byte(end) == 61 {
+            let quote = text.byte(end + 1);
+            let k = end + 2;
+            while k < hi && text.byte(k) != quote {
+                k += 1;
+            }
+            return unescape(text[end + 2 .. k].clone());
+        }
+        i += 1;
+    }
+    ""
+}
+
+fn unescape(s: str) -> str {
+    if !s.contains("&") {
+        return s.clone();
+    }
+    s.replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"").replace("&apos;", "'").replace("&#39;", "'").replace("&#34;", "\"").replace("&amp;", "&")
+}
+
+// Text of <data key="KEY"> within the element that starts at `lo`, or "".
+fn data_of(text: str, tag_end: u64, close: str, key: str) -> str fails { std.NotFound } {
+    if key.len() == 0 || text.byte(tag_end - 1) == 47 {
+        return "";
+    }
+    let stop = text.find_from(close, tag_end)?;
+    let at = tag_end;
+    loop {
+        let p = text.find_from("<data", at) ?? break;
+        if p >= stop {
+            break;
+        }
+        let e = text.find_from(">", p)?;
+        if tag_attr(text, p, e, "key") == key && text.byte(e - 1) != 47 {
+            return unescape(text[e + 1 .. text.find_from("<", e)?].trim().clone());
+        }
+        at = e;
+    }
+    ""
+}
+
+pub fn from_graphml(text: str, directed_opt: bool) -> bloodgraph.graph.Graph fails { ImportError, std.NotFound } {
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
-    let deg = Vec.new<u64>();
-
-    // declared nodes (isolated nodes survive)
+    let labels = Vec.new<str>();
+    let weight_key = "";
+    let label_key = "";
+    let directed = directed_opt;
     let at: u64 = 0;
     loop {
+        let p = text.find_from("<key", at) ?? break;
+        let e = text.find_from(">", p)?;
+        let kind = tag_attr(text, p, e, "for");
+        let name = tag_attr(text, p, e, "attr.name");
+        if name == "weight" && kind != "node" {
+            weight_key = tag_attr(text, p, e, "id");
+        } else if name == "label" && kind != "edge" {
+            label_key = tag_attr(text, p, e, "id");
+        }
+        at = e;
+    }
+    let head = text.find_from("<graph ", 0) ?? text.len();
+    if head < text.len() && tag_attr(text, head, text.find_from(">", head)?, "edgedefault") == "directed" {
+        directed = true;
+    }
+    // declared nodes first, so isolated ones survive and keep their order
+    at = 0;
+    loop {
         let p = text.find_from("<node", at) ?? break;
-        let tag_end = text.find_from(">", p)?;
-        let id = attr_in(text, p, "id")?;
-        intern_all(mut ids, mut names, mut deg, id.clone())?;
-        at = tag_end + 1;
+        let e = text.find_from(">", p)?;
+        let v = vertex_id(mut ids, mut names, tag_attr(text, p, e, "id"))?;
+        if v == labels.len() {
+            labels.push(data_of(text, e, "</node>", label_key)?);
+        }
+        at = e;
     }
-
-    // edges: count degrees
+    let l = no_links();
     at = 0;
     loop {
         let p = text.find_from("<edge", at) ?? break;
-        let tag_end = text.find_from(">", p)?;
-        let src = attr_in(text, p, "source")?;
-        let dst = attr_in(text, p, "target")?;
-        let a = intern_all(mut ids, mut names, mut deg, src.clone())?;
-        let b = intern_all(mut ids, mut names, mut deg, dst.clone())?;
-        deg.set(a, deg.get(a)? + 1)?;
-        if !directed && a != b {
-            deg.set(b, deg.get(b)? + 1)?;
+        let e = text.find_from(">", p)?;
+        let src = tag_attr(text, p, e, "source");
+        let dst = tag_attr(text, p, e, "target");
+        if src == "" || dst == "" {
+            fail ImportError.BadLine;
         }
-        at = tag_end + 1;
+        let a = vertex_id(mut ids, mut names, src)?;
+        let b = vertex_id(mut ids, mut names, dst)?;
+        let w = data_of(text, e, "</edge>", weight_key)?;
+        add_link(mut l, a, b, if w == "" { 1.0 } else { std.num.parse_f64(w) ?? 1.0 });
+        at = e;
     }
-
-    let g = finish(names, deg, directed)?;
-    let cursor = Vec.with_capacity<u64>(g.n);
-    for off in g.offsets.view_of() {
-        cursor.push(off);
-    }
-
-    at = 0;
-    loop {
-        let p = text.find_from("<edge", at) ?? break;
-        let tag_end = text.find_from(">", p)?;
-        let src = attr_in(text, p, "source")?;
-        let dst = attr_in(text, p, "target")?;
-        let a = ids.get(src)?;
-        let b = ids.get(dst)?;
-        g.targets.set(cursor.get(a)?, b.to_u32())?;
-        cursor.set(a, cursor.get(a)? + 1)?;
-        if !directed && a != b {
-            g.targets.set(cursor.get(b)?, a.to_u32())?;
-            cursor.set(b, cursor.get(b)? + 1)?;
+    let seen: std.Map<str, u64> = std.Map.new<str, u64>();
+    for i in 0..labels.len() {
+        if labels[i] != "" {
+            seen.insert(labels[i].clone(), i);
         }
-        at = tag_end + 1;
     }
-    g
+    build(if names.len() > 0 && seen.len() == names.len() { labels } else { names }, l, directed)
 }
 
 // GraphML by extension (graphml/xml).
@@ -696,25 +777,101 @@ pub fn has_weight_column(path: str) -> bool needs { std.sys.Fs } fails { std.sys
     false
 }
 
-// ---- Node-link JSON ingestion (networkx node_link_data compatible) ----
+// ---- Node-link JSON (what networkx.node_link_data writes) ----
+// Ids may be strings or numbers; edges sit under "edges" or, in older files, "links".
 
-@derive(std.Json)
-pub struct NlNode {
-    pub id: str,
+fn json_space(s: str, from: u64) -> u64 {
+    let i = from;
+    while i < s.len() && (s.byte(i) == 32 || s.byte(i) == 10 || s.byte(i) == 13 || s.byte(i) == 9 || s.byte(i) == 44 || s.byte(i) == 58) {
+        i += 1;
+    }
+    i
 }
 
-@derive(std.Json)
-pub struct NlEdge {
-    pub source: str,
-    pub target: str,
+// One past the value that starts at `from`.
+fn json_end(s: str, from: u64) -> u64 fails { ImportError } {
+    let depth: u64 = 0;
+    let i = from;
+    while i < s.len() {
+        let c = s.byte(i);
+        if c == 34 {
+            i += 1;
+            while i < s.len() && s.byte(i) != 34 {
+                i += if s.byte(i) == 92 { 2 } else { 1 };
+            }
+            if i >= s.len() {
+                break;
+            }
+            if depth == 0 {
+                return i + 1;
+            }
+        } else if c == 123 || c == 91 {
+            depth += 1;
+        } else if c == 125 || c == 93 {
+            if depth == 0 {
+                return i;
+            }
+            depth -= 1;
+            if depth == 0 {
+                return i + 1;
+            }
+        } else if depth == 0 && (c == 44 || c == 32 || c == 10 || c == 13 || c == 9) {
+            return i;
+        }
+        i += 1;
+    }
+    if depth > 0 || i > s.len() {
+        fail ImportError.BadLine;
+    }
+    i
 }
 
-@derive(std.Json)
-pub struct NodeLink {
-    pub directed: bool,
-    pub multigraph: bool,
-    pub nodes: Vec<NlNode>,
-    pub edges: Vec<NlEdge>,
+// Raw text of a member of the object that starts at `at`, or "" if absent.
+fn json_member(s: str, at: u64, key: str) -> str fails { ImportError } {
+    if at >= s.len() || s.byte(at) != 123 {
+        fail ImportError.BadLine;
+    }
+    let i = json_space(s, at + 1);
+    while i < s.len() && s.byte(i) != 125 {
+        let e = json_end(s, i)?;
+        let v = json_space(s, e);
+        let ve = json_end(s, v)?;
+        if ve <= v {
+            fail ImportError.BadLine;
+        }
+        if s[i .. e] == "\"${key}\"" {
+            return s[v .. ve].clone();
+        }
+        i = json_space(s, ve);
+    }
+    ""
+}
+
+fn json_items(s: str) -> Vec<str> fails { ImportError } {
+    let out = Vec.new<str>();
+    if s == "" {
+        return out;
+    }
+    if s.byte(0) != 91 {
+        fail ImportError.BadLine;
+    }
+    let i = json_space(s, 1);
+    while i < s.len() && s.byte(i) != 93 {
+        let e = json_end(s, i)?;
+        if e <= i {
+            fail ImportError.BadLine;
+        }
+        out.push(s[i .. e].clone());
+        i = json_space(s, e);
+    }
+    out
+}
+
+fn json_id(raw: str) -> str fails { ImportError, std.json.Bad } {
+    if raw == "" {
+        fail ImportError.BadLine;
+    }
+    if raw.byte(0) == 34 { std.json.decode<str>(raw)? } else { raw }
 }
 
 pub fn is_nodelink(path: str) -> bool {
@@ -723,118 +880,112 @@ pub fn is_nodelink(path: str) -> bool {
 
 pub fn from_nodelink_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.json.Bad, std.io.TooLong } {
     let text = std.sys.Fs.read_text(path)?;
-    let doc = std.json.decode<NodeLink>(text)?;
-    let directed = if directed_opt { true } else { doc.directed };
+    let top = json_space(text, 0);
+    let directed = directed_opt || json_member(text, top, "directed")? == "true";
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
-    let deg = Vec.new<u64>();
-    for node in doc.nodes.view_of() {
-        intern(mut ids, mut names, mut deg, node.id.clone())?;
+    for node in json_items(json_member(text, top, "nodes")?)?.view_of() {
+        vertex_id(mut ids, mut names, json_id(json_member(node, 0, "id")?)?)?;
     }
-    for e in doc.edges.view_of() {
-        let a = intern(mut ids, mut names, mut deg, e.source.clone())?;
-        let b = intern(mut ids, mut names, mut deg, e.target.clone())?;
-        deg.set(a, deg.get(a)? + 1)?;
-        if !directed && a != b {
-            deg.set(b, deg.get(b)? + 1)?;
-        }
+    let list = json_member(text, top, "edges")?;
+    if list == "" {
+        list = json_member(text, top, "links")?;
     }
-    let g = weight_graph(names, deg, directed)?;
-    // node-link edges carry no weight field here: default unweighted 1.0
-    for wi in 0..g.weights.len() {
-        g.weights.set(wi, 1.0)?;
+    let l = no_links();
+    for e in json_items(list)?.view_of() {
+        let a = vertex_id(mut ids, mut names, json_id(json_member(e, 0, "source")?)?)?;
+        let b = vertex_id(mut ids, mut names, json_id(json_member(e, 0, "target")?)?)?;
+        let w = json_member(e, 0, "weight")?;
+        add_link(mut l, a, b, if w == "" { 1.0 } else { std.num.parse_f64(w) ?? 1.0 });
     }
-    let cursor = Vec.with_capacity<u64>(g.n);
-    for off in g.offsets.view_of() {
-        cursor.push(off);
-    }
-    for e in doc.edges.view_of() {
-        let a = ids.get(e.source)?;
-        let b = ids.get(e.target)?;
-        g.targets.set(cursor.get(a)?, b.to_u32())?;
-        cursor.set(a, cursor.get(a)? + 1)?;
-        if !directed && a != b {
-            g.targets.set(cursor.get(b)?, a.to_u32())?;
-            cursor.set(b, cursor.get(b)? + 1)?;
-        }
-    }
-    g
+    build(names, l, directed)
 }
 
 // ---- Pajek (.net / .paj) import ----
 // Format: *Vertices N, then vertex lines, then *Arcs or *Edges section
 pub fn from_pajek_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong } {
     let text = std.sys.Fs.read_text(path)?;
-    let lines = text.lines();
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
-    let deg = Vec.new<u64>();
-    let in_edges: bool = false;
-    for line in lines.view_of() {
+    let arcs = no_links();
+    let edges = no_links();
+    // *Arcs are directed, *Edges are not; the ...list forms hold one source and its targets
+    let section = "";
+    let directed = directed_opt;
+    for line in text.lines().view_of() {
         let s = line.trim();
         if s.len() == 0 || s.starts_with("%") {
             continue;
         }
         if s.starts_with("*") {
-            if s.contains("Arcs") || s.contains("arcs") || s.contains("ARCS") || s.contains("Edges") || s.contains("edges") || s.contains("EDGES") {
-                in_edges = true;
+            let t = words(s);
+            section = t[0].lower();
+            if section == "*vertices" && t.len() > 1 {
+                // vertices may be declared by count alone
+                let count = std.num.parse_u64(t[1]) ?? std.u64.MAX;
+                if count > std.u32.MAX.to_u64() {
+                    fail ImportError.BadIndex;
+                }
+                for v in 1..=count {
+                    vertex_id(mut ids, mut names, "${v}")?;
+                }
+            } else if section == "*arcs" || section == "*arcslist" {
+                directed = true;
+            } else if section == "*matrix" {
+                fail ImportError.BadLine;
             }
             continue;
         }
-        if !in_edges {
-            // vertex line: id ["label"] [extras]
-            let t = s.split(" ");
-            let vid = t.get(0)?.trim().clone();
-            let id = intern(mut ids, mut names, mut deg, vid)?;
-            let lab = quoted_label(s);
-            if lab.len() > 0 {
-                names.set(id, lab)?;
+        if section == "*vertices" {
+            let t = words(s);
+            let v = vertex_id(mut ids, mut names, t[0])?;
+            let quoted = quoted_label(s);
+            if quoted.len() > 0 {
+                names.set(v, quoted)?;
+            } else if t.len() > 1 {
+                names.set(v, t[1].clone())?;
             }
-        } else {
-            // arc/edge line: src dst [weight]
+        } else if section == "*arcs" || section == "*edges" {
             let t = edge_tokens(s)?;
-            let a = intern(mut ids, mut names, mut deg, t.a)?;
-            let b = intern(mut ids, mut names, mut deg, t.b)?;
-            deg.set(a, deg.get(a)? + 1)?;
-            if !directed_opt && a != b {
-                deg.set(b, deg.get(b)? + 1)?;
+            let a = vertex_id(mut ids, mut names, t.a)?;
+            let b = vertex_id(mut ids, mut names, t.b)?;
+            if section == "*arcs" {
+                add_link(mut arcs, a, b, t.w);
+            } else {
+                add_link(mut edges, a, b, t.w);
+            }
+        } else if section == "*arcslist" || section == "*edgeslist" {
+            let t = words(s);
+            let a = vertex_id(mut ids, mut names, t[0])?;
+            for i in 1..t.len() {
+                let b = vertex_id(mut ids, mut names, t[i])?;
+                if section == "*arcslist" {
+                    add_link(mut arcs, a, b, 1.0);
+                } else {
+                    add_link(mut edges, a, b, 1.0);
+                }
             }
         }
     }
-    let g = weight_graph(names, deg, directed_opt)?;
-    // pass 2: fill CSR targets (+ weights) from the arc/edge section
-    let cursor = Vec.with_capacity<u64>(g.n);
-    for off in g.offsets.view_of() {
-        cursor.push(off);
-    }
-    let filling: bool = false;
-    for line in lines.view_of() {
-        let s = line.trim();
-        if s.len() == 0 || s.starts_with("%") {
-            continue;
-        }
-        if s.starts_with("*") {
-            if s.contains("Arcs") || s.contains("arcs") || s.contains("ARCS") || s.contains("Edges") || s.contains("edges") || s.contains("EDGES") {
-                filling = true;
-            }
-            continue;
-        }
-        if !filling {
-            continue;
-        }
-        let t = edge_tokens(s)?;
-        let a = ids.get(t.a)?;
-        let b = ids.get(t.b)?;
-        g.targets.set(cursor.get(a)?, b.to_u32())?;
-        g.weights.set(cursor.get(a)?, t.w)?;
-        cursor.set(a, cursor.get(a)? + 1)?;
-        if !directed_opt && a != b {
-            g.targets.set(cursor.get(b)?, a.to_u32())?;
-            g.weights.set(cursor.get(b)?, t.w)?;
-            cursor.set(b, cursor.get(b)? + 1)?;
+    // in a file with both kinds an undirected edge becomes two arcs
+    let both = arcs.from.len() > 0;
+    for i in 0..edges.from.len() {
+        add_link(mut arcs, edges.from[i], edges.to[i], edges.weight[i]);
+        if both && edges.from[i] != edges.to[i] {
+            add_link(mut arcs, edges.to[i], edges.from[i], edges.weight[i]);
         }
     }
-    g
+    build(names, arcs, directed)
+}
+
+fn words(s: str) -> Vec<str> {
+    let out = Vec.new<str>();
+    for w in s.replace("\t", " ").split(" ").view_of() {
+        if w.trim().len() > 0 {
+            out.push(w.trim().clone());
+        }
+    }
+    out
 }
 
 pub fn is_pajek(path: str) -> bool {
@@ -842,75 +993,138 @@ pub fn is_pajek(path: str) -> bool {
 }
 
 // ---- DOT (graphviz) import ----
-// digraph G { a -> b; } or graph G { a -- b; }
+// Node statements, edge chains (a -> b -> c), comments, quoted names and the
+// `weight` attribute. Edges to a { group } are refused rather than misread.
+struct DotToken {
+    text: str,
+    name: bool,
+}
+
+fn dot_tokens(s: str) -> Vec<DotToken> fails { ImportError } {
+    let out = Vec.new<DotToken>();
+    let n = s.len();
+    let i: u64 = 0;
+    while i < n {
+        let c = s.byte(i);
+        let d = if i + 1 < n { s.byte(i + 1) } else { 0 };
+        if c == 32 || c == 10 || c == 13 || c == 9 {
+            i += 1;
+        } else if c == 35 || c == 47 && d == 47 {
+            while i < n && s.byte(i) != 10 {
+                i += 1;
+            }
+        } else if c == 47 && d == 42 {
+            i += 2;
+            while i + 1 < n && !(s.byte(i) == 42 && s.byte(i + 1) == 47) {
+                i += 1;
+            }
+            i += 2;
+        } else if c == 34 {
+            let k = i + 1;
+            while k < n && s.byte(k) != 34 {
+                k += if s.byte(k) == 92 { 2 } else { 1 };
+            }
+            if k >= n {
+                fail ImportError.BadLine;
+            }
+            out.push(DotToken { text: s[i + 1 .. k].clone().replace("\\\"", "\""), name: true });
+            i = k + 1;
+        } else if c == 45 && (d == 62 || d == 45) {
+            out.push(DotToken { text: "--", name: false });
+            i += 2;
+        } else if c == 123 || c == 125 || c == 91 || c == 93 || c == 59 || c == 44 || c == 61 || c == 58 {
+            out.push(DotToken { text: s[i .. i + 1].clone(), name: false });
+            i += 1;
+        } else {
+            let k = i;
+            while k < n {
+                let x = s.byte(k);
+                let y = if k + 1 < n { s.byte(k + 1) } else { 0 };
+                if x <= 32 || x == 34 || x == 123 || x == 125 || x == 91 || x == 93 || x == 59 || x == 44 || x == 61 || x == 58 || x == 45 && (y == 62 || y == 45) {
+                    break;
+                }
+                k += 1;
+            }
+            out.push(DotToken { text: s[i .. k].clone(), name: true });
+            i = k;
+        }
+    }
+    out
+}
+
+fn dot_is(toks: Vec<DotToken>, i: u64, what: str) -> bool {
+    i < toks.len() && !toks[i].name && toks[i].text == what
+}
+
 pub fn from_dot_file(path: str, directed_opt: bool) -> bloodgraph.graph.Graph needs { std.sys.Fs } fails { ImportError, std.NotFound, std.sys.IoError, std.Malformed, std.io.TooLong } {
     let text = std.sys.Fs.read_text(path)?;
-    // detect directedness from file content: "digraph" = directed, "graph" = undirected
-    let d = text.contains("digraph");
-    let directed = directed_opt || d;
-    let lines = text.lines();
+    let toks = dot_tokens(text)?;
+    let n = toks.len();
     let ids: std.Map<str, u64> = std.Map.new<str, u64>();
     let names = Vec.new<str>();
-    let deg = Vec.new<u64>();
-    for line in lines.view_of() {
-        let s = line.trim();
-        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("strict") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
+    let l = no_links();
+    let directed = directed_opt;
+    let i: u64 = 0;
+    // header: [strict] graph|digraph [name] {
+    while i < n && !dot_is(toks, i, "{") {
+        if toks[i].text.lower() == "digraph" {
+            directed = true;
+        }
+        i += 1;
+    }
+    i += 1;
+    while i < n {
+        if !toks[i].name {
+            if dot_is(toks, i, "--") {
+                fail ImportError.BadLine;
+            }
+            i += 1;
             continue;
         }
-        let has_arrow = s.contains("->");
-        let has_line = s.contains("--") && !s.contains("->");
-        if !has_arrow && !has_line {
+        let word = toks[i].text;
+        if dot_is(toks, i + 1, "=") {
+            i += 3;
             continue;
         }
-        let sep = if has_arrow { "->" } else { "--" };
-        let parts = s.split(sep);
-        if parts.len() < 2 {
+        if word == "subgraph" {
+            // the group's own statements follow
+            i += if dot_is(toks, i + 1, "{") { 2 } else { 3 };
             continue;
         }
-        let src_s = unquote(dot_clean(parts.get(0)?.trim().clone()));
-        let dst_s = unquote(dot_clean(parts.get(1)?.trim().clone()));
-        let a = intern(mut ids, mut names, mut deg, src_s)?;
-        let b = intern(mut ids, mut names, mut deg, dst_s)?;
-        deg.set(a, deg.get(a)? + 1)?;
-        if !directed && a != b {
-            deg.set(b, deg.get(b)? + 1)?;
+        let setting = (word == "node" || word == "edge" || word == "graph") && dot_is(toks, i + 1, "[");
+        let chain = Vec.new<u64>();
+        while !setting {
+            if i >= n || !toks[i].name {
+                fail ImportError.BadLine;
+            }
+            chain.push(vertex_id(mut ids, mut names, toks[i].text)?);
+            i += 1;
+            while dot_is(toks, i, ":") {
+                i += 2;
+            }
+            if !dot_is(toks, i, "--") {
+                break;
+            }
+            i += 1;
+        }
+        if setting {
+            i += 1;
+        }
+        let w: f64 = 1.0;
+        while dot_is(toks, i, "[") {
+            while i < n && !dot_is(toks, i, "]") {
+                if toks[i].name && toks[i].text == "weight" && dot_is(toks, i + 1, "=") && i + 2 < n {
+                    w = std.num.parse_f64(toks[i + 2].text) ?? 1.0;
+                }
+                i += 1;
+            }
+            i += 1;
+        }
+        for k in 1..chain.len() {
+            add_link(mut l, chain[k - 1], chain[k], w);
         }
     }
-    let g = weight_graph(names, deg, directed)?;
-    // pass 2: fill CSR targets from the edge statements
-    let cursor = Vec.with_capacity<u64>(g.n);
-    for off in g.offsets.view_of() {
-        cursor.push(off);
-    }
-    for line in lines.view_of() {
-        let s = line.trim();
-        if s.len() == 0 || s.starts_with("//") || s.starts_with("#") || s.starts_with("digraph") || s.starts_with("strict") || s.starts_with("graph") || s.starts_with("}") || s.starts_with("{") {
-            continue;
-        }
-        let has_arrow = s.contains("->");
-        let has_line = s.contains("--") && !s.contains("->");
-        if !has_arrow && !has_line {
-            continue;
-        }
-        let sep = if has_arrow { "->" } else { "--" };
-        let parts = s.split(sep);
-        if parts.len() < 2 {
-            continue;
-        }
-        let src_s = unquote(dot_clean(parts.get(0)?.trim().clone()));
-        let dst_s = unquote(dot_clean(parts.get(1)?.trim().clone()));
-        let a = ids.get(src_s)?;
-        let b = ids.get(dst_s)?;
-        g.targets.set(cursor.get(a)?, b.to_u32())?;
-        g.weights.set(cursor.get(a)?, 1.0)?;
-        cursor.set(a, cursor.get(a)? + 1)?;
-        if !directed && a != b {
-            g.targets.set(cursor.get(b)?, a.to_u32())?;
-            g.weights.set(cursor.get(b)?, 1.0)?;
-            cursor.set(b, cursor.get(b)? + 1)?;
-        }
-    }
-    g
+    build(names, l, directed)
 }
 
 pub fn is_dot(path: str) -> bool {

@@ -51,8 +51,8 @@ convert <in> -o <out.bgraph> [--directed]
 ```
 
 GraphML (`.graphml`), Pajek (`.net`), Graphviz DOT (`.dot`/`.gv`),
-node-link JSON (`.json`) → `.bgraph`, sniffed by extension. Names and
-weights are preserved where the format carries them.
+node-link JSON (`.json`) → `.bgraph`, chosen by extension. Names, weights
+and direction are read from the file; `--directed` forces a directed graph.
 
 ## `export`
 

@@ -227,6 +227,17 @@ fn oriented(g: view bloodgraph.graph.Graph, u: u64, v: u64) -> bool {
 }
 
 // ---- Global clustering coefficient (transitivity) ----
+// Degree without self-loops: a vertex is not its own neighbor.
+pub fn other_neighbors(g: view bloodgraph.graph.Graph, v: u64) -> u64 {
+    let d = g.offsets[v + 1] - g.offsets[v];
+    for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+        if w.to_u64() == v {
+            d -= 1;
+        }
+    }
+    d
+}
+
 pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound, AlgoError } {
     if g.directed {
         fail AlgoError.NeedsUndirected;
@@ -234,7 +245,7 @@ pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotF
     let t = triangles(g)?;
     let wedges: f64 = 0.0;
     for v in 0..g.n {
-        let d = bloodgraph.graph.degree(g, v);
+        let d = other_neighbors(g, v);
         wedges += d.to_f64() * (d.to_f64() - 1.0) / 2.0;
     }
     if wedges <= 0.0 {
@@ -248,6 +259,9 @@ pub fn clustering_global(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotF
 // Returns per-vertex coreness.
 pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
     // Batagelj-Zaversnik with direct indexing in hot loops
+    if g.directed {
+        return kcore(bloodgraph.graph.both_ways(g))?;
+    }
     let n = g.n;
     let core = Vec.filled<u64>(n, 0);
     if n == 0 {
@@ -310,28 +324,44 @@ pub fn kcore(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } 
 
 
 // ---- Closeness centrality ----
-// C(v) = (r - 1) / sum(dist) over the r vertices reachable from v.
+// Distances run towards v, as in NetworkX. With r vertices reaching v,
+// C(v) = r / sum(dist) * r / (n - 1): the second factor (Wasserman-Faust) keeps
+// small components from outranking large ones.
+fn closeness_of(reach: u64, sum: f64, n: u64) -> f64 {
+    if sum <= 0.0 || n < 2 {
+        return 0.0;
+    }
+    reach.to_f64() / sum * (reach.to_f64() / (n.to_f64() - 1.0))
+}
+
 pub fn closeness(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    if g.directed {
+        let gi = transpose(g)?;
+        return closeness_from(gi)?;
+    }
+    closeness_from(g)?
+}
+
+fn closeness_from(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
     let out = Vec.filled<f64>(g.n, 0.0);
     for v in 0..g.n {
-        let d = bfs_dist(g, v)?;
-        let sum: f64 = 0.0;
+        let sum: u64 = 0;
         let r: u64 = 0;
-        for x in d.view_of() {
+        for x in bfs_dist(g, v)?.view_of() {
             if x != INF {
-                sum += x.to_f64();
+                sum += x;
                 r += 1;
             }
         }
-        if sum > 0.0 {
-            out.set(v, (r.to_f64() - 1.0) / sum)?;
-        }
+        out[v] = closeness_of(r - 1, sum.to_f64(), g.n);
     }
     out
 }
 
 // ---- Eigenvector centrality ----
-// Power iteration on the arc matrix; inf-norm normalized.
+// Power iteration on the arc matrix plus the identity: same eigenvector, but it
+// also settles on bipartite graphs, where plain iteration swings between two
+// states. Scaled so that the largest score is 1.
 pub fn eigenvector(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
     let n = g.n;
     let x = Vec.filled<f64>(n, 1.0);
@@ -344,9 +374,9 @@ pub fn eigenvector(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFo
         x.set(v, 1.0 / norm)?;
     }
     let it: u64 = 0;
-    while it < 200 {
+    while it < 10000 {
         for v in 0..n {
-            next.set(v, 0.0)?;
+            next.set(v, x.get(v)?)?;
         }
         for u in 0..n {
             let xu = x.get(u)?;
@@ -469,6 +499,8 @@ pub fn betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f
 
 // ---- Degree assortativity (Pearson over arc endpoint degrees) ----
 pub fn assortativity(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    // directed: out-degree of the source against in-degree of the target
+    let end_deg = in_degrees(g)?;
     let cnt: u64 = 0;
     let sx: f64 = 0.0;
     let sy: f64 = 0.0;
@@ -483,7 +515,7 @@ pub fn assortativity(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound
         while i < end {
             let v = g.targets.get(i)?.to_u64();
             if v != u {
-                let dv = bloodgraph.graph.degree(g, v).to_f64();
+                let dv = end_deg[v].to_f64();
                 cnt += 1;
                 sx += du;
                 sy += dv;
@@ -1201,6 +1233,7 @@ pub fn hits(g: view bloodgraph.graph.Graph, max_iter: u64) -> Hits fails { std.N
         h.set(v, 1.0 / norm)?;
         a.set(v, 1.0 / norm)?;
     }
+    let last = h.clone();
     let it: u64 = 0;
     while it < max_iter {
         // authorities: sum of hubs of in-neighbors
@@ -1216,6 +1249,7 @@ pub fn hits(g: view bloodgraph.graph.Graph, max_iter: u64) -> Hits fails { std.N
             }
             a.set(v, sum)?;
         }
+        let moved: f64 = 0.0;
         let na: f64 = 0.0;
         for v in 0..n {
             let x = a.get(v)?;
@@ -1251,7 +1285,14 @@ pub fn hits(g: view bloodgraph.graph.Graph, max_iter: u64) -> Hits fails { std.N
                 h.set(u, h.get(u)? / nh)?;
             }
         }
-        break;
+        for u in 0..n {
+            moved += (h[u] - last[u]).abs();
+            last[u] = h[u];
+        }
+        if moved < 1.0e-10 {
+            break;
+        }
+        it += 1;
     }
     Hits { hubs: h, authorities: a }
 }
@@ -1320,12 +1361,12 @@ pub fn clustering_local(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.
     let out = Vec.filled<f64>(g.n, 0.0);
     let mark = Vec.filled<u64>(g.n, std.u64.MAX);
     for v in 0..g.n {
-        let dv = bloodgraph.graph.degree(g, v);
+        let vs = g.offsets.get(v)?;
+        let ve = g.offsets.get(v + 1)?;
+        let dv = other_neighbors(g, v);
         if dv < 2 {
             continue;
         }
-        let vs = g.offsets.get(v)?;
-        let ve = g.offsets.get(v + 1)?;
         let i = vs;
         while i < ve {
             mark.set(g.targets.get(i)?.to_u64(), v)?;
@@ -1344,7 +1385,7 @@ pub fn clustering_local(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.
             let j = us;
             while j < ue {
                 let w = g.targets.get(j)?.to_u64();
-                if w != v && mark.get(w)? == v {
+                if w != v && w != u && mark.get(w)? == v {
                     links += 1;
                 }
                 j += 1;
@@ -1406,6 +1447,7 @@ pub fn cuts(g: view bloodgraph.graph.Graph) -> Cuts fails { std.NotFound, AlgoEr
     let is_art = Vec.filled<bool>(n, false);
     let bridge_arcs = Vec.filled<bool>(g.m, false);
     let parent_arc = Vec.filled<u64>(n, std.u64.MAX);
+    let left_parent = Vec.filled<bool>(n, false);
     let call_v = Vec.with_capacity<u64>(n + 8);
     let call_i = Vec.with_capacity<u64>(n + 8);
     let counter = Vec.filled<u64>(1, 0);
@@ -1444,7 +1486,13 @@ pub fn cuts(g: view bloodgraph.graph.Graph) -> Cuts fails { std.NotFound, AlgoEr
                     // bridge: tree arc into v with low[v] > index[parent]
                     let pa = parent_arc.get(v)?;
                     if pa != std.u64.MAX && low.get(v)? > index.get(parent)? {
+                        // both stored directions of the edge
                         bridge_arcs.set(pa, true)?;
+                        for i in start..end {
+                            if g.targets[i].to_u64() == parent {
+                                bridge_arcs.set(i, true)?;
+                            }
+                        }
                     }
                 }
                 continue;
@@ -1467,7 +1515,9 @@ pub fn cuts(g: view bloodgraph.graph.Graph) -> Cuts fails { std.NotFound, AlgoEr
                 } else {
                     std.u64.MAX
                 };
-                if w != grandparent {
+                if w == grandparent && !left_parent[v] {
+                    left_parent[v] = true;
+                } else {
                     // back edge (skip only the single tree arc to parent;
                     // parallel edges to the parent are real back edges)
                     if index.get(w)? < low.get(v)? {
@@ -1541,7 +1591,7 @@ pub fn dijkstra(g: view bloodgraph.graph.Graph, src: u64) -> Vec<f64> fails { st
     dist
 }
 
-// ---- Minimum spanning tree (Prim; undirected) ----
+// ---- Minimum spanning forest (Prim, restarted in every component; undirected) ----
 pub struct Mst {
     pub total: f64,
     pub edges: u64,
@@ -1557,7 +1607,7 @@ pub fn mst(g: view bloodgraph.graph.Graph) -> Mst fails { std.NotFound, AlgoErro
     }
     let in_tree = Vec.filled<bool>(g.n, false);
     let key = Vec.filled<f64>(g.n, INF_D);
-    key.set(0, 0.0)?;
+    let root: u64 = 0;
     let it: u64 = 0;
     while it < g.n {
         let best: u64 = std.u64.MAX;
@@ -1574,15 +1624,16 @@ pub fn mst(g: view bloodgraph.graph.Graph) -> Mst fails { std.NotFound, AlgoErro
             }
         }
         if best == std.u64.MAX {
-            break;
+            // nothing left within reach: start the next component
+            while in_tree[root] {
+                root += 1;
+            }
+            best = root;
+        } else {
+            out.total += bv;
+            out.edges += 1;
         }
         in_tree.set(best, true)?;
-        if bv < INF_D {
-            out.total += bv;
-            if it > 0 {
-                out.edges += 1;
-            }
-        }
         let start = g.offsets.get(best)?;
         let end = g.offsets.get(best + 1)?;
         let i = start;
@@ -1636,7 +1687,7 @@ pub fn link_score(g: view bloodgraph.graph.Graph, a: u64, b: u64) -> LinkScore f
             // adamic-adar & resource allocation weight by neighbor degree
             let dw = bloodgraph.graph.degree(g, w).to_f64();
             if dw > 1.0 {
-                aa += 1.0 / dw.log10();
+                aa += 1.0 / dw.ln();
                 ra += 1.0 / dw;
             }
         }
@@ -2023,44 +2074,49 @@ pub fn in_degrees(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFou
 }
 
 pub fn spectral_radius(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotFound } {
+    // The largest value over the strongly connected parts. Inside one part, power
+    // iteration on A + I converges, and the smallest and largest growth of any
+    // entry bracket the answer (Collatz-Wielandt), so the stopping rule is a bound.
     let n = g.n;
     if n == 0 {
         return 0.0;
     }
-    // power iteration: y_{k+1} = A y_k / ||A y_k||_inf
+    let part = scc(g)?.labels;
     let y = Vec.filled<f64>(n, 1.0);
-    let sums = Vec.filled<f64>(n, 0.0);
-    let lam_cell = Vec.filled<f64>(1, 0.0);
-    let it: u64 = 0;
-    while it < 200 {
-        let nrm: f64 = 0.0;
-        let nrm = nrm;
+    let next = Vec.filled<f64>(n, 0.0);
+    let below: f64 = 0.0;
+    let above: f64 = 0.0;
+    for _ in 0..10000 {
+        let lo = Vec.filled<f64>(n, 1.0e308);
+        let hi = Vec.filled<f64>(n, 0.0);
+        let top = Vec.filled<f64>(n, 0.0);
         for v in 0..n {
-            let sum: f64 = 0.0;
-            let start = g.offsets.get(v)?;
-            let end = g.offsets.get(v + 1)?;
-            let i = start;
-            while i < end {
-                let u = g.targets.get(i)?.to_u64();
-                sum += y.get(u)?;
-                i += 1;
+            let c = part[v];
+            let sum = y[v];
+            for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+                if part[w.to_u64()] == c {
+                    sum += y[w.to_u64()];
+                }
             }
-            sums.set(v, sum)?;
-            let an = if sum < 0.0 { 0.0 - sum } else { sum };
-            if an > nrm {
-                nrm = an;
-            }
+            next[v] = sum;
+            let growth = sum / y[v];
+            lo[c] = if growth < lo[c] { growth } else { lo[c] };
+            hi[c] = if growth > hi[c] { growth } else { hi[c] };
+            top[c] = if sum > top[c] { sum } else { top[c] };
         }
-        if nrm == 0.0 {
-            return 0.0;
-        }
-        lam_cell.set(0, nrm)?;
+        below = 0.0;
+        above = 0.0;
         for v in 0..n {
-            y.set(v, sums.get(v)? / nrm)?;
+            let c = part[v];
+            y[v] = next[v] / top[c];
+            below = if lo[c] > below { lo[c] } else { below };
+            above = if hi[c] > above { hi[c] } else { above };
         }
-        it += 1;
+        if above - below <= 1.0e-12 * above {
+            break;
+        }
     }
-    lam_cell.get(0)?
+    (below + above) / 2.0 - 1.0
 }
 
 // ---- Global/local efficiency (unweighted) ----
@@ -2072,24 +2128,15 @@ pub fn global_efficiency(g: view bloodgraph.graph.Graph) -> f64 fails { std.NotF
         return 0.0;
     }
     let total: f64 = 0.0;
-    let pairs: f64 = 0.0;
     for v in 0..n {
-        let d = bfs_dist(g, v)?;
-        let i: u64 = 0;
-        while i < n {
-            let di = d.get(i)?;
-            if di != INF && di > 0 {
-                total += 1.0 / di.to_f64();
-                pairs += 1.0;
+        for d in bfs_dist(g, v)?.view_of() {
+            // unreachable pairs count as 0
+            if d != INF && d > 0 {
+                total += 1.0 / d.to_f64();
             }
-            i += 1;
         }
     }
-    if pairs == 0.0 {
-        0.0
-    } else {
-        total / pairs
-    }
+    total / (n.to_f64() * (n.to_f64() - 1.0))
 }
 
 // Local efficiency: for each v, global efficiency of the induced subgraph
@@ -2187,6 +2234,10 @@ pub fn has_cycle(g: view bloodgraph.graph.Graph) -> bool fails { std.NotFound } 
     if n == 0 {
         return false;
     }
+    if !g.directed {
+        // a forest has exactly n - components edges
+        return bloodgraph.graph.edge_count(g) > n - components(g)?.count;
+    }
     let indeg = Vec.filled<u64>(n, 0);
     for u in 0..n {
         let start = g.offsets.get(u)?;
@@ -2245,78 +2296,53 @@ pub fn reachability_counts(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { s
 }
 
 // ---- Weighted clustering coefficient (per-vertex, undirected) ----
-// p_ij = w_ij / strength(i); term = (p_ij + Σ p_iw · p_wj)² summed over
-// neighbor pairs (j, k) with edge j-k. Weights default to 1.0 when absent.
+// Onnela et al., as in NetworkX: the mean over neighbor pairs (j, k) of
+// cbrt(w_vj * w_vk * w_jk), with weights divided by the largest in the graph and
+// 0 for pairs that are not linked. Weights default to 1.0 when absent.
 pub fn weighted_clustering(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound, AlgoError } {
     if g.directed {
         fail AlgoError.NeedsUndirected;
     }
-    let weighted = g.weights.len() == g.m;
     let out = Vec.filled<f64>(g.n, 0.0);
+    let most: f64 = 0.0;
+    for i in 0..g.m {
+        let w = arc_weight(g, i).abs();
+        most = if w > most { w } else { most };
+    }
+    if most == 0.0 {
+        return out;
+    }
     let mark = Vec.filled<u64>(g.n, std.u64.MAX);
+    let near = Vec.filled<f64>(g.n, 0.0);
     for v in 0..g.n {
-        let dv = bloodgraph.graph.degree(g, v).to_f64();
-        if dv < 2.0 {
+        let k: f64 = 0.0;
+        for i in g.offsets[v]..g.offsets[v + 1] {
+            let u = g.targets[i].to_u64();
+            if u != v {
+                mark[u] = v;
+                near[u] = arc_weight(g, i) / most;
+                k += 1.0;
+            }
+        }
+        if k < 2.0 {
             continue;
         }
-        let vs = g.offsets.get(v)?;
-        let ve = g.offsets.get(v + 1)?;
-        // total weight from v
-        let sv: f64 = 0.0;
-        let sv = sv;
-        let i = vs;
-        while i < ve {
-            let w = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
-            sv += w;
-            i += 1;
-        }
-        if sv == 0.0 {
-            continue;
-        }
-        // mark neighbors with their arc index
-        let i = vs;
-        while i < ve {
-            mark.set(g.targets.get(i)?.to_u64(), v)?;
-            i += 1;
-        }
-        // weighted triangle contribution
-        let num: f64 = 0.0;
-        let num = num;
-        let i = vs;
-        while i < ve {
-            let u = g.targets.get(i)?.to_u64();
+        let sum: f64 = 0.0;
+        for i in g.offsets[v]..g.offsets[v + 1] {
+            let u = g.targets[i].to_u64();
             if u == v {
-                i += 1;
                 continue;
             }
-            let w_vu = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
-            let us = g.offsets.get(u)?;
-            let ue = g.offsets.get(u + 1)?;
-            let j = us;
-            while j < ue {
-                let w = g.targets.get(j)?.to_u64();
-                if w != v && mark.get(w)? == v {
-                    let w_uw = if weighted { g.weights.get(j) ?? 1.0 } else { 1.0 };
-                    let w_vw = if weighted { g.weights.get(mark.get(w)?) ?? 1.0 } else { 1.0 };
-                    num += w_vu * w_uw * w_vw;
+            for j in g.offsets[u]..g.offsets[u + 1] {
+                let w = g.targets[j].to_u64();
+                if w != u && w != v && mark[w] == v {
+                    let x = near[u] * near[w] * (arc_weight(g, j) / most);
+                    let root = std.f64.pow(x.abs(), 1.0 / 3.0);
+                    sum += if x < 0.0 { 0.0 - root } else { root };
                 }
-                j += 1;
             }
-            i += 1;
         }
-        // weighted clustering = Σ triangle weight products / (sv² - Σ w²)
-        let denom: f64 = sv * sv;
-        let sq_sum: f64 = 0.0;
-        let i = vs;
-        while i < ve {
-            let w = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
-            sq_sum += w * w;
-            i += 1;
-        }
-        let denom2 = denom - sq_sum;
-        if denom2 > 0.0 {
-            out.set(v, num / denom2)?;
-        }
+        out[v] = sum / (k * (k - 1.0));
     }
     out
 }
@@ -2350,8 +2376,8 @@ pub fn small_world(g: view bloodgraph.graph.Graph, seed: u64) -> SmallWorld fail
     let m_undirected = m.to_f64() / 2.0;
     let p_er = (2.0 * m_undirected) / (n.to_f64() * (n.to_f64() - 1.0));
     let c_er = p_er;
-    // theoretical average path length for ER(n,p): ln(n) / ln(n·p)
-    let np_val = p_er * n.to_f64();
+    // theoretical average path length of a random graph: ln(n) / ln(mean degree)
+    let np_val = m.to_f64() / nf;
     let l_er = if np_val > 1.0 { nf.ln() / np_val.ln() } else { n.to_f64() };
     let l_real_val = p_real.avg_path;
     let l_theory = if l_real_val > 0.0 { l_real_val } else { l_er };
@@ -2456,55 +2482,26 @@ pub fn local_efficiency_per_vertex(g: view bloodgraph.graph.Graph) -> Vec<f64> f
 // ---- Weighted closeness centrality (Dijkstra-based) ----
 // Uses arc weights as distances. Falls back to 1.0 per arc when unweighted.
 pub fn closeness_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
-    let n = g.n;
-    let out = Vec.filled<f64>(n, 0.0);
-    let INF_D: f64 = 1.0e308;
-    let weighted = g.weights.len() == g.m;
-    for v in 0..n {
-        let dist = Vec.filled<f64>(n, INF_D);
-        let done = Vec.filled<bool>(n, false);
-        dist[v] = 0.0;
-        let total: f64 = 0.0;
-        let reach: u64 = 0;
-        let it: u64 = 0;
-        while it < n {
-            let best: u64 = std.u64.MAX;
-            let best = best;
-            let bv: f64 = INF_D;
-            for u in 0..n {
-                if done[u] { continue; }
-                let d = dist[u];
-                if d < bv { bv = d; best = u; }
+    let gi = transpose_weighted(g)?;
+    let out = Vec.filled<f64>(g.n, 0.0);
+    for v in 0..g.n {
+        let sum: f64 = 0.0;
+        let r: u64 = 0;
+        for x in dijkstra(gi, v)?.view_of() {
+            if x < INF_D {
+                sum += x;
+                r += 1;
             }
-            if best == std.u64.MAX { break; }
-            done[best] = true;
-            if bv > 0.0 {
-                total += bv;
-                reach += 1;
-            }
-            let start = g.offsets.get(best)?;
-            let end = g.offsets.get(best + 1)?;
-            let i = start;
-            while i < end {
-                let w = g.targets.get(i)?.to_u64();
-                let wt = if weighted { g.weights.get(i) ?? 1.0 } else { 1.0 };
-                let nd = bv + wt;
-                if nd < dist[w] { dist[w] = nd; }
-                i += 1;
-            }
-            it += 1;
         }
-        if total > 0.0 && reach > 0 {
-            out[v] = (reach.to_f64()) / total;
-        }
+        out[v] = closeness_of(r - 1, sum, g.n);
     }
     out
 }
 
-// ---- Power-law degree exponent (MLE, Clauset et al. 2009) ----
-// γ = 1 + n / Σ ln(d_i / (d_min − 0.5))
-// Also reports the KS statistic against the fitted power law.
-// Only considers vertices with degree ≥ d_min (default 1).
+// ---- Power-law degree exponent (discrete MLE, Clauset et al. 2009) ----
+// P(d) = d^-gamma / zeta(gamma, d_min) for whole degrees d >= d_min. gamma
+// maximizes the likelihood; the usual shortcut 1 + n / sum ln(d / (d_min - 1/2))
+// is far off for small d_min. Also reports the Kolmogorov-Smirnov distance.
 pub struct PowerLawFit {
     pub gamma: f64,
     pub d_min: u64,
@@ -2512,92 +2509,124 @@ pub struct PowerLawFit {
     pub ks_stat: f64,
 }
 
+// Hurwitz zeta: sum of (q + k)^-s over k >= 0, by Euler-Maclaurin.
+fn zeta(s: f64, q: f64) -> f64 {
+    let sum: f64 = 0.0;
+    for k in 0..20 {
+        sum += std.f64.pow(q + k.to_f64(), 0.0 - s);
+    }
+    let x = q + 20.0;
+    let last = std.f64.pow(x, 0.0 - s);
+    sum + last * x / (s - 1.0) + last / 2.0 + s * last / (12.0 * x) - s * (s + 1.0) * (s + 2.0) * last / (720.0 * x * x * x)
+}
+
+// Fit to the degrees value[from..], where value is ascending and count[i]
+// vertices have degree value[i].
+fn powerlaw_tail(value: view Vec<u64>, count: view Vec<u64>, from: u64) -> PowerLawFit {
+    let n_tail: u64 = 0;
+    let logs: f64 = 0.0;
+    for i in from..value.len() {
+        n_tail += count[i];
+        logs += count[i].to_f64() * value[i].to_f64().ln();
+    }
+    let q = value[from].to_f64();
+    // golden-section search for the smallest negative log-likelihood per vertex
+    let mean_log = logs / n_tail.to_f64();
+    let cut: f64 = 0.6180339887498949;
+    let a: f64 = 1.0001;
+    let b: f64 = 50.0;
+    let c = b - cut * (b - a);
+    let d = a + cut * (b - a);
+    let fc = zeta(c, q).ln() + c * mean_log;
+    let fd = zeta(d, q).ln() + d * mean_log;
+    for _ in 0..80 {
+        if fc < fd {
+            b = d;
+            d = c;
+            fd = fc;
+            c = b - cut * (b - a);
+            fc = zeta(c, q).ln() + c * mean_log;
+        } else {
+            a = c;
+            c = d;
+            fc = fd;
+            d = a + cut * (b - a);
+            fd = zeta(d, q).ln() + d * mean_log;
+        }
+    }
+    let gamma = (a + b) / 2.0;
+    // share of degrees >= x, observed against fitted: the gap peaks at each
+    // observed degree and just above the one before it
+    let whole = zeta(gamma, q);
+    let ks: f64 = 0.0;
+    let left = n_tail;
+    for i in from..value.len() {
+        let seen = left.to_f64() / n_tail.to_f64();
+        let low = if i == from { value[i] } else { value[i - 1] + 1 };
+        for x in [low, value[i]] {
+            let gap = (seen - zeta(gamma, x.to_f64()) / whole).abs();
+            ks = if gap > ks { gap } else { ks };
+        }
+        left -= count[i];
+    }
+    // beyond the largest degree the fit still has some mass left
+    let past = zeta(gamma, (value[value.len() - 1] + 1).to_f64()) / whole;
+    PowerLawFit { gamma: gamma, d_min: value[from], n_tail: n_tail, ks_stat: if past > ks { past } else { ks } }
+}
+
+// d_min 0 tries every degree as the start of the tail and keeps the fit with
+// the smallest Kolmogorov-Smirnov distance (Clauset, Shalizi and Newman). A
+// tail needs three different degrees: one or two always fit well.
 pub fn powerlaw_fit(g: view bloodgraph.graph.Graph, d_min: u64) -> PowerLawFit fails { std.NotFound } {
-    let n = g.n;
-    if n == 0 {
-        return PowerLawFit { gamma: 0.0, d_min: 1, n_tail: 0, ks_stat: 0.0 };
+    let degrees = Vec.new<u64>();
+    for v in 0..g.n {
+        let d = bloodgraph.graph.degree(g, v);
+        if d > 0 && d >= d_min {
+            degrees.push(d);
+        }
     }
-    // collect degrees >= d_min
-    let tail = Vec.new();
-    let actual_min: u64 = std.u64.MAX;
-    let total_arcs: f64 = 0.0;
-    for v in 0..n {
-        let d = bloodgraph.graph.degree(g, v).to_f64();
-        if d >= d_min.to_f64() {
-            tail.push(d);
-            if d < actual_min.to_f64() {
-                actual_min = d.to_u64();
+    if degrees.len() < 2 {
+        return PowerLawFit { gamma: 0.0, d_min: if d_min == 0 { 1 } else { d_min }, n_tail: degrees.len(), ks_stat: 0.0 };
+    }
+    degrees.sort();
+    let value = Vec.new<u64>();
+    let count = Vec.new<u64>();
+    for d in degrees.view_of() {
+        let k = value.len();
+        if k > 0 && value[k - 1] == d {
+            count[k - 1] += 1;
+        } else {
+            value.push(d);
+            count.push(1);
+        }
+    }
+    if d_min > 0 && value[0] > d_min {
+        // no vertex has exactly the requested degree; the tail still starts there
+        value.insert(0, d_min)?;
+        count.insert(0, 0)?;
+    }
+    let best = powerlaw_tail(value, count, 0);
+    if d_min == 0 {
+        let from: u64 = 1;
+        while from + 3 <= value.len() {
+            let fit = powerlaw_tail(value, count, from);
+            if fit.ks_stat < best.ks_stat {
+                best = fit;
             }
+            from += 1;
         }
     }
-    let n_tail = tail.len();
-    if n_tail < 2 {
-        return PowerLawFit { gamma: 0.0, d_min: actual_min, n_tail: n_tail, ks_stat: 0.0 };
-    }
-    // MLE: gamma = 1 + n / Σ ln(d_i / (d_min - 0.5))
-    let log_sum: f64 = 0.0;
-    let log_sum = log_sum;
-    for i in 0..tail.len() {
-        let dv = tail.get(i)?;
-        log_sum += (dv / actual_min.to_f64()).ln();
-    }
-    let gamma: f64 = 1.0 + n_tail.to_f64() / log_sum;
-    // KS statistic: max |CDF_empirical - CDF_theoretical|
-    let ks_stat: f64 = 0.0;
-    let ks_stat = ks_stat;
-    let emp_ge: f64 = 0.0;
-    // sort tail ascending for empirical CDF
-    // for each unique degree value d in tail, count fraction >= d
-    let sorted_tail = Vec.new();
-    for i in 0..tail.len() {
-        sorted_tail.push(tail.get(i)?);
-    }
-    // simple sort ascending
-    for a in 0..sorted_tail.len() {
-        for b in (a + 1)..sorted_tail.len() {
-            let va = sorted_tail.get(a)?;
-            let vb = sorted_tail.get(b)?;
-            if vb < va {
-                sorted_tail.set(a, vb)?;
-                sorted_tail.set(b, va)?;
-            }
-        }
-    }
-    let am = actual_min.to_f64();
-    let exp: f64 = 1.0 - gamma;
-    // walk unique degree values to compute KS
-    let di: u64 = 0;
-    while di < n_tail {
-        let d_val = sorted_tail.get(di)?;
-        // skip duplicates
-        if di > 0 && d_val == sorted_tail.get(di - 1)? {
-            di += 1;
-            continue;
-        }
-        // theoretical: P(X >= d) = (d / d_min)^(1 - gamma)
-        let theo = std.f64.pow(d_val / am, exp);
-        // empirical: fraction of tail values >= d_val
-        let cnt_ge: f64 = 0.0;
-        for i in 0..tail.len() {
-            if tail.get(i)? >= d_val {
-                cnt_ge += 1.0;
-            }
-        }
-        let emp_frac = cnt_ge / n_tail.to_f64();
-        let diff = (emp_frac - theo).abs();
-        if diff > ks_stat {
-            ks_stat = diff;
-        }
-        di += 1;
-    }
-    PowerLawFit { gamma: gamma, d_min: actual_min, n_tail: n_tail, ks_stat: ks_stat }
+    best
 }
 
 // ---- Rich-club coefficient ----
 // φ(k) = 2·E_>k / (N_>k · (N_>k − 1))
 // E_>k = edges between vertices with degree > k, N_>k = count of such vertices
 // Returns (k, φ(k)) pairs for all k where N_>k ≥ 2
-pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, u64)> fails { std.NotFound } {
+pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, f64)> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     let n = g.n;
     let max_deg: u64 = 0;
     for v in 0..n {
@@ -2669,8 +2698,7 @@ pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, u64)> fails { std.
         let phi_den: f64 = cnt.to_f64() * (cnt.to_f64() - 1.0);
         if phi_den > 0.0 {
             let phi = phi_num / phi_den;
-            let phi_int = std.f64.to_u64(std.f64.round(phi * 1000.0));
-            out.push((k, phi_int));
+            out.push((k, phi));
         }
         k += 1;
     }
@@ -2678,7 +2706,7 @@ pub fn rich_club(g: view bloodgraph.graph.Graph) -> Vec<(u64, u64)> fails { std.
 }
 
 // ---- Conductance per community (Louvain) ----
-// Φ(S) = cut(S, V\S) / min(vol(S), vol(V\S) - vol(S))
+// Φ(S) = cut(S, V\S) / min(vol(S), vol(V\S))
 // Low conductance = good community
 pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound, AlgoError } {
     if g.directed {
@@ -2693,7 +2721,7 @@ pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.tasks
     }
     let cut = Vec.filled<f64>(ncom, 0.0);
     let vol = Vec.filled<f64>(ncom, 0.0);
-    let total_vol: f64 = (2 * g.m).to_f64();
+    let total_vol: f64 = 0.0;
     for u in 0..g.n {
         let cu = labels[u];
         let start = g.offsets.get(u)?;
@@ -2703,6 +2731,7 @@ pub fn conductance(g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.tasks
             let v = g.targets.get(i)?.to_u64();
             let w = if g.weights.len() == g.m { g.weights.get(i) ?? 1.0 } else { 1.0 };
             vol[cu] += w;
+            total_vol += w;
             if labels[v] != cu {
                 cut[cu] += w;
             }
@@ -2747,9 +2776,10 @@ pub fn coverage(g: view bloodgraph.graph.Graph) -> f64 needs { std.tasks.Tasks }
 // ---- Weighted harmonic centrality ----
 // sum over reachable v of 1/d(v, src), d = weighted shortest path (Dijkstra).
 pub fn harmonic_weighted(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFound } {
+    let gi = transpose_weighted(g)?;
     let out = Vec.filled<f64>(g.n, 0.0);
     for v in 0..g.n {
-        let d = dijkstra(g, v)?;
+        let d = dijkstra(gi, v)?;
         let sum: f64 = 0.0;
         for x in d.view_of() {
             if x != INF_D && x > 0.0 {
@@ -2937,6 +2967,13 @@ pub fn triad_census(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
     census
 }
 
+// Two path lengths that differ only by rounding are the same length:
+// 0.1 + 0.2 and 0.3 are a tie, although their sums differ in the last bit.
+fn same_length(a: f64, b: f64) -> bool {
+    let gap = if a > b { a - b } else { b - a };
+    gap <= b * 1e-12 && b != INF_D
+}
+
 // ---- Weighted betweenness: Brandes over Dijkstra shortest paths ----
 pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64) -> Vec<f64> fails { std.NotFound } {
     let bc = Vec.filled<f64>(g.n, 0.0);
@@ -2990,20 +3027,25 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
             while i < end {
                 let w = g.targets.get(i)?.to_u64();
                 let nd = dist.get(b)? + arc_weight(g, i);
-                if nd < dist.get(w)? {
-                    let sb = sigma.get(b)?;
-                    dist.set(w, nd)?;
-                    sigma.set(w, sb)?;
-                } else if nd == dist.get(w)? && !done.get(w)? {
+                if done.get(w)? {
+                    i += 1;
+                    continue;
+                }
+                if same_length(nd, dist.get(w)?) {
                     let sb2 = sigma.get(b)?;
                     let sw = sigma.get(w)?;
                     sigma.set(w, sw + sb2)?;
+                } else if nd < dist.get(w)? {
+                    let sb = sigma.get(b)?;
+                    dist.set(w, nd)?;
+                    sigma.set(w, sb)?;
                 }
                 i += 1;
             }
             it.set(0, it.get(0)? + 1)?;
         }
-        // back-propagate dependencies in reverse finalization order
+        // back-propagate dependencies in reverse finalization order; clearing
+        // `done` marks the vertices already handled, which are the only successors
         let kc = Vec.filled<u64>(1, order.len());
         while kc.get(0)? > 0 {
             kc.set(0, kc.get(0)? - 1)?;
@@ -3014,12 +3056,13 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
             while i < end {
                 let w = g.targets.get(i)?.to_u64();
                 let du = dist.get(u)?;
-                if du != INF_D && dist.get(w)? != INF_D && du + arc_weight(g, i) == dist.get(w)? && sigma.get(w)? > 0.0 {
+                if !done.get(w)? && w != u && same_length(du + arc_weight(g, i), dist.get(w)?) && sigma.get(w)? > 0.0 {
                     let coef: f64 = sigma.get(u)? / sigma.get(w)? * (1.0 + delta.get(w)?);
                     delta.set(u, delta.get(u)? + coef)?;
                 }
                 i += 1;
             }
+            done.set(u, false)?;
             if u != src {
                 bc.set(u, bc.get(u)? + delta.get(u)?)?;
             }
@@ -3035,7 +3078,10 @@ pub fn betweenness_weighted_approx(g: view bloodgraph.graph.Graph, samples: u64)
 }
 
 // ---- Greedy graph coloring (first-fit over descending degree) ----
-pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     let colors = Vec.filled<u64>(g.n, std.u64.MAX);
     // vertex order: degree descending, ties by index
     let used = Vec.filled<bool>(g.n, false);
@@ -3098,7 +3144,10 @@ pub fn coloring(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound
 }
 
 // ---- Maximal independent set (greedy, degree ascending) ----
-pub fn independent_set(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+pub fn independent_set(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     let in_set = Vec.filled<bool>(g.n, false);
     let decided = Vec.filled<bool>(g.n, false);
     let cnt = Vec.filled<u64>(1, 0);
@@ -3146,7 +3195,10 @@ pub fn independent_set(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.N
 }
 
 // ---- Maximal matching (greedy, deterministic arc order) ----
-pub fn matching(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+pub fn matching(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     // returns matched partner per vertex (std.u64.MAX if unmatched)
     let partner = Vec.filled<u64>(g.n, std.u64.MAX);
     for u in 0..g.n {
@@ -3169,9 +3221,12 @@ pub fn matching(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound
     partner
 }
 
-// ---- Vertex cover (greedy max-degree 2-approx) ----
+// ---- Vertex cover: at most twice the optimum ----
 // returns per-vertex 0/1 membership
-pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound } {
+pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     let in_cover = Vec.filled<bool>(g.n, false);
     let live_deg = Vec.filled<u64>(g.n, 0);
     let remaining = Vec.filled<u64>(1, 0);
@@ -3220,13 +3275,36 @@ pub fn vertex_cover(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std.NotF
         }
         live_deg.set(b, 0)?;
     }
-    let out = Vec.filled<u64>(g.n, 0);
+    // Greedy alone can be a log factor off. Both ends of a maximal matching
+    // are never more than twice the optimum, so keep the smaller of the two.
+    // A vertex with a self-loop is in every cover.
+    let ends = Vec.filled<u64>(g.n, 0);
     for v in 0..g.n {
-        if in_cover.get(v)? {
-            out.set(v, 1)?;
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            if w.to_u64() == v {
+                ends[v] = 1;
+            }
         }
     }
-    out
+    for v in 0..g.n {
+        for w in g.targets.view_of()[g.offsets[v]..g.offsets[v + 1]] {
+            if ends[v] == 0 && ends[w.to_u64()] == 0 {
+                ends[v] = 1;
+                ends[w.to_u64()] = 1;
+            }
+        }
+    }
+    let greedy = Vec.filled<u64>(g.n, 0);
+    let a: u64 = 0;
+    let b: u64 = 0;
+    for v in 0..g.n {
+        if in_cover[v] {
+            greedy[v] = 1;
+            a += 1;
+        }
+        b += ends[v];
+    }
+    if a <= b { greedy } else { ends }
 }
 
 // ---- Edge betweenness (sampled Brandes over unweighted shortest paths) ----
@@ -3300,7 +3378,7 @@ pub fn edge_betweenness_approx(g: view bloodgraph.graph.Graph, samples: u64) -> 
         }
         // edge dependencies: for each arc u->v on a shortest path,
         // score += sigma(u)/sigma(v) * (1 + delta(v))
-        for u in 0..n {
+        for u in order.view_of() {
             let start = g.offsets.get(u)?;
             let end = g.offsets.get(u + 1)?;
             let i = start;
@@ -3351,6 +3429,9 @@ pub fn avg_neighbor_degree(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { s
 // length n means the graph IS bipartite; use bipartite_conflict() to report
 // it. (Blood has no out-params; colors carry the answer.)
 pub fn bipartite_colors(g: view bloodgraph.graph.Graph, mut conflict: Vec<u64>) -> Vec<u64> fails { std.NotFound } {
+    if g.directed {
+        return bipartite_colors(bloodgraph.graph.both_ways(g), mut conflict)?;
+    }
     let color = Vec.filled<u64>(g.n, std.u64.MAX);
     for root in 0..g.n {
         if color.get(root)? != std.u64.MAX {
@@ -3510,6 +3591,9 @@ pub fn katz_weighted(g: view bloodgraph.graph.Graph, alpha: f64, beta: f64, max_
 // The projected vertex set is the given side, renumbered 0..S in the
 // original order; original labels carry over via names.
 pub fn bipartite_projection(g: view bloodgraph.graph.Graph, side: u64) -> bloodgraph.graph.Graph fails { std.NotFound, AlgoError } {
+    if g.directed {
+        fail AlgoError.NeedsUndirected;
+    }
     let conflict = Vec.filled<u64>(1, std.u64.MAX);
     let colors = bipartite_colors(g, mut conflict)?;
     if conflict.get(0)? != std.u64.MAX {

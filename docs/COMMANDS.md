@@ -56,7 +56,7 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 | `coloring` | Greedy first-fit over descending degree; proper by construction. `--membership` lists per-vertex colors. |
 | `independent-set` | Greedy maximal independent set (min-degree first). |
 | `matching` | Greedy maximal matching. |
-| `vertex-cover` | Greedy max-degree 2-approximation. |
+| `vertex-cover` | At most twice the optimum: the smaller of the greedy and the matching cover. |
 
 ## Communities
 
@@ -67,8 +67,8 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 
 ## Link prediction / robustness
 
-`link-score --method jaccard|adamic-adar|resource-allocation|preferential-attachment`,
-`link-prediction`, `robustness`.
+`link-score --from V --to W` (all scores for one pair), `link-prediction` (same),
+`robustness [--strategy degree|betweenness|random]`.
 
 ## Transform / generate / run
 
@@ -85,7 +85,9 @@ scores. Exit codes: 2 usage, 1 data error, 3 unimplemented.
 
 ## Validation discipline
 
-- 77 unit tests with hand-verified answers: `scripts/bt.sh blood test`.
+- `python3 bench/verify.py` audits every computing command against NetworkX,
+  igraph, SciPy or the written-out definition on random graphs.
+- 109 unit tests: `scripts/bt.sh blood test`.
 - `python3 bench/crosscheck.py` runs NetworkX cross-validation: 9 algorithm
   families + triad census (exact, 16 types) + weighted betweenness +
   SBM block recovery + structure-command property checks.

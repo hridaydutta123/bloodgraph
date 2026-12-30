@@ -1,6 +1,6 @@
 Package {
     name: "bloodgraph"
-    version: "0.6.0"
+    version: "0.37.0"
     entry: "bloodgraph.main"
     deps: []
 }

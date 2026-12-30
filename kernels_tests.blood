@@ -73,8 +73,8 @@ test "kernels: betweenness, closeness, harmonic match reference" {
         let h0 = bloodgraph.algos.harmonic(g)?;
         for t in 1..=3 {
             let b = betweenness(g, 0, t);
-            let c = closeness(g, false, t);
-            let h = closeness(g, true, t);
+            let c = closeness(g, false, t)?;
+            let h = closeness(g, true, t)?;
             for v in 0..g.n {
                 assert close(b[v], b0[v], 1e-6);
                 assert close(c[v], c0[v], 1e-12);
@@ -111,7 +111,7 @@ test "kernels: louvain on empty and edgeless graphs" {
         let iso = bloodgraph.graph.new(3, false);
         assert louvain(iso, 2)?.len() == 3;
         assert betweenness(iso, 0, 2).len() == 3;
-        assert closeness(iso, false, 2)[1] == 0.0;
+        assert closeness(iso, false, 2)?[1] == 0.0;
     }
 }
 

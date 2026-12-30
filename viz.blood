@@ -207,7 +207,7 @@ pub fn write_dist_svg(g: view bloodgraph.graph.Graph, path: str, width: u64, hei
     buf.push_str("<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"$width\" height=\"$height\" viewBox=\"0 0 $width $height\" font-family=\"Helvetica, Arial, sans-serif\">\n");
     buf.push_str("<rect width=\"$width\" height=\"$height\" fill=\"#ffffff\"/>\n");
     buf.push_str("<text x=\"24\" y=\"30\" font-size=\"17\" fill=\"#1a1f27\" font-weight=\"600\">Degree distribution</text>\n");
-    let edges = if g.directed { g.m } else { g.m / 2 };
+    let edges = bloodgraph.graph.edge_count(g);
     buf.push_str("<text x=\"24\" y=\"50\" font-size=\"12\" fill=\"#5a6472\">n = ${g.n}   m = $edges   mean degree = ");
 
     // mean degree

@@ -16,6 +16,9 @@ communities <g.bgraph> [--algorithm louvain|label-prop|greedy] [--membership]
 | `greedy` | Clauset–Newman–Moore agglomeration; ties break to the smallest community-pair key | yes |
 | `label-prop` | asynchronous label propagation | yes with 1 thread |
 
+All three use the graph's structure only: edge weights are ignored, and
+directed graphs are refused.
+
 Default output: per-community `size` table. `--membership`: per-vertex
 `vertex` / `label` / `community` rows (works with every format).
 
@@ -45,7 +48,7 @@ modularity-score <g.bgraph> [--per-community]
 ```
 
 Louvain modularity Q of the detected partition + community count.
-**nx**: `nx.community.modularity(G, louvain_partition)`.
+**nx**: `nx.community.modularity(G, louvain_partition, weight=None)`.
 
 ```console
 $ bloodgraph modularity-score k.bgraph
@@ -62,7 +65,7 @@ conductance <g.bgraph>
 ```
 
 Per-community conductance on the Louvain partition: crossing arcs over
-total incident arcs. **nx**: `nx.algorithms.community.conductance`.
+the degree sum of the smaller side. **nx**: `nx.algorithms.community.conductance`.
 
 ## `coverage`
 

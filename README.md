@@ -214,7 +214,12 @@ python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
 
 We treat correctness as a release gate, not a hope:
 
-- **100 unit tests** with hand-verified answers — `scripts/bt.sh blood test`
+- **Full audit** — every computing command compared with NetworkX, igraph, SciPy or
+  the written-out definition on hundreds of random graphs (directed, weighted,
+  disconnected, self-loops, repeated edges): 6,400+ comparisons, 0 mismatches
+- **Real graphs** — cores, components, triangles, clustering, degrees and PageRank match
+  igraph at every vertex on five networks of up to 4.3M edges
+- **109 unit tests** — `scripts/bt.sh blood test`
 - **NetworkX crosscheck** — 9 algorithm families, triad census (exact on all
   16 types), weighted betweenness (2.8e-14), SBM block recovery, greedy
   modularity (Karate Q exact to 1e-9), and
@@ -224,7 +229,7 @@ We treat correctness as a release gate, not a hope:
   k-core = 4), plus lossless export→reimport roundtrips
 - **CI** runs the full gate on every push
 
-`python3 bench/crosscheck.py` · `python3 bench/karate_check.py`
+`python3 bench/verify.py` · `python3 bench/pagerank_stress.py` · `python3 bench/crosscheck.py` · `python3 bench/karate_check.py`
 
 ## Examples
 
