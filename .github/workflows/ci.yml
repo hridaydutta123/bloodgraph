@@ -3,7 +3,7 @@ name: CI
 on:
   push:
     branches: [main, master]
-    tags: ['v*']
+    tags: ['v*', 'mac-v*']  # mac-vX.Y.Z adds the Mac wheels to release vX.Y.Z
   workflow_dispatch:
     inputs:
       tag:
@@ -114,6 +114,7 @@ jobs:
         run: python3 -m mkdocs build --strict
 
   wheels:
+    if: ${{ !startsWith(github.ref, 'refs/tags/mac-v') }}
     name: wheel ${{ matrix.kind }} ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -130,21 +131,46 @@ jobs:
       arch: ${{ matrix.arch }}
 
   # Blood runs only on Apple silicon, so the Intel wheel is built there and tested
-  # under Rosetta. GitHub is often short of Macs, so these do not hold up a release:
-  # release-mac and pypi-mac add them to it when they pass.
-  wheels-mac:
-    name: wheel ${{ matrix.kind }} ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {os: macos-15, kind: macos-arm64, arch: arm64}
-          - {os: macos-15, kind: macos-x64, arch: x64}
+  # under Rosetta. GitHub is often short of Macs and then gives up on a job, so each
+  # gets three tries, and a release does not wait: release-mac and pypi-mac add the
+  # wheels when both are there.
+  mac-arm-1:
+    name: wheel macos-arm64 (1)
     uses: ./.github/workflows/wheel.yml
-    with:
-      os: ${{ matrix.os }}
-      kind: ${{ matrix.kind }}
-      arch: ${{ matrix.arch }}
+    with: {os: macos-15, kind: macos-arm64, arch: arm64}
+
+  mac-arm-2:
+    name: wheel macos-arm64 (2)
+    if: ${{ !cancelled() && needs.mac-arm-1.result != 'success' }}
+    needs: mac-arm-1
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-arm64, arch: arm64}
+
+  mac-arm-3:
+    name: wheel macos-arm64 (3)
+    if: ${{ !cancelled() && needs.mac-arm-2.result != 'success' }}
+    needs: mac-arm-2
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-arm64, arch: arm64}
+
+  mac-intel-1:
+    name: wheel macos-x64 (1)
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-x64, arch: x64}
+
+  mac-intel-2:
+    name: wheel macos-x64 (2)
+    if: ${{ !cancelled() && needs.mac-intel-1.result != 'success' }}
+    needs: mac-intel-1
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-x64, arch: x64}
+
+  mac-intel-3:
+    name: wheel macos-x64 (3)
+    if: ${{ !cancelled() && needs.mac-intel-2.result != 'success' }}
+    needs: mac-intel-2
+    uses: ./.github/workflows/wheel.yml
+    with: {os: macos-15, kind: macos-x64, arch: x64}
 
   release:
     if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
@@ -233,8 +259,10 @@ jobs:
         uses: pypa/gh-action-pypi-publish@release/v1
 
   release-mac:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release, wheels-mac]
+    if: >-
+      ${{ !cancelled() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
+      (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success') }}
+    needs: [release, mac-arm-1, mac-arm-2, mac-arm-3, mac-intel-1, mac-intel-2, mac-intel-3]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -249,11 +277,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$GITHUB_REF_NAME" dist/*.whl --clobber
+        run: gh release upload "${GITHUB_REF_NAME#mac-}" dist/*.whl --clobber
 
   pypi-mac:
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [pypi, wheels-mac]
+    if: >-
+      ${{ !cancelled() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
+      (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.pypi.result == 'success') }}
+    needs: [pypi, mac-arm-1, mac-arm-2, mac-arm-3, mac-intel-1, mac-intel-2, mac-intel-3]
     runs-on: ubuntu-latest
     permissions:
       id-token: write

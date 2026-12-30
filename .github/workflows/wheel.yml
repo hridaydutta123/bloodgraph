@@ -53,3 +53,4 @@ jobs:
         with:
           name: wheel-${{ inputs.kind }}-${{ inputs.arch }}
           path: python/dist/*.whl
+          overwrite: true
