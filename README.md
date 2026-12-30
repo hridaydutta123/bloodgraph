@@ -210,11 +210,6 @@ checked to be identical across engines, and PageRank against a reference.
 python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
 ```
 
-> **Correction (2026-12-29).** Earlier versions listed a "pagerank + Louvain" job at
-> 0.54 s against 25.4 s (igraph) and 257.5 s (NetworkX). bloodgraph was running label
-> propagation there, not Louvain, and its partition was close to random. That comparison
-> was invalid and has been withdrawn. Louvain has been rewritten and is measured above.
-
 ## Correctness & validation
 
 We treat correctness as a release gate, not a hope:
