@@ -7,12 +7,28 @@ hide:
 # Getting started
 
 BloodGraph is a single self-contained Linux binary (x86-64, needs only
-glibc). No interpreter, no runtime, no packages: download it and go,
+glibc 2.34 or newer: Ubuntu 22.04, Debian 12, RHEL 9). No interpreter, no runtime, no packages: download it and go,
 or build from source if you're elsewhere.
 
 ## Install
 
-### Release binary (recommended)
+### With pip
+
+```console
+$ pip install bloodgraph
+```
+
+This installs the `bloodgraph` command and the Python package:
+
+```python
+import bloodgraph as bg
+
+g = bg.read("edges.txt")     # or bg.from_networkx(G)
+g.pagerank(threads=8)
+g.communities()
+```
+
+### Release binary, without Python
 
 ```console
 $ curl -fsSLO https://github.com/hridaydutta123/bloodgraph/releases/latest/download/bloodgraph

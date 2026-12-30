@@ -212,6 +212,10 @@ python3 bench/scale_bench.py kernel --out results.jsonl net.bgraph
 
 ## Python
 
+```sh
+pip install bloodgraph
+```
+
 ```python
 import networkx as nx
 import bloodgraph as bg
@@ -221,8 +225,7 @@ g.pagerank()        # {33: 0.1009, 0: 0.0970, ...}
 g.communities()     # [{...}, {...}, ...]
 ```
 
-Install the wheel from the [latest release](https://github.com/hridaydutta123/bloodgraph/releases/latest)
-(Linux x86-64, Python 3.9+, no dependencies). Details: [python/README.md](python/README.md).
+Linux x86-64, Python 3.9+, no dependencies. Details: [python/README.md](python/README.md).
 
 ## Correctness & validation
 

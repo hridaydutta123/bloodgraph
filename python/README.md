@@ -4,6 +4,10 @@ Fast network analysis from Python: PageRank, betweenness, communities, k-core,
 triangles and [70+ more commands](https://hridaydutta123.github.io/bloodgraph/reference/).
 Every result is [checked against NetworkX, igraph and SciPy](https://hridaydutta123.github.io/bloodgraph/correctness/).
 
+```sh
+pip install bloodgraph
+```
+
 ```python
 import networkx as nx
 import bloodgraph as bg
@@ -16,12 +20,6 @@ g.triangles()          # 45
 big = bg.read("edges.txt")               # imports SNAP, CSV, GraphML, Pajek, DOT, JSON
 big.pagerank(threads=8)
 big.run("robustness", strategy="random")  # any command, as rows
-```
-
-Install the `.whl` file from the [latest release](https://github.com/hridaydutta123/bloodgraph/releases/latest):
-
-```sh
-pip install ./bloodgraph-*.whl
 ```
 
 No dependencies. Linux x86-64 with glibc 2.34 or newer (Ubuntu 22.04+, Debian 12+, RHEL 9+).
