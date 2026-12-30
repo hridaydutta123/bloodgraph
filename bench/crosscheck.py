@@ -254,7 +254,7 @@ def main():
     twoD = nx.Graph(nx.read_edgelist(two, delimiter=",", nodetype=int))
     nxb_e = nx.edge_betweenness_centrality(twoD, normalized=False)
     eb_rows = json.loads(run(["edge-betweenness", two_bg, "--top", "100", "--format", "json"]))
-    eb_bg = {(int(r["src"]), int(r["dst"])): float(r["score"]) for r in eb_rows}
+    eb_bg = {(int(r["source"]), int(r["target"])): float(r["score"]) for r in eb_rows}
     for e, v in nxb_e.items():
         got = eb_bg.get(e, eb_bg.get((e[1], e[0]), None))
         if got is None or abs(got - v) > 1e-9:

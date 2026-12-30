@@ -25,7 +25,7 @@ fn sweep(dir: str, leaf: str) needs { std.sys.Fs } {
         if e.name.starts_with(start) {
             let pid = std.num.parse_u64(e.name[start.len()..e.name.len()]) ?? 0;
             if pid > 0 && !there("/proc/$pid") {
-                drop_file(std.path.join(dir, e.name));
+                drop_file(std.path.join_in(std.path.host_flavor(), dir, e.name));
             }
         }
     }
@@ -114,14 +114,17 @@ pub fn put(path: str, bytes: [u8]) needs { std.sys.Fs, std.sys.Process, std.sys.
             return;
         }
         mode = s.mode.to_u32() & 511;
-        real = std.sys.Fs.resolve(path)?; // the target of a link is replaced, the link stays
+        if !(std.os.target() is .Windows) {
+            real = std.sys.Fs.resolve(path)?; // the target of a link is replaced, the link stays
+        }
     }
-    let dir = std.path.parent(real) ?? ".";
+    let host = std.path.host_flavor(); // on Windows paths have backslashes
+    let dir = std.path.parent_in(host, real) ?? ".";
     dir = if dir == "" { "." } else { dir };
-    let leaf = std.path.relative(dir, real);
+    let leaf = std.path.relative_in(host, dir, real);
     sweep(dir, leaf);
     provide { std.sys.Signals.Live } {
-        let part = std.path.join(dir, ".$leaf$MARK${std.sys.Process.pid()}");
+        let part = std.path.join_in(std.path.host_flavor(), dir, ".$leaf$MARK${std.sys.Process.pid()}");
         try {
             fill(part, mode, bytes)?;
             std.sys.Fs.rename(part, real)?;

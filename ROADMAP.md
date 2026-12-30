@@ -26,7 +26,7 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 - [x] Personalized PageRank and k-truss, checked against NetworkX.
 - [x] Both GPU comparisons run again on the current cuGraph release. Losses are published like wins.
 
-## 0.44: hard conditions
+## 0.44: hard conditions (released as part of 0.45)
 
 - [x] Full disk, too little memory and interrupted runs leave no half-written files and give a message.
 - [x] Every file reader survives damaged input.
@@ -36,9 +36,9 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 
 ## 1.0 release candidate, then 1.0
 
-- [ ] Commands, options, output columns, exit codes, Python functions and the `.bgraph` format are written
+- [x] Commands, options, output columns, exit codes, Python functions and the `.bgraph` format are written
       down as stable, and a test fails if one changes.
-- [ ] Files written by earlier versions still open.
+- [x] Files written by earlier versions still open.
 - [x] A guide for people coming from NetworkX.
 - [ ] The candidate installs from PyPI on Linux, Windows and Mac. Then only fixes until 1.0.
 

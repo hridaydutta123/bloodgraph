@@ -1,6 +1,7 @@
-## 0.44.0 — 2026-12-30
+## 0.45.0 — 2026-12-30
 
-Large networks and hard conditions.
+The candidate for 1.0: every command on large networks, clear behavior when something runs out, and a promise of
+what stays the same. From here on, only fixes until 1.0. (There was no 0.44.0 release.)
 
 ### Fixed
 - `triad-census` counted repeated edges more than once. On networks with repeated edges its counts were wrong; they
@@ -17,11 +18,19 @@ Large networks and hard conditions.
 - `-o /dev/stdout` works, a link given to `-o` stays a link, and a replaced file keeps its permissions.
 
 ### Changed
+- `.bgraph` files store weights as numbers instead of text. Weighted networks load twice as fast with half the
+  memory. Files from every earlier version still open; earlier versions cannot open new weighted files.
+- `bridges` and `edge-betweenness` name their columns `source` and `target`, as `edges` and `ktruss` do. They were
+  `from`, `to` and `src`, `dst`.
+- `bloodgraph help` exits with status 0.
 - New files can be read by others, as `umask` allows. They were private to the user before.
 - Files are flushed to the disk before they get their name. That adds about 0.8 s for each GB.
 - `plan` counts the memory that loading takes.
 
 ### Added
+- [What stays the same](https://hridaydutta123.github.io/bloodgraph/reference/stability/): commands, options,
+  columns, exit statuses, Python functions and the `.bgraph` file are now a promise. `bench/interface.py` fails when
+  one of them changes.
 - `bench/hard.py` (full disk, little memory, Ctrl-C) and `bench/scaling.py` (every command at two sizes), on each push.
 
 ## 0.43.0 — 2026-12-30

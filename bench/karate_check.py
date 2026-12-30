@@ -188,7 +188,7 @@ def main():
     out = run(["bridges", bgraph, "--format", "csv"])
     rdr = _csv.DictReader(_io.StringIO(out))
     for row in rdr:
-        br.add(tuple(sorted((int(row["from"]), int(row["to"])))))
+        br.add(tuple(sorted((int(row["source"]), int(row["target"])))))
     if br != nx_br:
         failures.append(f"bridges: {sorted(br)} != {sorted(nx_br)}")
 

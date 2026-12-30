@@ -80,6 +80,19 @@ def test_files(tmp_path):
         bg.read(tmp_path / "missing.csv")
 
 
+def test_files_from_every_version():
+    folder = pathlib.Path(__file__).resolve().parents[2] / "bench" / "fixtures" / "formats"
+    files = sorted(folder.glob("*.bgraph"))
+    assert len(files) >= 9
+    for f in files:
+        g = bg.read(f)
+        named = f.name.startswith("named")
+        assert g.weighted == named and g.directed == f.name.startswith("directed")
+        assert set(g.degree()) == ({"ann", "bob", "cat", "dan"} if named else {0, 1, 2, 3}), f
+        if named:
+            assert g.shortest_path("ann", "dan") in (["ann", "bob", "dan"], ["ann", "cat", "dan"])
+
+
 def test_ids_with_gaps(tmp_path):
     f = tmp_path / "gaps.txt"
     f.write_text("# comment\n10\t500\n500\t70\n")

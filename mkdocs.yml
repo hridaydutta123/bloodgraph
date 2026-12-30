@@ -76,6 +76,7 @@ nav:
       - Transform & run: reference/transform-run.md
       - Visualization: reference/visualization.md
       - One-page cheat sheet: COMMANDS.md
+      - What stays the same: reference/stability.md
   - Examples gallery: gallery.md
   - Benchmarks:
       - Overview: benchmarks/index.md

@@ -252,7 +252,7 @@ def _(c):
     for extra in ((), ("--samples", 0)):
         rows = c.raw("edge-betweenness", "--top", 10**6, *extra)
         key = (lambda a, b: (a, b)) if c.directed else (lambda a, b: (min(a, b), max(a, b)))
-        got = {key(int(r["src"]), int(r["dst"])): float(r["score"]) for r in rows}
+        got = {key(int(r["source"]), int(r["target"])): float(r["score"]) for r in rows}
         want = {key(*e): x for e, x in nx.edge_betweenness_centrality(c.G, normalized=False).items()}
         two = {key(*e.tuple): x for e, x in zip(c.I.es, c.I.edge_betweenness())}
         both(got, want, two, 1e-9)
@@ -654,7 +654,7 @@ def _(c):
 @check("bridges", "u")
 def _(c):
     e = lambda a, b: (min(a, b), max(a, b))
-    if sorted(e(int(r["from"]), int(r["to"])) for r in c.raw("bridges")) != sorted(e(*x) for x in nx.bridges(c.G)):
+    if sorted(e(int(r["source"]), int(r["target"])) for r in c.raw("bridges")) != sorted(e(*x) for x in nx.bridges(c.G)):
         raise Mismatch("set differs")
 
 
@@ -978,6 +978,9 @@ def load_all(path):
     at += 4 * m
     num = lambda i: int.from_bytes(raw[i:i + 8], "little")
     w = [1.0] * m
+    if raw[24] & 8:
+        w = np.frombuffer(raw, "<f8", m, at).tolist()
+        at += 8 * m
     if raw[24] & 4:
         w = [float(x) for x in raw[at + 8:at + 8 + num(at)].split()]
         at += 8 + num(at)

@@ -1,0 +1,704 @@
+{
+ "commands": {
+  "help": [],
+  "doctor": [],
+  "import": [
+   "--compact",
+   "--directed",
+   "--output",
+   "--simple",
+   "--unweighted",
+   "--weighted",
+   "--weights",
+   "-o"
+  ],
+  "convert": [
+   "--directed",
+   "--output",
+   "-o"
+  ],
+  "info": [],
+  "stats": [],
+  "export": [
+   "--output",
+   "-o"
+  ],
+  "degree": [
+   "--centrality",
+   "--in"
+  ],
+  "pagerank": [
+   "--from",
+   "--from-shares",
+   "--from-weights",
+   "--weighted"
+  ],
+  "hits": [],
+  "betweenness": [
+   "--exact",
+   "--samples",
+   "--weighted"
+  ],
+  "edge-betweenness": [
+   "--exact",
+   "--samples"
+  ],
+  "closeness": [],
+  "closeness-weighted": [],
+  "harmonic": [
+   "--weighted"
+  ],
+  "eigenvector": [],
+  "katz": [
+   "--weighted"
+  ],
+  "constraint": [
+   "--weighted"
+  ],
+  "strength": [],
+  "components": [
+   "--membership"
+  ],
+  "strongly-connected": [],
+  "scc": [],
+  "has-cycle": [],
+  "triangles": [
+   "--per-vertex",
+   "--vertex"
+  ],
+  "clustering": [
+   "--average",
+   "--local",
+   "--weighted",
+   "--weighted-clustering"
+  ],
+  "transitivity": [],
+  "kcore": [],
+  "ktruss": [
+   "--k",
+   "--output",
+   "-o"
+  ],
+  "assortativity": [],
+  "reciprocity": [],
+  "dyad-census": [],
+  "triad-census": [],
+  "rich-club": [],
+  "density": [],
+  "diameter": [
+   "--approximate",
+   "--exact"
+  ],
+  "radius": [],
+  "center": [],
+  "periphery": [],
+  "wiener-index": [],
+  "eccentricity": [],
+  "average-path-length": [],
+  "avg-path": [],
+  "small-world": [],
+  "spectral-radius": [],
+  "powerlaw-fit": [
+   "--min-degree"
+  ],
+  "degree-distribution": [
+   "--output",
+   "--svg",
+   "-o"
+  ],
+  "efficiency": [],
+  "efficiency-per-vertex": [],
+  "reachability": [],
+  "neighbors": [
+   "--from"
+  ],
+  "edges": [
+   "--weighted"
+  ],
+  "average-neighbor-degree": [],
+  "bipartite": [
+   "--membership"
+  ],
+  "bipartite-projection": [
+   "--output",
+   "--side",
+   "-o"
+  ],
+  "shortest-path": [
+   "--from",
+   "--to"
+  ],
+  "bfs": [
+   "--from"
+  ],
+  "dijkstra": [
+   "--from",
+   "--to"
+  ],
+  "mst": [],
+  "max-flow": [
+   "--from",
+   "--to"
+  ],
+  "articulation": [],
+  "bridges": [],
+  "communities": [
+   "--algorithm",
+   "--membership"
+  ],
+  "conductance": [],
+  "coverage": [],
+  "modularity-score": [
+   "--membership",
+   "--per-community"
+  ],
+  "link-score": [
+   "--from",
+   "--to"
+  ],
+  "link-prediction": [
+   "--from",
+   "--to"
+  ],
+  "robustness": [
+   "--model",
+   "--samples",
+   "--seed",
+   "--strategy"
+  ],
+  "coloring": [
+   "--membership",
+   "--per-vertex",
+   "--vertex"
+  ],
+  "independent-set": [
+   "--membership",
+   "--per-vertex",
+   "--vertex"
+  ],
+  "matching": [
+   "--membership",
+   "--per-vertex",
+   "--vertex"
+  ],
+  "vertex-cover": [
+   "--membership",
+   "--per-vertex",
+   "--vertex"
+  ],
+  "filter": [
+   "--min-degree",
+   "--output",
+   "-o"
+  ],
+  "sample": [
+   "--output",
+   "--seed",
+   "--vertices",
+   "-o"
+  ],
+  "generate": [
+   "--blocks",
+   "--m",
+   "--model",
+   "--nodes",
+   "--output",
+   "--prob",
+   "--probability",
+   "--probability-in",
+   "--probability-out",
+   "--seed",
+   "-o"
+  ],
+  "visualize": [
+   "--output",
+   "--size",
+   "--svg",
+   "--vertices",
+   "-o"
+  ],
+  "layout": [],
+  "analyze": [
+   "--algorithms"
+  ],
+  "report": [
+   "--html",
+   "--output",
+   "-o"
+  ],
+  "run": [],
+  "benchmark": [],
+  "plan": [
+   "--algorithm"
+  ],
+  "(every command)": [
+   "--deterministic",
+   "--format",
+   "--profile",
+   "--threads",
+   "--top",
+   "-f"
+  ]
+ },
+ "columns": {
+  "articulation": [
+   "vertex,articulation"
+  ],
+  "assortativity": [
+   "metric,value",
+   "assortativity"
+  ],
+  "average-neighbor-degree": [
+   "vertex,avg_neighbor_degree"
+  ],
+  "average-path-length": [
+   "metric,value",
+   "avg_path_length"
+  ],
+  "avg-path": [
+   "metric,value",
+   "avg_path_length"
+  ],
+  "betweenness --samples 4": [
+   "vertex,betweenness"
+  ],
+  "betweenness --samples 4 --weighted": [
+   "vertex,weighted_betweenness"
+  ],
+  "bfs --from 0": [
+   "vertex,distance"
+  ],
+  "bipartite": [
+   "metric,value",
+   "bipartite",
+   "conflict_vertex"
+  ],
+  "bipartite --membership": [
+   "metric,value",
+   "bipartite",
+   "conflict_vertex"
+  ],
+  "bridges": [
+   "source,target"
+  ],
+  "center": [
+   "vertex,label"
+  ],
+  "closeness": [
+   "vertex,closeness"
+  ],
+  "closeness-weighted": [
+   "vertex,weighted_closeness"
+  ],
+  "clustering": [
+   "metric,value",
+   "clustering"
+  ],
+  "clustering --local": [
+   "vertex,clustering"
+  ],
+  "clustering --average": [
+   "metric,value",
+   "average_clustering"
+  ],
+  "coloring": [
+   "metric,value",
+   "colors"
+  ],
+  "coloring --membership": [
+   "vertex,label,coloring"
+  ],
+  "communities": [
+   "community,size"
+  ],
+  "communities --algorithm label-prop": [
+   "community,size"
+  ],
+  "communities --membership": [
+   "vertex,label,community"
+  ],
+  "components": [
+   "metric,value",
+   "components",
+   "largest"
+  ],
+  "components --membership": [
+   "vertex,component"
+  ],
+  "conductance": [
+   "community,conductance"
+  ],
+  "constraint": [
+   "vertex,constraint"
+  ],
+  "coverage": [
+   "metric,value",
+   "coverage"
+  ],
+  "degree": [
+   "vertex,degree"
+  ],
+  "degree --centrality": [
+   "vertex,degree_centrality"
+  ],
+  "degree-distribution": [
+   "degree,count"
+  ],
+  "density": [
+   "metric,value",
+   "density"
+  ],
+  "diameter --approximate": [
+   "metric,value",
+   "diameter_lower_bound"
+  ],
+  "dijkstra --from 0": [
+   "vertex,distance"
+  ],
+  "dyad-census": [
+   "metric,value",
+   "mutual",
+   "asymmetric",
+   "null"
+  ],
+  "eccentricity": [
+   "vertex,eccentricity"
+  ],
+  "edge-betweenness --samples 4": [
+   "source,target,score"
+  ],
+  "edges": [
+   "source,target"
+  ],
+  "efficiency": [
+   "metric,value",
+   "global_efficiency",
+   "local_efficiency_mean"
+  ],
+  "efficiency-per-vertex": [
+   "vertex,local_efficiency"
+  ],
+  "eigenvector": [
+   "vertex,eigenvector"
+  ],
+  "harmonic": [
+   "vertex,harmonic"
+  ],
+  "has-cycle": [
+   "metric,value",
+   "has_cycle"
+  ],
+  "hits": [
+   "vertex,hub,authority"
+  ],
+  "independent-set": [
+   "metric,value",
+   "independent_set_size"
+  ],
+  "independent-set --membership": [
+   "vertex,label,independent-set"
+  ],
+  "info": [
+   "metric,value",
+   "vertices",
+   "arcs",
+   "directed",
+   "named_vertices",
+   "storage_bytes"
+  ],
+  "katz": [
+   "vertex,katz"
+  ],
+  "kcore": [
+   "vertex,core"
+  ],
+  "ktruss": [
+   "source,target,truss"
+  ],
+  "layout": [
+   "vertex,x,y"
+  ],
+  "link-prediction --from 1 --to 2": [
+   "metric,value",
+   "common_neighbors",
+   "jaccard",
+   "adamic_adar",
+   "resource_allocation",
+   "preferential_attachment"
+  ],
+  "link-score --from 1 --to 2": [
+   "metric,value",
+   "common_neighbors",
+   "jaccard",
+   "adamic_adar",
+   "resource_allocation",
+   "preferential_attachment"
+  ],
+  "matching": [
+   "metric,value",
+   "matched_edges"
+  ],
+  "matching --membership": [
+   "vertex,label,matching"
+  ],
+  "max-flow --from 0 --to 9": [
+   "metric,value",
+   "max_flow",
+   "source_side_size"
+  ],
+  "modularity-score": [
+   "metric,value",
+   "modularity_q",
+   "num_communities"
+  ],
+  "modularity-score --membership": [
+   "community,size,internal_arcs,q_contribution"
+  ],
+  "mst": [
+   "metric,value",
+   "total_weight",
+   "tree_edges"
+  ],
+  "neighbors --from 0": [
+   "vertex,neighbor"
+  ],
+  "pagerank": [
+   "vertex,pagerank"
+  ],
+  "pagerank --deterministic": [
+   "vertex,pagerank"
+  ],
+  "pagerank --from 0": [
+   "vertex,pagerank"
+  ],
+  "periphery": [
+   "vertex,label"
+  ],
+  "plan --algorithm pagerank": [
+   "algorithm,extra_bytes,complexity,note"
+  ],
+  "powerlaw-fit": [
+   "metric,value",
+   "gamma",
+   "d_min",
+   "n_tail",
+   "ks_stat"
+  ],
+  "radius": [
+   "metric,value",
+   "radius"
+  ],
+  "reachability": [
+   "vertex,reachable"
+  ],
+  "reciprocity": [
+   "metric,value",
+   "reciprocity"
+  ],
+  "rich-club": [
+   "k,phi"
+  ],
+  "robustness": [
+   "removed_pct,lcc_fraction"
+  ],
+  "scc": [
+   "metric,value",
+   "strong_components",
+   "largest"
+  ],
+  "shortest-path --from 0 --to 9": [
+   "metric,value",
+   "length",
+   "path"
+  ],
+  "small-world": [
+   "metric,value",
+   "sigma",
+   "clustering",
+   "clustering_ER",
+   "path_length",
+   "path_ER"
+  ],
+  "spectral-radius": [
+   "metric,value",
+   "spectral_radius"
+  ],
+  "stats": [
+   "metric,value",
+   "vertices",
+   "edges",
+   "mean_degree",
+   "max_degree",
+   "min_degree",
+   "isolated",
+   "density"
+  ],
+  "strength": [
+   "vertex,strength"
+  ],
+  "strongly-connected": [
+   "metric,value",
+   "strong_components",
+   "largest"
+  ],
+  "transitivity": [
+   "metric,value",
+   "transitivity"
+  ],
+  "triad-census": [
+   "triad,count"
+  ],
+  "triangles": [
+   "metric,value",
+   "triangles"
+  ],
+  "triangles --per-vertex": [
+   "vertex,triangles"
+  ],
+  "vertex-cover": [
+   "metric,value",
+   "vertex_cover_size"
+  ],
+  "vertex-cover --membership": [
+   "vertex,label,vertex-cover"
+  ],
+  "wiener-index": [
+   "metric,value",
+   "wiener_index"
+  ]
+ },
+ "exit statuses": {
+  "--version": 0,
+  "help": 0,
+  "info undirected.bgraph": 0,
+  "pagernk undirected.bgraph": 2,
+  "info": 2,
+  "info undirected.bgraph --zzz": 2,
+  "pagerank undirected.bgraph --top x": 2,
+  "info missing.bgraph": 1,
+  "info damaged.bgraph": 1,
+  "triad-census undirected.bgraph": 1,
+  "bfs undirected.bgraph --from nobody": 2,
+  "import missing.csv -o x.bgraph": 1
+ },
+ "python": {
+  "BloodGraphError": "class",
+  "Graph": "(edges=(), *, nodes=(), directed=False)",
+  "Graph.average_clustering": "(self, *, threads=1)",
+  "Graph.betweenness": "(self, *, weighted=False, samples=None, threads=1, deterministic=False)",
+  "Graph.close": "(self)",
+  "Graph.closeness": "(self, *, weighted=False, threads=1)",
+  "Graph.clustering": "(self, *, threads=1)",
+  "Graph.communities": "(self, algorithm='louvain', *, threads=1, deterministic=False)",
+  "Graph.component_sets": "(self, *, threads=1)",
+  "Graph.components": "(self, *, threads=1)",
+  "Graph.core_numbers": "(self, *, threads=1)",
+  "Graph.degree": "(self)",
+  "Graph.degree_centrality": "(self)",
+  "Graph.density": "(self)",
+  "Graph.diameter": "(self)",
+  "Graph.distances": "(self, source, *, threads=1)",
+  "Graph.eigenvector": "(self, *, threads=1)",
+  "Graph.harmonic": "(self, *, weighted=False, threads=1)",
+  "Graph.hits": "(self, *, threads=1)",
+  "Graph.in_degree": "(self)",
+  "Graph.k_truss": "(self, k, *, threads=1)",
+  "Graph.katz": "(self, *, threads=1)",
+  "Graph.pagerank": "(self, *, personalization=None, weighted=False, threads=1, deterministic=False)",
+  "Graph.plot": "(self, kind='network', save=None, *, title=None, width='medium', height=None, theme='light', **options)",
+  "Graph.reachable": "(self, source, *, threads=1)",
+  "Graph.reciprocity": "(self, *, threads=1)",
+  "Graph.run": "(self, command, *args, **flags)",
+  "Graph.save": "(self, path)",
+  "Graph.shortest_path": "(self, source, target)",
+  "Graph.transitivity": "(self, *, threads=1)",
+  "Graph.triangles": "(self, *, threads=1)",
+  "Graph.truss_numbers": "(self, *, threads=1)",
+  "Graph.vertex_triangles": "(self, *, threads=1)",
+  "from_networkx": "(G, weight=None)",
+  "read": "(path, *, directed=False, weighted=False, compact=True, threads=1)"
+ },
+ "files": {
+  "directed-0.38.2": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,0,1.0",
+   "2,3,1.0"
+  ],
+  "directed-0.43.0": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,0,1.0",
+   "2,3,1.0"
+  ],
+  "directed-0.45.0": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,0,1.0",
+   "2,3,1.0"
+  ],
+  "named-0.38.2": [
+   0,
+   "source,target,weight",
+   "ann,bob,1.0",
+   "ann,cat,0.125",
+   "bob,cat,2.5",
+   "bob,dan,0.1",
+   "cat,dan,3.0"
+  ],
+  "named-0.43.0": [
+   0,
+   "source,target,weight",
+   "ann,bob,1.0",
+   "ann,cat,0.125",
+   "bob,cat,2.5",
+   "bob,dan,0.1",
+   "cat,dan,3.0"
+  ],
+  "named-0.45.0": [
+   0,
+   "source,target,weight",
+   "ann,bob,1.0",
+   "ann,cat,0.125",
+   "bob,cat,2.5",
+   "bob,dan,0.1",
+   "cat,dan,3.0"
+  ],
+  "plain-0.38.2": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "0,2,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,3,1.0"
+  ],
+  "plain-0.43.0": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "0,2,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,3,1.0"
+  ],
+  "plain-0.45.0": [
+   0,
+   "source,target,weight",
+   "0,1,1.0",
+   "0,2,1.0",
+   "1,2,1.0",
+   "1,3,1.0",
+   "2,3,1.0"
+  ]
+ }
+}

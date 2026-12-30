@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, 'try/**']  # try/ is for testing on every system before master
     tags: ['v*', 'mac-v*']  # mac-vX.Y.Z adds the Mac wheels to release vX.Y.Z
   workflow_dispatch:
     inputs:
@@ -113,6 +113,9 @@ jobs:
 
       - name: Every command at growing sizes
         run: python3 bench/scaling.py
+
+      - name: Commands, columns, Python functions and old files stay as promised
+        run: python3 bench/interface.py
 
       - name: PageRank accuracy on a busy CPU
         run: python3 bench/pagerank_stress.py --seconds 20

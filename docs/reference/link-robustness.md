@@ -83,7 +83,7 @@ Cut edges: removing one disconnects the graph. **nx**: `nx.bridges`.
 
 ```console
 $ bloodgraph bridges k.bgraph
-from  to
-----  --
+source  target
+------  ------
 0     11
 ```

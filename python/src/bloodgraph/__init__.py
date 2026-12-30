@@ -148,12 +148,11 @@ class Graph:
             offsets.append(offsets[-1] + len(r))
         with open(self.path, "wb") as f:
             f.write(b"BGRAPH01" + len(ids).to_bytes(8, "little") + offsets[-1].to_bytes(8, "little"))
-            f.write(bytes([int(directed) | (4 if weighted else 0)]) + bytes(7))
+            f.write(bytes([int(directed) | (8 if weighted else 0)]) + bytes(7))
             f.write(_little("Q", offsets))
             f.write(_little("I", (w for r in rows for w in r)))
             if weighted:
-                text = " ".join(repr(x[w]) for x, r in zip(adj, rows) for w in r).encode()
-                f.write(len(text).to_bytes(8, "little") + text)
+                f.write(_little("d", (x[w] for x, r in zip(adj, rows) for w in r)))
         self._header()
 
     # ---- the engine
@@ -213,7 +212,8 @@ class Graph:
             raise BloodGraphError(f"not a .bgraph file: {self.path}")
         self._n = int.from_bytes(h[8:16], "little")
         self._arcs = int.from_bytes(h[16:24], "little")
-        self.directed, self.weighted, self._has_names = bool(h[24] & 1), bool(h[24] & 4), bool(h[24] & 2)
+        self.directed, self.weighted, self._has_names = bool(h[24] & 1), bool(h[24] & 12), bool(h[24] & 2)
+        self._weight_text = bool(h[24] & 4)
         self._labels = self._index = None
         self._engine, self._lock = None, threading.Lock()
 
@@ -276,8 +276,10 @@ class Graph:
             return range(self._n)
         with open(self.path, "rb") as f:
             f.seek(32 + 8 * (self._n + 1) + 4 * self._arcs)
-            if self.weighted:
+            if self._weight_text:  # up to 0.44
                 f.seek(int.from_bytes(f.read(8), "little"), 1)
+            elif self.weighted:
+                f.seek(8 * self._arcs, 1)
             data = f.read()
         names, at, size = [], 8, int.from_bytes
         for _ in range(self._n):

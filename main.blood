@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.44.0";
+pub const VERSION: str = "bloodgraph 0.45.0";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }
@@ -1038,7 +1038,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
     }
     if p.cmd == "" || p.cmd == "help" {
         std.sys.Stdio.write_out(USAGE)?;
-        return 2;
+        return if p.cmd == "help" { 0 } else { 2 };
     }
     if p.cmd == "doctor" {
         let cols = Vec.new<str>();
@@ -1614,8 +1614,8 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
     if p.cmd == "bridges" {
         let c = bloodgraph.algos.cuts(g)?;
         let cols = Vec.new<str>();
-        cols.push("from");
-        cols.push("to");
+        cols.push("source");
+        cols.push("target");
         let rows = Vec.new<Vec<str>>();
         for u in 0..g.n {
             let start = g.offsets.get(u)?;
@@ -2094,8 +2094,8 @@ if p.cmd == "edge-betweenness" {
         }
         let k = if p.opts.has_top { p.opts.top } else { 20 };
         let cols = Vec.new<str>();
-        cols.push("src");
-        cols.push("dst");
+        cols.push("source");
+        cols.push("target");
         cols.push("score");
         let rows = Vec.new<Vec<str>>();
         for x in top_f64(score, k)?.view_of() {
@@ -3033,6 +3033,10 @@ fn outcome(args: Vec<str>, loaded: bool, g: view bloodgraph.graph.Graph, mut gi:
         CliErr.Data => 1,
         bloodgraph.graph.IoError.TooShort | bloodgraph.graph.IoError.Damaged => {
             std.sys.Stdio.eprintln("bloodgraph: this .bgraph file is damaged or incomplete. Import the network again");
+            1
+        },
+        bloodgraph.graph.IoError.Newer => {
+            std.sys.Stdio.eprintln("bloodgraph: this .bgraph file was written by a newer version. Update bloodgraph to open it");
             1
         },
         bloodgraph.graph.IoError.BadMagic => {

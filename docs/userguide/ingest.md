@@ -68,15 +68,8 @@ Targets by extension: `.graphml`, `.net`, `.dot`/`.gv`, `.json`
 
 ## The `.bgraph` format
 
-Compact, little-endian, CSR adjacency:
-
-```
-"BGRAPH01" | n (u64) | m (u64) | name-table | offsets (u64 × n+1) | targets (u32 × m) | [weights f64 × m]
-```
-
-It is documented, stable, and deliberately simple enough to read from
-Python with `struct`; the crosscheck harness does exactly that. Internal
-arcs are stored both directions for undirected graphs, sorted per vertex.
+A compact binary file that later versions will still open. Its layout, byte by byte, is in
+[What stays the same](../reference/stability.md#the-bgraph-file).
 
 ## Verifying what you imported
 
