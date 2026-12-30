@@ -2,6 +2,7 @@
 /target/
 /result/
 *.bgraph
+!bench/fixtures/formats/*.bgraph
 .blood/pkgs/
 __pycache__/
 *.pyc

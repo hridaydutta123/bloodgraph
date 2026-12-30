@@ -1089,6 +1089,28 @@ def _(c):
     same(got, len(M.bridges()), what="bridges")
 
 
+@check("repeated arcs and self-loops", "d", lambda c: c.n >= 3 and has_edges(c))
+def _(c):
+    e = list(c.G.edges())
+    src, out = c.path + ".dup.txt", c.path + ".dup"
+    open(src, "w").write("\n".join(f"{a} {b}" for a, b in e + e[::2] + [(v, v) for v in range(0, c.n, 3)] + [(c.n - 1, c.n - 1)]) + "\n")
+    subprocess.run([BG, "import", src, "--directed", "-o", out], capture_output=True, check=True)
+
+    def table(command):
+        q = subprocess.run([BG, command, out, "--format", "csv"], capture_output=True, text=True, check=True)
+        return dict(line.split(",") for line in q.stdout.split()[1:])
+    # each pair of vertices has one kind of tie, however often it is listed
+    S = nx.DiGraph(x for x in e if x[0] != x[1])
+    S.add_nodes_from(range(c.n))
+    same_map({k.zfill(3): int(v) for k, v in table("triad-census").items()}, nx.triadic_census(S), what="triad")
+    both = sum(S.has_edge(b, a) for a, b in S.edges()) // 2
+    got = table("dyad-census")
+    if [int(got[k]) for k in ("mutual", "asymmetric", "null")] != [
+            both, S.number_of_edges() - 2 * both, c.n * (c.n - 1) // 2 - S.number_of_edges() + both]:
+        raise Mismatch("dyads")
+    same(int(table("strongly-connected")["strong_components"]), nx.number_strongly_connected_components(S), what="strong components")
+
+
 @check("generate", "u", lambda c: c.name.startswith("u-") and c.name[2:].isdigit())
 def _(c):
     rng = random.Random(c.name)

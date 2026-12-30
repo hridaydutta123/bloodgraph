@@ -18,7 +18,7 @@ each other.
 
 ```console
 $ python3 bench/verify.py --graphs 40
-6820 comparisons, 0 mismatches in 0 of 76 checks
+7129 comparisons, 0 mismatches in 0 of 79 checks
 ```
 
 It covers directed, undirected and weighted graphs, disconnected pieces,
@@ -42,11 +42,11 @@ CPU, the hardest case for parallel sweeps. The error stays below 1e-7.
 
 ## 2. Unit tests
 
-**112 unit tests** on small graphs with known answers:
+**115 unit tests** on small graphs with known answers:
 
 ```console
 $ blood test
-ok listed=0 picked=112 executed=112 passed=112 failed=0
+ok listed=0 picked=115 executed=115 passed=115 failed=0
 ```
 
 ## 3. NetworkX crosscheck: independent implementation
@@ -86,6 +86,15 @@ entry saying why.
 `bench/robust.py` gives BloodGraph wrong commands and thousands of damaged files. Each must end in a
 message that names the problem. A changed byte anywhere in a `.bgraph` file is noticed by its checksum
 (files written by version 0.41 or newer). The same test runs every command shown in these docs.
+
+## 6. Large networks, full disks, old files
+
+| Test | What it proves |
+|---|---|
+| `bench/scaling.py` | Every command runs on a network and on one four times as large. None may get much more than four times slower, except those that visit every pair of vertices by definition. |
+| `bench/hard.py` | A full disk, too little memory, or Ctrl-C while saving ends in a message. The old file is untouched and nothing half-written is left. |
+| `bench/interface.py` | Commands, columns, exit statuses, Python functions and files from earlier versions [stay the same](reference/stability.md). |
+| `bench/steady.py` | [`--deterministic`](userguide/scale.md#the-same-answer-every-time) gives identical output with any number of threads. |
 
 ## How regressions are caught
 

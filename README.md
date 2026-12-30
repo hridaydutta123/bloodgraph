@@ -9,7 +9,7 @@ connections. **83 commands in a single 1.4 MB file**, written in
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/hridaydutta123/bloodgraph)](https://github.com/hridaydutta123/bloodgraph/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-red.svg)](LICENSE)
-[![Tests](https://img.shields.io/badge/unit%20tests-112%2F112-brightgreen)](#correctness--validation)
+[![Tests](https://img.shields.io/badge/unit%20tests-115%2F115-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#installation)
 
 [Installation](#installation) · [Quick start](#quick-start) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Figures](#figures-for-your-paper) · [Benchmarks](#benchmarks) · [Correctness](#correctness--validation) · [Contributing](#contributing)
@@ -239,7 +239,7 @@ We treat correctness as a release gate, not a hope:
 - **Real graphs** — cores, components, triangles, clustering, degrees and PageRank match
   igraph at every vertex on five networks of up to 4.3M edges
 - **Published answers** — the Karate Club network's known results are checked before every release
-- **112 unit tests**, and the full gate in CI on every push
+- **115 unit tests**, and the full gate in CI on every push
 
 [What is checked, and how](https://hridaydutta123.github.io/bloodgraph/correctness/)
 
