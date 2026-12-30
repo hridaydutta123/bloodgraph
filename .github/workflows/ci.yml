@@ -12,6 +12,11 @@ on:
         type: string
   pull_request:
 
+# A newer push to master replaces the run before it; releases always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref == 'refs/heads/master' }}
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -132,8 +137,8 @@ jobs:
 
   # Blood runs only on Apple silicon, so the Intel wheel is built there and tested
   # under Rosetta. GitHub is often short of Macs and then gives up on a job, so each
-  # gets three tries, and a release does not wait: release-mac and pypi-mac add the
-  # wheels when both are there.
+  # gets three tries, and a release does not wait: publish-mac-* add each wheel as
+  # soon as it passes.
   mac-arm-1:
     name: wheel macos-arm64 (1)
     uses: ./.github/workflows/wheel.yml
@@ -144,7 +149,7 @@ jobs:
     if: ${{ !cancelled() && (needs.mac-arm-1.result == 'failure' || needs.mac-arm-1.result == 'cancelled') }}
     needs: mac-arm-1
     uses: ./.github/workflows/wheel.yml
-    with: {os: macos-15, kind: macos-arm64, arch: arm64}
+    with: {os: macos-latest, kind: macos-arm64, arch: arm64}
 
   mac-arm-3:
     name: wheel macos-arm64 (3)
@@ -163,7 +168,7 @@ jobs:
     if: ${{ !cancelled() && (needs.mac-intel-1.result == 'failure' || needs.mac-intel-1.result == 'cancelled') }}
     needs: mac-intel-1
     uses: ./.github/workflows/wheel.yml
-    with: {os: macos-15, kind: macos-x64, arch: x64}
+    with: {os: macos-latest, kind: macos-x64, arch: x64}
 
   mac-intel-3:
     name: wheel macos-x64 (3)
@@ -258,41 +263,130 @@ jobs:
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
 
-  release-mac:
+  publish-mac-arm:
     if: >-
-      ${{ !cancelled() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
-      (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.release.result == 'success') }}
-    needs: [release, mac-arm-1, mac-arm-2, mac-arm-3, mac-intel-1, mac-intel-2, mac-intel-3]
+      ${{ !cancelled() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') &&
+      (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.pypi.result == 'success') }}
+    needs: [pypi, mac-arm-1, mac-arm-2, mac-arm-3]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: wheel-macos-*
+          pattern: wheel-macos-arm64-*
           path: dist
           merge-multiple: true
 
-      - name: Attach files to the release
+      - name: Attach the wheel to the release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: gh release upload "${GITHUB_REF_NAME#mac-}" dist/*.whl --clobber
 
-  pypi-mac:
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  publish-mac-intel:
     if: >-
-      ${{ !cancelled() && (needs.mac-arm-1.result == 'success' || needs.mac-arm-2.result == 'success' || needs.mac-arm-3.result == 'success') && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
+      ${{ !cancelled() && (needs.mac-intel-1.result == 'success' || needs.mac-intel-2.result == 'success' || needs.mac-intel-3.result == 'success') &&
       (startsWith(github.ref, 'refs/tags/mac-v') || startsWith(github.ref, 'refs/tags/v') && needs.pypi.result == 'success') }}
-    needs: [pypi, mac-arm-1, mac-arm-2, mac-arm-3, mac-intel-1, mac-intel-2, mac-intel-3]
+    needs: [pypi, mac-intel-1, mac-intel-2, mac-intel-3]
     runs-on: ubuntu-latest
     permissions:
+      contents: write
       id-token: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: wheel-macos-*
+          pattern: wheel-macos-x64-*
           path: dist
           merge-multiple: true
 
+      - name: Attach the wheel to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release upload "${GITHUB_REF_NAME#mac-}" dist/*.whl --clobber
+
       - name: Publish to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  check-install:
+    if: >-
+      ${{ !cancelled() && (startsWith(github.ref, 'refs/tags/mac-v') || needs.pypi.result == 'success') }}
+    needs: pypi
+    name: pip install, ${{ matrix.os }} ${{ matrix.arch }}, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.9', arch: x64}
+          - {os: ubuntu-latest, python: '3.14', arch: x64}
+          - {os: ubuntu-24.04-arm, python: '3.9', arch: arm64}
+          - {os: ubuntu-24.04-arm, python: '3.14', arch: arm64}
+          - {os: windows-latest, python: '3.9', arch: x64}
+          - {os: windows-latest, python: '3.14', arch: x64}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.arch }}
+      - name: Install from PyPI and use it
+        run: ref=${GITHUB_REF_NAME#mac-}; bash scripts/check_install.sh "${ref#v}"
+
+  check-install-mac-arm:
+    if: >-
+      ${{ !cancelled() && needs.publish-mac-arm.result == 'success' }}
+    needs: publish-mac-arm
+    name: pip install, ${{ matrix.os }} ${{ matrix.arch }}, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15, python: '3.12', arch: arm64}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.arch }}
+      - name: Install from PyPI and use it
+        run: ref=${GITHUB_REF_NAME#mac-}; bash scripts/check_install.sh "${ref#v}"
+
+  check-install-mac-intel:
+    if: >-
+      ${{ !cancelled() && needs.publish-mac-intel.result == 'success' }}
+    needs: publish-mac-intel
+    name: pip install, ${{ matrix.os }} ${{ matrix.arch }}, Python ${{ matrix.python }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: macos-15-intel, python: '3.12', arch: x64}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          architecture: ${{ matrix.arch }}
+      - name: Install from PyPI and use it
+        run: ref=${GITHUB_REF_NAME#mac-}; bash scripts/check_install.sh "${ref#v}"
