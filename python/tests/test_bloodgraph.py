@@ -1,4 +1,4 @@
-import array, json, random, subprocess, sys, threading
+import array, inspect, json, pathlib, random, re, subprocess, sys, threading
 import networkx as nx
 import pytest
 import bloodgraph as bg
@@ -162,6 +162,34 @@ def test_engine_stays_loaded_and_recovers():
     assert process.poll() is not None  # freed with its graph
 
 
+def test_personalized_pagerank(G):
+    g = bg.from_networkx(G, weight="weight")
+    a, b, *_ = G
+    for start in ({a: 3, b: 0.5}, [a], [b, a]):
+        for weight in (None, "weight"):
+            want = nx.pagerank(G, personalization=start if isinstance(start, dict) else dict.fromkeys(start, 1), weight=weight, tol=1e-13, max_iter=5000)
+            close(g.pagerank(personalization=start, weighted=bool(weight), threads=2), want)
+    with pytest.raises(KeyError):
+        g.pagerank(personalization=["nobody"])
+    with pytest.raises(ValueError):
+        g.pagerank(personalization={})
+
+
+def test_truss():
+    G = nx.relabel_nodes(nx.powerlaw_cluster_graph(200, 5, 0.6, seed=1), lambda v: ("v", v))
+    g = bg.from_networkx(G)
+    numbers = g.truss_numbers(threads=2)
+    assert len(numbers) == G.number_of_edges() and all(G.has_edge(*e) for e in numbers)
+    for k in (2, 3, 4, 5, 9):
+        want = nx.k_truss(G, k)
+        got = g.k_truss(k)
+        assert {frozenset(e) for e in got.truss_numbers()} == {frozenset(e) for e in want.edges()}
+        assert {frozenset(e) for e, x in numbers.items() if x >= k} == {frozenset(e) for e in want.edges()}
+        assert got.degree() == dict(want.degree())
+    with pytest.raises(bg.BloodGraphError, match="undirected"):
+        bg.Graph([(1, 2)], directed=True).truss_numbers()
+
+
 def test_deterministic_answers():
     g = bg.from_networkx(nx.barabasi_albert_graph(40000, 4, seed=1))
     for ask in (g.pagerank, lambda **k: g.betweenness(samples=20, **k), g.communities, lambda **k: g.communities("label-prop", **k)):
@@ -224,3 +252,39 @@ def same(a, b):
         return len(a) == len(b) and all(near(p, q) for x, y in zip(a, b) for p, q in zip(x.values(), y.values()) if "metric" in x)
     x, y = array.array("d", a[24:]), array.array("d", b[24:])
     return all(p == q or abs(p - q) < 1e-7 for p, q in zip(x, y))
+
+
+def docs(name):
+    return (pathlib.Path(__file__).resolve().parents[2] / "docs" / name).read_text(encoding="utf-8")
+
+
+def alike(a, b):
+    if isinstance(b, dict):
+        return a.keys() == b.keys() and all(alike(a[k], b[k]) for k in b)
+    return abs(a - b) < 1e-7 if isinstance(b, float) else a == b
+
+
+def test_networkx_guide():
+    """Every line of the table in the guide for NetworkX users."""
+    G = nx.karate_club_graph()
+    g = bg.from_networkx(G, weight="weight")
+    lines = re.findall(r"^\| `([^`]*G[^`]*)` \| `(.*g\..*)` \|$", docs("tutorials/from-networkx.md"), re.M)
+    assert len(lines) >= 20
+    for theirs, ours in lines:
+        want, got = eval(theirs, {"nx": nx, "G": G}), eval(ours, {"g": g})
+        if theirs == "nx.pagerank(G)":
+            want = nx.pagerank(G, tol=1e-10)
+        assert alike(got, want) or "pagerank" in theirs and sum(abs(got[v] - want[v]) for v in want) < 1e-4, theirs
+
+
+def test_reference_is_complete():
+    """The Python reference names every public function, with its real parameters."""
+    page = docs("reference/python.md")
+    for name, f in inspect.getmembers(bg.Graph, inspect.isfunction):
+        if name.startswith("_") or name in ("run", "plot"):
+            continue
+        calls = re.findall(rf"g\.{name}\(([^)]*)\)", page)
+        assert calls, f"{name} is missing from docs/reference/python.md"
+        params = [p for p in inspect.signature(f).parameters.values() if p.name != "self"]
+        want = ", ".join(p.name if p.default is p.empty else f"{p.name}={p.default!r}".replace("'", '"') for p in params)
+        assert want in calls, f"{name}: docs say {calls}, the code says ({want})"

@@ -1943,7 +1943,7 @@ pub fn constraint(g: view bloodgraph.graph.Graph) -> Vec<f64> fails { std.NotFou
 // ---- Weighted PageRank ----
 // Contributions scale by arc weight / total out-weight of the source.
 // Falls back to uniform 1.0 per arc when the graph has no weights.
-pub fn pagerank_weighted(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64) -> Vec<f64> fails { std.NotFound } {
+pub fn pagerank_weighted(g: view bloodgraph.graph.Graph, jump: Vec<f64>, damping: f64, tol: f64, max_iter: u64) -> Vec<f64> fails { std.NotFound } {
     let n = g.n;
     let r = Vec.filled<f64>(n, 1.0);
     if n == 0 {
@@ -1966,7 +1966,7 @@ pub fn pagerank_weighted(g: view bloodgraph.graph.Graph, damping: f64, tol: f64,
     }
     let one_over_n: f64 = 1.0 / n.to_f64();
     for v in 0..n {
-        r.set(v, one_over_n)?;
+        r.set(v, if jump.is_empty() { one_over_n } else { jump[v] })?;
     }
     let next = Vec.filled<f64>(n, 0.0);
     let it: u64 = 0;
@@ -1977,9 +1977,9 @@ pub fn pagerank_weighted(g: view bloodgraph.graph.Graph, damping: f64, tol: f64,
                 dangling += r.get(v)?;
             }
         }
-        let base: f64 = (1.0 - damping) * one_over_n + damping * dangling * one_over_n;
+        let pool: f64 = 1.0 - damping + damping * dangling;
         for v in 0..n {
-            next.set(v, base)?;
+            next.set(v, pool * (if jump.is_empty() { one_over_n } else { jump[v] }))?;
         }
         for u in 0..n {
             let du = outw.get(u)?;

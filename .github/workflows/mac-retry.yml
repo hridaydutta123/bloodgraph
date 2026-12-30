@@ -4,7 +4,7 @@ name: Mac retry
 
 on:
   workflow_run:
-    workflows: [Mac, Mac install]
+    workflows: [Mac]
     types: [completed]
 
 jobs:

@@ -25,6 +25,8 @@ each with a NetworkX-validated implementation:
 ## Choosing one
 
 - **Influence spread** → `pagerank` (robust default) or `eigenvector`.
+- **What matters to a few vertices you know** → `pagerank --from A,B`
+  (personalized PageRank).
 - **Gatekeepers / brokers** → `betweenness`, then `constraint` for the
   structural-holes view.
 - **Diffusion speed** → `closeness` (use `harmonic` if the graph might be

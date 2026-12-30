@@ -3,7 +3,7 @@
 <img src="docs/img/readme-hero.svg" alt="BloodGraph: understand huge networks in seconds" width="100%">
 
 Find the influencers, communities and weak points in networks with millions of
-connections. **82 commands in a single 1.4 MB file**, written in
+connections. **83 commands in a single 1.4 MB file**, written in
 [Blood](https://blood-lang.org), with nothing else to install.
 
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
@@ -139,13 +139,13 @@ More: [python/README.md](python/README.md)
 
 ## What's inside
 
-**Centrality** — degree, PageRank (plain/weighted/parallel), HITS,
+**Centrality** — degree, PageRank (plain/weighted/personalized), HITS,
 betweenness (sampled / exact / **weighted**), closeness (plain / weighted),
 harmonic (plain / weighted), eigenvector, Katz, Burt's constraint
 (structural holes), strength.
 
 **Structure** — components, SCC, bipartite check + weighted one-mode projection, triangles, average neighbor degree, clustering (global/local/
-weighted), k-core, assortativity, reciprocity, dyad census, **triad census**
+weighted), k-core, k-truss, assortativity, reciprocity, dyad census, **triad census**
 (all 16 Davis–Leinhardt types), rich-club, radius/center/periphery/Wiener, degree distribution (+ power-law
 fit), efficiency, small-world σ, spectral radius, diameter, eccentricity,
 articulation points, bridges, MST, max-flow.
@@ -176,9 +176,9 @@ on one desktop PC (Intel i7-14700, RTX 4060). See every result on the **[benchma
 | Compared with | Test | BloodGraph faster | Level | Other faster |
 |---|---|---:|---:|---:|
 | [Five CPU libraries](#compared-with-cpu-libraries) | 6 analyses, 11 networks | **66** | – | 0 |
-| [NVIDIA nx-cugraph](#compared-with-gpus) | NVIDIA's benchmark run by us: 4 networks, whole Python calls | **46** | 8 | 16 |
-| [NVIDIA cuGraph](#compared-with-gpus) | The same 4 networks, calculation only | **23** | – | 14 |
-| [NVIDIA cuGraph](#compared-with-gpus) | Our 10 networks, calculation only | **48** | – | 12 |
+| [NVIDIA nx-cugraph](#compared-with-gpus) | NVIDIA's benchmark run by us: 4 networks, whole Python calls | **51** | 10 | 17 |
+| [NVIDIA cuGraph](#compared-with-gpus) | The same 4 networks, calculation only | **24** | – | 17 |
+| [NVIDIA cuGraph](#compared-with-gpus) | Our 10 networks, calculation only | **50** | – | 10 |
 
 ### Compared with CPU libraries
 
@@ -188,8 +188,7 @@ on one desktop PC (Intel i7-14700, RTX 4060). See every result on the **[benchma
 </picture>
 
 - **Each library ran at its best** of 1, 8, 16 and 28 threads: NetworKit, graph-tool, igraph,
-  rustworkx and NetworkX. With one thread each, BloodGraph won 60 of 60.
-- **Too close to call:** NetworKit is within 5% at k-core on Amazon and Barabási–Albert.
+  rustworkx and NetworkX. With one thread each, BloodGraph won 59 of 60.
 - **It held up on networks it had not seen.** Six of the 11 were added after the code was
   frozen. That first run won 33 of 36. We then sped up PageRank, k-core and components, partly
   using those six, and the results here come from that version.
@@ -208,14 +207,14 @@ No GPU? You can match one, and often beat it. Our networks, calculation only:
 </picture>
 
 - **Our networks:** BloodGraph leads most at k-core and Louvain. cuGraph is faster at some triangle
-  counts and PageRanks, and four results are within 5%. Only networks that fit in 8 GB of GPU memory
+  counts and PageRanks, and two results are within 5%. Only networks that fit in 8 GB of GPU memory
   count. With one CPU thread, cuGraph wins most tests.
 - **NVIDIA's benchmark, whole Python calls:** both sides have the network in memory. BloodGraph leads at
-  Louvain (up to 10×), k-core, connected components and reciprocity. nx-cugraph leads at PageRank, HITS
-  and eigenvector on the three larger networks where it finished. NVIDIA has ended nx-cugraph; cuGraph
+  Louvain (up to 10×), k-core, connected components and reciprocity. nx-cugraph leads at
+  k-truss, HITS, eigenvector and, on the two largest networks, PageRank. NVIDIA has ended nx-cugraph; cuGraph
   continues.
-- **NVIDIA's networks, calculation only:** the GPU wins more on the two largest, 5 to 4 on cit-Patents
-  and 6 to 3 on LiveJournal.
+- **NVIDIA's networks, calculation only:** the GPU wins more on the two largest, 6 to 4 on cit-Patents
+  and 7 to 3 on LiveJournal.
 - **A larger GPU should do better.** The RTX 4060 is an entry-level card.
 
 [All GPU results, wins and losses](https://hridaydutta123.github.io/bloodgraph/benchmarks/gpu/)

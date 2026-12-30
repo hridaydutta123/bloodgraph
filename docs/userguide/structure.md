@@ -17,6 +17,7 @@ statistics that characterize it.
 | `clustering` | global transitivity; `--local` for per-vertex, `--average` for their mean |
 | `transitivity` | the NetworkX name for global clustering |
 | `kcore` | k-core decomposition (per-vertex core numbers) |
+| `ktruss` | k-truss decomposition: how deep each edge sits in triangles; `--k K -o` saves the K-truss |
 | `assortativity` | degree assortativity: do hubs attach to hubs? |
 | `reciprocity`, `dyad-census` | directed mutual/asymmetric/null fractions |
 | `triad-census` | all 16 Davis–Leinhardt triad types |

@@ -20,8 +20,16 @@ def hub():
     return max(out, key=lambda v: out[v] + into[v])
 
 
+def swapped():
+    """NVIDIA's personalization: each vertex gets the PageRank of one from the other half of the list."""
+    v, x = zip(*D.pagerank(**T).items())
+    half = len(v) // 2
+    return dict(zip(v, x[half:2 * half] + x[:half] + x[2 * half:]))
+
+
 A = {
     "pagerank": lambda: D.pagerank(**T),
+    "pagerank_personalized": lambda: D.pagerank(personalization=P, **T),
     "hits": lambda: D.hits(**T),
     "eigenvector_centrality": lambda: D.eigenvector(**T),
     "katz_centrality": lambda: D.katz(**T),
@@ -39,8 +47,10 @@ A = {
     "average_clustering": lambda: U.average_clustering(**T),
     "transitivity": lambda: U.transitivity(**T),
     "core_number": lambda: U.core_numbers(**T),
+    "k_truss": lambda: U.k_truss(2, **T),
     "louvain_communities": lambda: U.communities(**T),
 }
+P = swapped() if not only or "pagerank_personalized" in only else None
 H = hub() if not only or {"descendants", "single_source_shortest_path_length"} & set(only) else None
 for name in only or A:
     times = []

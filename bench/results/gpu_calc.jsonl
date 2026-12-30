@@ -1,198 +1,206 @@
-{"graph": "netscience", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.000425, "error": 3.1714645067299017e-09}
-{"graph": "netscience", "algo": "hits", "who": "bloodgraph", "seconds": 0.000397, "error": 1.2638815372526756e-12}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.000581, "error": 2.381815463660142e-12}
-{"graph": "netscience", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 4.6e-05, "answer": 0.06276454904448005}
-{"graph": "netscience", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 0.000156, "answer": 0.034841532525127075}
-{"graph": "netscience", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 6e-06, "answer": [379, 1772]}
-{"graph": "netscience", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.00026, "answer": 268}
-{"graph": "netscience", "algo": "triangles", "who": "bloodgraph", "seconds": 9.4e-05, "answer": 3764}
-{"graph": "netscience", "algo": "core_number", "who": "bloodgraph", "seconds": 9.2e-05, "answer": 4692}
-{"graph": "netscience", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 0.000458, "answer": 0.9588944112200148}
-{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0030583910120185465, "precision": "float32", "tol": 1e-05, "error": 7.42571027041619e-06}
-{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0033253869914915413, "precision": "float32", "tol": 1e-06, "error": 7.807115386156008e-07}
-{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.003021258002263494, "precision": "float64", "tol": 1e-05, "error": 7.4134564510197544e-06}
-{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0034543560032034293, "precision": "float64", "tol": 1e-06, "error": 7.581698675307219e-07}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002217140994616784, "precision": "float32", "tol": 1e-05, "error": 0.00020064741140591786}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002376372998696752, "precision": "float32", "tol": 1e-06, "error": 1.6143326521287047e-05}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002512683000531979, "precision": "float32", "tol": 1e-07, "error": 1.401683914711257e-06}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002415294002275914, "precision": "float32", "tol": 1e-08, "error": 4.5662552037765317e-07}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0023472800094168633, "precision": "float64", "tol": 1e-05, "error": 0.00020067201361115397}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0024496719997841865, "precision": "float64", "tol": 1e-06, "error": 1.6127812999098012e-05}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002538008993724361, "precision": "float64", "tol": 1e-07, "error": 1.3565615845623372e-06}
-{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002488575002644211, "precision": "float64", "tol": 1e-08, "error": 3.9725535088634466e-07}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0017936599906533957, "precision": "float32", "tol": 1e-05, "error": 0.0031949347174385764}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002028087998041883, "precision": "float32", "tol": 1e-06, "error": 0.0002678453730153804}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002160211995942518, "precision": "float32", "tol": 1e-07, "error": 2.470676210053468e-05}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0023075850040186197, "precision": "float32", "tol": 1e-08, "error": 2.3650074184271187e-06}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002280560991493985, "precision": "float32", "tol": 1e-09, "error": 2.2093258851157523e-07}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0018899629940278828, "precision": "float64", "tol": 1e-05, "error": 0.003194998909540674}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0020589129999279976, "precision": "float64", "tol": 1e-06, "error": 0.0002679830431607034}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002195863999077119, "precision": "float64", "tol": 1e-07, "error": 2.4713234699993566e-05}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0023049950104905292, "precision": "float64", "tol": 1e-08, "error": 2.4058884237713736e-06}
-{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0023426129919243976, "precision": "float64", "tol": 1e-09, "error": 2.4126190438120046e-07}
-{"graph": "netscience", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.005232166004134342, "precision": null, "tol": null, "answer": 0.06276454995938248}
-{"graph": "netscience", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.0067969099909532815, "precision": null, "tol": null, "answer": 0.034841532158142736}
-{"graph": "netscience", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.003441444001509808, "precision": null, "tol": null, "answer": [379, 1772]}
-{"graph": "netscience", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.008962050007539801, "precision": null, "tol": null, "answer": 268}
-{"graph": "netscience", "algo": "triangles", "who": "cugraph", "seconds": 0.002242193993879482, "precision": null, "tol": null, "answer": 3764}
-{"graph": "netscience", "algo": "core_number", "who": "cugraph", "seconds": 0.004981060003046878, "precision": null, "tol": null, "answer": 4692}
-{"graph": "netscience", "algo": "louvain_communities", "who": "cugraph", "seconds": 0.009245977998944, "precision": null, "tol": null, "answer": 0.9592131555972656}
-{"graph": "amazon0302", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.010809, "error": 3.360111573655476e-09}
-{"graph": "amazon0302", "algo": "hits", "who": "bloodgraph", "seconds": 0.086704, "error": 6.170327452879732e-12}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.814922, "error": 4.2674466764062196e-06}
-{"graph": "amazon0302", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 0.044456, "answer": 0.00042290374256759853}
-{"graph": "amazon0302", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 0.446968, "answer": 9.662820158285124e-05}
-{"graph": "amazon0302", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.002339, "answer": [262107, 4562472]}
-{"graph": "amazon0302", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.000799, "answer": 1}
-{"graph": "amazon0302", "algo": "triangles", "who": "bloodgraph", "seconds": 0.004748, "answer": 717719}
-{"graph": "amazon0302", "algo": "core_number", "who": "bloodgraph", "seconds": 0.004262, "answer": 1161899}
-{"graph": "amazon0302", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 0.059913, "answer": 0.9086600681885934}
-{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.005910110005061142, "precision": "float32", "tol": 1e-05, "error": 7.30043966312497e-06}
-{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.0068020650069229305, "precision": "float32", "tol": 1e-06, "error": 8.174742463464758e-07}
-{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.008090577000984922, "precision": "float64", "tol": 1e-05, "error": 7.281508545066791e-06}
-{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.009744848997797817, "precision": "float64", "tol": 1e-06, "error": 8.3100715537469e-07}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.01857673299673479, "precision": "float32", "tol": 1e-05, "error": 0.00304249231920791}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.06761614700371865, "precision": "float32", "tol": 1e-06, "error": 0.0006768252469204212}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.11324644699925557, "precision": "float32", "tol": 1e-07, "error": 7.565800738161936e-05}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.16291505099798087, "precision": "float32", "tol": 1e-08, "error": 7.66807220144259e-06}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.2122784090024652, "precision": "float32", "tol": 1e-09, "error": 7.556552467721795e-07}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.024256218006485142, "precision": "float64", "tol": 1e-05, "error": 0.003042491093808124}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.0922483070025919, "precision": "float64", "tol": 1e-06, "error": 0.0006768439420624196}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.16518051399907563, "precision": "float64", "tol": 1e-07, "error": 7.565194649474717e-05}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.23860124799830373, "precision": "float64", "tol": 1e-08, "error": 7.661581443936426e-06}
-{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.3119409299979452, "precision": "float64", "tol": 1e-09, "error": 7.632158710201232e-07}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.003173163000610657, "precision": "float32", "tol": 1e-05, "error": 0.02818128746439376}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.014073083002585918, "precision": "float32", "tol": 1e-06, "error": 0.005489916180176947}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0509034540009452, "precision": "float32", "tol": 1e-07, "error": 0.0011903400437437107}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.152351462005754, "precision": "float32", "tol": 1e-08, "error": 0.00018251832305288994}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.4875515540043125, "precision": "float32", "tol": 1e-09, "error": 1.9957352391773597e-05}
+{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0029062620014883578, "precision": "float32", "tol": 1e-05, "error": 7.42571027041619e-06}
+{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.003203134998329915, "precision": "float32", "tol": 1e-06, "error": 7.807115386156008e-07}
+{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0030436259985435754, "precision": "float64", "tol": 1e-05, "error": 7.4134564510197544e-06}
+{"graph": "netscience", "algo": "pagerank", "who": "cugraph", "seconds": 0.0034441580064594746, "precision": "float64", "tol": 1e-06, "error": 7.581698675307219e-07}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0022197259968379512, "precision": "float32", "tol": 1e-05, "error": 0.00020064740954116176}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0023402640072163194, "precision": "float32", "tol": 1e-06, "error": 1.6143326626896453e-05}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002539363005780615, "precision": "float32", "tol": 1e-07, "error": 1.4016839227684156e-06}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.002405098988674581, "precision": "float32", "tol": 1e-08, "error": 4.5662552106225177e-07}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0023456520139006898, "precision": "float64", "tol": 1e-05, "error": 0.000200672013611154}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0024124390038195997, "precision": "float64", "tol": 1e-06, "error": 1.6127812999098012e-05}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0025630150048527867, "precision": "float64", "tol": 1e-07, "error": 1.3565615845623372e-06}
+{"graph": "netscience", "algo": "hits", "who": "cugraph", "seconds": 0.0024854960065567866, "precision": "float64", "tol": 1e-08, "error": 3.9725535088634466e-07}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0018161730113206431, "precision": "float32", "tol": 1e-05, "error": 0.0031949347174385764}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0019287030008854344, "precision": "float32", "tol": 1e-06, "error": 0.0002678453730153804}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0021862019930267707, "precision": "float32", "tol": 1e-07, "error": 2.470676210053468e-05}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0022909170074854046, "precision": "float32", "tol": 1e-08, "error": 2.3650074184271187e-06}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.00228097899525892, "precision": "float32", "tol": 1e-09, "error": 2.2093258851157523e-07}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0018912870000349358, "precision": "float64", "tol": 1e-05, "error": 0.003194998909540674}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002079712998238392, "precision": "float64", "tol": 1e-06, "error": 0.0002679830431607034}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0022136219922685996, "precision": "float64", "tol": 1e-07, "error": 2.4713234699993566e-05}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.002449726001941599, "precision": "float64", "tol": 1e-08, "error": 2.4058884237713736e-06}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0023815419990569353, "precision": "float64", "tol": 1e-09, "error": 2.4126190438120046e-07}
+{"graph": "netscience", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.005010927998227999, "precision": null, "tol": null, "answer": 0.06276454995938248}
+{"graph": "netscience", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.006696121010463685, "precision": null, "tol": null, "answer": 0.034841532158142736}
+{"graph": "netscience", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.0035119169915560633, "precision": null, "tol": null, "answer": [379, 1772]}
+{"graph": "netscience", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.00895353099622298, "precision": null, "tol": null, "answer": 268}
+{"graph": "netscience", "algo": "triangles", "who": "cugraph", "seconds": 0.0022576060000574216, "precision": null, "tol": null, "answer": 3764}
+{"graph": "netscience", "algo": "core_number", "who": "cugraph", "seconds": 0.004958467005053535, "precision": null, "tol": null, "answer": 4692}
+{"graph": "netscience", "algo": "louvain_communities", "who": "cugraph", "seconds": 0.009252538991859183, "precision": null, "tol": null, "answer": 0.9592131555972656}
+{"graph": "netscience", "algo": "k_truss, k=5", "who": "cugraph", "seconds": 0.006773752014851198, "precision": null, "tol": null, "answer": 1449}
+{"graph": "netscience", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.000435, "error": 3.1714645067299017e-09}
+{"graph": "netscience", "algo": "hits", "who": "bloodgraph", "seconds": 0.000437, "error": 1.2636959268853276e-12}
+{"graph": "netscience", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.000608, "error": 2.3818154636216765e-12}
+{"graph": "netscience", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 4.3e-05, "answer": 0.06276454904448005}
+{"graph": "netscience", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 9.9e-05, "answer": 0.034841532525127075}
+{"graph": "netscience", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 5e-06, "answer": [379, 1772]}
+{"graph": "netscience", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.000262, "answer": 268}
+{"graph": "netscience", "algo": "triangles", "who": "bloodgraph", "seconds": 8.3e-05, "answer": 3764}
+{"graph": "netscience", "algo": "core_number", "who": "bloodgraph", "seconds": 0.0001, "answer": 4692}
+{"graph": "netscience", "algo": "k_truss, k=5", "who": "bloodgraph", "seconds": 0.000244, "answer": 1449}
+{"graph": "netscience", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 0.000527, "answer": 0.9588944112200148}
+{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.005930576007813215, "precision": "float32", "tol": 1e-05, "error": 7.30043966312497e-06}
+{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.0068065109953749925, "precision": "float32", "tol": 1e-06, "error": 8.174742463464758e-07}
+{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.008051784010604024, "precision": "float64", "tol": 1e-05, "error": 7.281508545066791e-06}
+{"graph": "amazon0302", "algo": "pagerank", "who": "cugraph", "seconds": 0.00973019101365935, "precision": "float64", "tol": 1e-06, "error": 8.3100715537469e-07}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.01822102299774997, "precision": "float32", "tol": 1e-05, "error": 0.0030424923318143225}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.0672984590055421, "precision": "float32", "tol": 1e-06, "error": 0.0006768242010796198}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.11306845399667509, "precision": "float32", "tol": 1e-07, "error": 7.565728845290555e-05}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.16331871000875253, "precision": "float32", "tol": 1e-08, "error": 7.636483563565813e-06}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.2123455719993217, "precision": "float32", "tol": 1e-09, "error": 8.198463903377329e-07}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.024154776008799672, "precision": "float64", "tol": 1e-05, "error": 0.0030424910938080547}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.09210485899529886, "precision": "float64", "tol": 1e-06, "error": 0.0006768439420624669}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.16498435399262235, "precision": "float64", "tol": 1e-07, "error": 7.565194649474879e-05}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.2384530800045468, "precision": "float64", "tol": 1e-08, "error": 7.661581443936447e-06}
+{"graph": "amazon0302", "algo": "hits", "who": "cugraph", "seconds": 0.3116784710000502, "precision": "float64", "tol": 1e-09, "error": 7.632158710335918e-07}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0032178469991777092, "precision": "float32", "tol": 1e-05, "error": 0.02818128746439376}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.013981043011881411, "precision": "float32", "tol": 1e-06, "error": 0.005489916180176947}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.050940822999109514, "precision": "float32", "tol": 1e-07, "error": 0.0011903400437437107}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1521180640120292, "precision": "float32", "tol": 1e-08, "error": 0.00018251832305288994}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.4869652580091497, "precision": "float32", "tol": 1e-09, "error": 1.9957352391773597e-05}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float32", "tol": 1e-10, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float32", "tol": 1e-11, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float32", "tol": 1e-12, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float32", "tol": 1e-13, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float32", "tol": 1e-14, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.004059341998072341, "precision": "float64", "tol": 1e-05, "error": 0.028181289570296593}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.019948454006225802, "precision": "float64", "tol": 1e-06, "error": 0.005489921662027084}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.07371532400429714, "precision": "float64", "tol": 1e-07, "error": 0.0011903571070609323}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.22151695600769017, "precision": "float64", "tol": 1e-08, "error": 0.00018249533663735427}
-{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.711741514998721, "precision": "float64", "tol": 1e-09, "error": 1.987967156607764e-05}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.004035373000078835, "precision": "float64", "tol": 1e-05, "error": 0.028181289570296593}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.019763824006076902, "precision": "float64", "tol": 1e-06, "error": 0.005489921662027084}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.07344969600671902, "precision": "float64", "tol": 1e-07, "error": 0.0011903571070609323}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.22043299599317834, "precision": "float64", "tol": 1e-08, "error": 0.00018249533663735427}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.707633985002758, "precision": "float64", "tol": 1e-09, "error": 1.987967156607764e-05}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-10, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-11, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-12, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-13, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
 {"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-14, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
-{"graph": "amazon0302", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.03694016899680719, "precision": null, "tol": null, "answer": 0.00042290375288859904}
-{"graph": "amazon0302", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.2381416749994969, "precision": null, "tol": null, "answer": 9.66282015013854e-05}
-{"graph": "amazon0302", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.009389105995069258, "precision": null, "tol": null, "answer": [262107, 4562472]}
-{"graph": "amazon0302", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.009743148999405093, "precision": null, "tol": null, "answer": 1}
-{"graph": "amazon0302", "algo": "triangles", "who": "cugraph", "seconds": 0.0054694690043106675, "precision": null, "tol": null, "answer": 717719}
-{"graph": "amazon0302", "algo": "core_number", "who": "cugraph", "seconds": 0.01857583300443366, "precision": null, "tol": null, "answer": 1161899}
-{"graph": "amazon0302", "algo": "louvain_communities", "who": "cugraph", "seconds": 0.09802167600719258, "precision": null, "tol": null, "answer": 0.9009392546644573}
-{"graph": "citpatents", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.150279, "error": 1.7839181006840056e-09}
-{"graph": "citpatents", "algo": "hits", "who": "bloodgraph", "seconds": 0.744976, "error": 3.2381424642653566e-11}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.583418, "error": null, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 0.104673, "answer": 0.014220257686439383}
-{"graph": "citpatents", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 0.268129, "answer": 0.0031334006784441534}
-{"graph": "citpatents", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.000462, "answer": [171, 539]}
-{"graph": "citpatents", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.026653, "answer": 3627}
-{"graph": "citpatents", "algo": "triangles", "who": "bloodgraph", "seconds": 0.22364, "answer": 7515023}
-{"graph": "citpatents", "algo": "core_number", "who": "bloodgraph", "seconds": 0.083714, "answer": 17727752}
-{"graph": "citpatents", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 2.305142, "answer": 0.8327024837105349}
-{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.020634360989788547, "precision": "float32", "tol": 1e-05, "error": 1.7290837376054444e-06}
-{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.023158832991612144, "precision": "float32", "tol": 1e-06, "error": 2.5406212232591695e-07}
-{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.04617906799830962, "precision": "float64", "tol": 1e-05, "error": 1.733477916092222e-06}
-{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.0521248330041999, "precision": "float64", "tol": 1e-06, "error": 2.56492671994691e-07}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.014104710004176013, "precision": "float32", "tol": 1e-05, "error": 0.2299486747527485}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.0230588329868624, "precision": "float32", "tol": 1e-06, "error": 0.08033051420040775}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.04714162601158023, "precision": "float32", "tol": 1e-07, "error": 0.01609026473665684}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.07875408600375522, "precision": "float32", "tol": 1e-08, "error": 0.001774152564456406}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.11015234100341331, "precision": "float32", "tol": 1e-09, "error": 0.00018059543725365567}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.14114027000323404, "precision": "float32", "tol": 1e-10, "error": 1.8228072673507595e-05}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.17637624799681362, "precision": "float32", "tol": 1e-11, "error": 1.4577103119301318e-06}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.22176379000302404, "precision": "float32", "tol": 1e-12, "error": 3.947000787248049e-07}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.033215867006219923, "precision": "float64", "tol": 1e-05, "error": 0.22994869299492643}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.05541545398591552, "precision": "float64", "tol": 1e-06, "error": 0.08033059114283388}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.11672244500368834, "precision": "float64", "tol": 1e-07, "error": 0.016090319750166716}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.19514572100888472, "precision": "float64", "tol": 1e-08, "error": 0.0017742120396009426}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.27351013499719556, "precision": "float64", "tol": 1e-09, "error": 0.0001806603345852995}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.3519300280022435, "precision": "float64", "tol": 1e-10, "error": 1.8233269203284826e-05}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.4309378129983088, "precision": "float64", "tol": 1e-11, "error": 1.8385470333144691e-06}
-{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.510517347996938, "precision": "float64", "tol": 1e-12, "error": 1.853725595134712e-07}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.013581357998191379, "precision": "float32", "tol": 1e-05, "error": 0.2084736646468189, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.024982123999507166, "precision": "float32", "tol": 1e-06, "error": 0.1918425871904398, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.03784705899306573, "precision": "float32", "tol": 1e-07, "error": 0.08382641589205814, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.09815353399608284, "precision": "float32", "tol": 1e-08, "error": 0.020807857384213396, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.6081050259963376, "precision": "float32", "tol": 1e-09, "error": 0.014518200241583802, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 1.174185330994078, "precision": "float32", "tol": 1e-10, "error": 0.0033395767145460407, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 2.042826534001506, "precision": "float32", "tol": 1e-11, "error": 0.000152365541949791, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 4.172712200001115, "precision": "float32", "tol": 1e-12, "error": 2.5410607859681612e-05, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 6.77931205900677, "precision": "float32", "tol": 1e-13, "error": 3.7984766246640273e-06, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 9.320654541006661, "precision": "float32", "tol": 1e-14, "error": 4.234015032464108e-07, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.030610183996031992, "precision": "float64", "tol": 1e-05, "error": 0.20847366407416507, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.058586746992659755, "precision": "float64", "tol": 1e-06, "error": 0.19184258894163586, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.0898100039921701, "precision": "float64", "tol": 1e-07, "error": 0.0838263504761922, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.23666878500080202, "precision": "float64", "tol": 1e-08, "error": 0.02080784027358104, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 1.4448360670066904, "precision": "float64", "tol": 1e-09, "error": 0.014518240168288144, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 5.169761272991309, "precision": "float64", "tol": 1e-10, "error": 0.008648511618607042, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 16.767916152006364, "precision": "float64", "tol": 1e-11, "error": 0.0035574082350098217, "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-12, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra", "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-13, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra", "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-14, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra", "note": "no cycles, so no clear answer; not counted"}
-{"graph": "citpatents", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.012655140002607368, "precision": null, "tol": null, "answer": 0.014220257563788946}
-{"graph": "citpatents", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.04848752400721423, "precision": null, "tol": null, "answer": 0.0031501074920162694}
-{"graph": "citpatents", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.01061387600202579, "precision": null, "tol": null, "answer": [171, 539]}
-{"graph": "citpatents", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.04245752000133507, "precision": null, "tol": null, "answer": 3627}
-{"graph": "citpatents", "algo": "triangles", "who": "cugraph", "seconds": 0.09914984699571505, "precision": null, "tol": null, "answer": 7515023}
-{"graph": "citpatents", "algo": "core_number", "who": "cugraph", "seconds": 0.18012276499939617, "precision": null, "tol": null, "answer": 17727752}
-{"graph": "citpatents", "algo": "louvain_communities", "who": "cugraph", "seconds": 9.926383908008575, "precision": null, "tol": null, "answer": 0.8114298954049034}
-{"graph": "livejournal", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.703744, "error": 3.7216151233958903e-09}
-{"graph": "livejournal", "algo": "hits", "who": "bloodgraph", "seconds": 1.610125, "error": 8.53033698757869e-12}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 1.391337, "error": 8.565935109910391e-12}
-{"graph": "livejournal", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 1.241094, "answer": 0.00386638719525275}
-{"graph": "livejournal", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 6.369588, "answer": 0.0003762505346394486}
-{"graph": "livejournal", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.064784, "answer": [4400347, 18727263]}
-{"graph": "livejournal", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.031741, "answer": 1876}
-{"graph": "livejournal", "algo": "triangles", "who": "bloodgraph", "seconds": 0.725211, "answer": 285730264}
-{"graph": "livejournal", "algo": "core_number", "who": "bloodgraph", "seconds": 0.203167, "answer": 45468796}
-{"graph": "livejournal", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 4.295595, "answer": 0.7654827671728828}
-{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.15710250800475478, "precision": "float32", "tol": 1e-05, "error": 7.736224069665075e-06}
-{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.2104532660014229, "precision": "float32", "tol": 1e-06, "error": 7.984245937838238e-07}
-{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.38550765899708495, "precision": "float64", "tol": 1e-05, "error": 7.736833032828607e-06}
-{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.5169864560011774, "precision": "float64", "tol": 1e-06, "error": 7.888854675613016e-07}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.14449419699667487, "precision": "float32", "tol": 1e-05, "error": 0.08385951783390196}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.23529483200400136, "precision": "float32", "tol": 1e-06, "error": 0.01278648978039514}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.32614333200035617, "precision": "float32", "tol": 1e-07, "error": 0.001572383263458932}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.42710863599495497, "precision": "float32", "tol": 1e-08, "error": 0.0001479738908583965}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.5279519930045353, "precision": "float32", "tol": 1e-09, "error": 1.397142782785782e-05}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.6292785940022441, "precision": "float32", "tol": 1e-10, "error": 1.2759204724328509e-06}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.7528543330117827, "precision": "float32", "tol": 1e-11, "error": 2.844300968902743e-07}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.32113040098920465, "precision": "float64", "tol": 1e-05, "error": 0.0838593947855668}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.5242053080000915, "precision": "float64", "tol": 1e-06, "error": 0.012786537634656316}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.7267428139894037, "precision": "float64", "tol": 1e-07, "error": 0.0015722985252884206}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.9521134489914402, "precision": "float64", "tol": 1e-08, "error": 0.0001480641087369859}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.1782065809966298, "precision": "float64", "tol": 1e-09, "error": 1.3907645725528634e-05}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.3817834720102837, "precision": "float64", "tol": 1e-10, "error": 1.655555277063857e-06}
-{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.6079947499965783, "precision": "float64", "tol": 1e-11, "error": 1.5562451071821614e-07}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.022376601002179086, "precision": "float32", "tol": 1e-05, "error": 0.14381000009117823}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.05066189699573442, "precision": "float32", "tol": 1e-06, "error": 0.13481900967580965}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.07902926400129218, "precision": "float32", "tol": 1e-07, "error": 0.017694533617730147}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.10329963099502493, "precision": "float32", "tol": 1e-08, "error": 0.0023859770646261916}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1316253489931114, "precision": "float32", "tol": 1e-09, "error": 0.0002420429148210493}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1636286520079011, "precision": "float32", "tol": 1e-10, "error": 1.9802509266698884e-05}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1919210479973117, "precision": "float32", "tol": 1e-11, "error": 2.505581436964808e-06}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.23267612700874452, "precision": "float32", "tol": 1e-12, "error": 1.2584736363483033e-07}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.05376773400348611, "precision": "float64", "tol": 1e-05, "error": 0.1438100204933937}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.12519617499492597, "precision": "float64", "tol": 1e-06, "error": 0.13481904918299215}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.19662822601094376, "precision": "float64", "tol": 1e-07, "error": 0.01769446859242622}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.25811150899971835, "precision": "float64", "tol": 1e-08, "error": 0.002386118220375275}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.32941932800167706, "precision": "float64", "tol": 1e-09, "error": 0.0002419958019759249}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.41107199199905153, "precision": "float64", "tol": 1e-10, "error": 1.983911032681959e-05}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.4825269879947882, "precision": "float64", "tol": 1e-11, "error": 2.494902439442669e-06}
-{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.5640404369914904, "precision": "float64", "tol": 1e-12, "error": 2.657791316334888e-07}
-{"graph": "livejournal", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.7419878509972477, "precision": null, "tol": null, "answer": 0.0038663870854920273}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.03666143599548377, "precision": null, "tol": null, "answer": 0.00042290375287597226}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.23761988799378742, "precision": null, "tol": null, "answer": 9.662820150696145e-05}
+{"graph": "amazon0302", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.009294610004872084, "precision": null, "tol": null, "answer": [262107, 4562472]}
+{"graph": "amazon0302", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.009355339003377594, "precision": null, "tol": null, "answer": 1}
+{"graph": "amazon0302", "algo": "triangles", "who": "cugraph", "seconds": 0.005448955998872407, "precision": null, "tol": null, "answer": 717719}
+{"graph": "amazon0302", "algo": "core_number", "who": "cugraph", "seconds": 0.018443897002725862, "precision": null, "tol": null, "answer": 1161899}
+{"graph": "amazon0302", "algo": "louvain_communities", "who": "cugraph", "seconds": 0.09684955299599096, "precision": null, "tol": null, "answer": 0.9009392546644573}
+{"graph": "amazon0302", "algo": "k_truss, k=5", "who": "cugraph", "seconds": 0.023481484997319058, "precision": null, "tol": null, "answer": 274984}
+{"graph": "amazon0302", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.011365, "error": 3.453608559643039e-09}
+{"graph": "amazon0302", "algo": "hits", "who": "bloodgraph", "seconds": 0.085614, "error": 6.170327452879732e-12}
+{"graph": "amazon0302", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.817502, "error": 4.2674466764062196e-06}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 0.046551, "answer": 0.00042290374256759853}
+{"graph": "amazon0302", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 0.443068, "answer": 9.662820158285124e-05}
+{"graph": "amazon0302", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.002744, "answer": [262107, 4562472]}
+{"graph": "amazon0302", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.000653, "answer": 1}
+{"graph": "amazon0302", "algo": "triangles", "who": "bloodgraph", "seconds": 0.004566, "answer": 717719}
+{"graph": "amazon0302", "algo": "core_number", "who": "bloodgraph", "seconds": 0.00439, "answer": 1161899}
+{"graph": "amazon0302", "algo": "k_truss, k=5", "who": "bloodgraph", "seconds": 0.033691, "answer": 274984}
+{"graph": "amazon0302", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 0.056389, "answer": 0.9085718287224964}
+{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.020604295990779065, "precision": "float32", "tol": 1e-05, "error": 1.7290837376054444e-06}
+{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.023033873992972076, "precision": "float32", "tol": 1e-06, "error": 2.5406212232591695e-07}
+{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.046167159991455264, "precision": "float64", "tol": 1e-05, "error": 1.733477916092222e-06}
+{"graph": "citpatents", "algo": "pagerank", "who": "cugraph", "seconds": 0.052121928994893096, "precision": "float64", "tol": 1e-06, "error": 2.56492671994691e-07}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.014125707995845005, "precision": "float32", "tol": 1e-05, "error": 0.22994868747842406}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.022923758006072603, "precision": "float32", "tol": 1e-06, "error": 0.08033053152639691}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.047144851996563375, "precision": "float32", "tol": 1e-07, "error": 0.016090255446403433}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.07843579299515113, "precision": "float32", "tol": 1e-08, "error": 0.001774215028305763}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.11052658599510323, "precision": "float32", "tol": 1e-09, "error": 0.0001805939568576838}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.14230429199233185, "precision": "float32", "tol": 1e-10, "error": 1.8183127185160012e-05}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.17558077900321223, "precision": "float32", "tol": 1e-11, "error": 1.5791500618504601e-06}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.21520781300205272, "precision": "float32", "tol": 1e-12, "error": 4.293106666077777e-07}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.03306697499647271, "precision": "float64", "tol": 1e-05, "error": 0.22994869299492623}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.05543841500184499, "precision": "float64", "tol": 1e-06, "error": 0.08033059114283377}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.11689782800385728, "precision": "float64", "tol": 1e-07, "error": 0.01609031975016683}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.1952134690072853, "precision": "float64", "tol": 1e-08, "error": 0.0017742120396009068}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.2735213760024635, "precision": "float64", "tol": 1e-09, "error": 0.00018066033458525351}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.35208389299805276, "precision": "float64", "tol": 1e-10, "error": 1.8233269203081833e-05}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.4309372880088631, "precision": "float64", "tol": 1e-11, "error": 1.8385470332104427e-06}
+{"graph": "citpatents", "algo": "hits", "who": "cugraph", "seconds": 0.5106019840022782, "precision": "float64", "tol": 1e-12, "error": 1.8537255926152589e-07}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.013546012996812351, "precision": "float32", "tol": 1e-05, "error": 0.2084736646468189}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.024974287996883504, "precision": "float32", "tol": 1e-06, "error": 0.1918425871904398}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.03780926199397072, "precision": "float32", "tol": 1e-07, "error": 0.08382641589205814}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.09804927399090957, "precision": "float32", "tol": 1e-08, "error": 0.020807857384213396}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.6079837659926852, "precision": "float32", "tol": 1e-09, "error": 0.014518200241583802}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 1.1739717529999325, "precision": "float32", "tol": 1e-10, "error": 0.0033395767145460407}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 2.0424434040032793, "precision": "float32", "tol": 1e-11, "error": 0.000152365541949791}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 4.170691017003264, "precision": "float32", "tol": 1e-12, "error": 2.5410607859681612e-05}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 6.779224083991721, "precision": "float32", "tol": 1e-13, "error": 3.7984766246640273e-06}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 9.317999909995706, "precision": "float32", "tol": 1e-14, "error": 4.234015032464108e-07}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.03049967100378126, "precision": "float64", "tol": 1e-05, "error": 0.20847366407416507}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.05854248699324671, "precision": "float64", "tol": 1e-06, "error": 0.19184258894163586}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.08978553599445149, "precision": "float64", "tol": 1e-07, "error": 0.0838263504761922}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.23649671899329405, "precision": "float64", "tol": 1e-08, "error": 0.02080784027358104}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 1.4448047939949902, "precision": "float64", "tol": 1e-09, "error": 0.014518240168288144}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 5.169851266007754, "precision": "float64", "tol": 1e-10, "error": 0.008648511618607042}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 16.767664937011432, "precision": "float64", "tol": 1e-11, "error": 0.0035574082350098217}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-12, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-13, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": null, "precision": "float64", "tol": 1e-14, "failed": "RuntimeError: non-success value returned from cugraph_eigenvector_centrality: CUGRAPH_UNKNOWN_ERROR cuGraph failure at file=/__w/cugra"}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.01258841500384733, "precision": null, "tol": null, "answer": 0.014220257563788946}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": 0.04863300299621187, "precision": null, "tol": null, "answer": 0.0031501074920162694}
+{"graph": "citpatents", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.010623952999594621, "precision": null, "tol": null, "answer": [171, 539]}
+{"graph": "citpatents", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.042095703989616595, "precision": null, "tol": null, "answer": 3627}
+{"graph": "citpatents", "algo": "triangles", "who": "cugraph", "seconds": 0.09919078199891374, "precision": null, "tol": null, "answer": 7515023}
+{"graph": "citpatents", "algo": "core_number", "who": "cugraph", "seconds": 0.17842797699267976, "precision": null, "tol": null, "answer": 17727752}
+{"graph": "citpatents", "algo": "louvain_communities", "who": "cugraph", "seconds": 10.045418734996929, "precision": null, "tol": null, "answer": 0.8112299212268549}
+{"graph": "citpatents", "algo": "k_truss, k=5", "who": "cugraph", "seconds": 0.29922423799871467, "precision": null, "tol": null, "answer": 1253765}
+{"graph": "citpatents", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.145504, "error": 1.836248545453739e-09}
+{"graph": "citpatents", "algo": "hits", "who": "bloodgraph", "seconds": 0.750896, "error": 3.238063155797199e-11}
+{"graph": "citpatents", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 0.580671, "error": null, "note": "no cycles, so no clear answer; not counted"}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 0.100814, "answer": 0.014220257686439383}
+{"graph": "citpatents", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 0.273929, "answer": 0.0031334006784441534}
+{"graph": "citpatents", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.000502, "answer": [171, 539]}
+{"graph": "citpatents", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.03698, "answer": 3627}
+{"graph": "citpatents", "algo": "triangles", "who": "bloodgraph", "seconds": 0.226366, "answer": 7515023}
+{"graph": "citpatents", "algo": "core_number", "who": "bloodgraph", "seconds": 0.113706, "answer": 17727752}
+{"graph": "citpatents", "algo": "k_truss, k=5", "who": "bloodgraph", "seconds": 1.331284, "answer": 1253765}
+{"graph": "citpatents", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 2.256214, "answer": 0.8332605750194714}
+{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.15698988700751215, "precision": "float32", "tol": 1e-05, "error": 7.736224069665075e-06}
+{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.20993472498958, "precision": "float32", "tol": 1e-06, "error": 7.984245937838238e-07}
+{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.3855166139983339, "precision": "float64", "tol": 1e-05, "error": 7.736833032828607e-06}
+{"graph": "livejournal", "algo": "pagerank", "who": "cugraph", "seconds": 0.5170205199974589, "precision": "float64", "tol": 1e-06, "error": 7.888854675613016e-07}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.14435223399777897, "precision": "float32", "tol": 1e-05, "error": 0.08385947539852531}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.23498244400252588, "precision": "float32", "tol": 1e-06, "error": 0.012786511877821828}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.325395831008791, "precision": "float32", "tol": 1e-07, "error": 0.0015722719332063623}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.4263292910036398, "precision": "float32", "tol": 1e-08, "error": 0.00014799259301616382}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.5268860869982745, "precision": "float32", "tol": 1e-09, "error": 1.3989727748283916e-05}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.6276466839917703, "precision": "float32", "tol": 1e-10, "error": 1.3202760020645478e-06}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.7684133729926543, "precision": "float32", "tol": 1e-11, "error": 2.9082583698514797e-07}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.3210719729977427, "precision": "float64", "tol": 1e-05, "error": 0.08385939478556687}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.5241941979911644, "precision": "float64", "tol": 1e-06, "error": 0.012786537634656406}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.726593609986594, "precision": "float64", "tol": 1e-07, "error": 0.0015722985252884375}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 0.9519951539987233, "precision": "float64", "tol": 1e-08, "error": 0.000148064108737223}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.1774022480094573, "precision": "float64", "tol": 1e-09, "error": 1.3907645725454795e-05}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.3808238509955117, "precision": "float64", "tol": 1e-10, "error": 1.6555552769838667e-06}
+{"graph": "livejournal", "algo": "hits", "who": "cugraph", "seconds": 1.6069024189928314, "precision": "float64", "tol": 1e-11, "error": 1.556245106999281e-07}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.022412195001379587, "precision": "float32", "tol": 1e-05, "error": 0.14381000009117823}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.05051676000584848, "precision": "float32", "tol": 1e-06, "error": 0.13481900967580965}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.07880081799521577, "precision": "float32", "tol": 1e-07, "error": 0.017694533617730147}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.10295902298821602, "precision": "float32", "tol": 1e-08, "error": 0.0023859770646261916}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1312637279916089, "precision": "float32", "tol": 1e-09, "error": 0.0002420429148210493}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.16347706300439313, "precision": "float32", "tol": 1e-10, "error": 1.9802509266698884e-05}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1919181999983266, "precision": "float32", "tol": 1e-11, "error": 2.505581436964808e-06}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.2325196349993348, "precision": "float32", "tol": 1e-12, "error": 1.2584736363483033e-07}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.05368147199624218, "precision": "float64", "tol": 1e-05, "error": 0.1438100204933937}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.12523504899581894, "precision": "float64", "tol": 1e-06, "error": 0.13481904918299215}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.1965842150093522, "precision": "float64", "tol": 1e-07, "error": 0.01769446859242622}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.2578243729949463, "precision": "float64", "tol": 1e-08, "error": 0.002386118220375275}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.329353484994499, "precision": "float64", "tol": 1e-09, "error": 0.0002419958019759249}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.411025002002134, "precision": "float64", "tol": 1e-10, "error": 1.983911032681959e-05}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.48259069700725377, "precision": "float64", "tol": 1e-11, "error": 2.494902439442669e-06}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "cugraph", "seconds": 0.5640304089902202, "precision": "float64", "tol": 1e-12, "error": 2.657791316334888e-07}
+{"graph": "livejournal", "algo": "betweenness_centrality, k=10", "who": "cugraph", "seconds": 0.7415661420091055, "precision": null, "tol": null, "answer": 0.003866387086463253}
 {"graph": "livejournal", "algo": "betweenness_centrality, k=100", "who": "cugraph", "seconds": null, "precision": null, "tol": null, "failed": "RuntimeError: non-success value returned from cugraph_betweenness_centrality: CUGRAPH_UNKNOWN_ERROR std::bad_alloc: out_of_memory: RMM"}
-{"graph": "livejournal", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.021415844006696716, "precision": null, "tol": null, "answer": [4400347, 18727263]}
-{"graph": "livejournal", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.059765591999166645, "precision": null, "tol": null, "answer": 1876}
-{"graph": "livejournal", "algo": "triangles", "who": "cugraph", "seconds": 0.5472071419935673, "precision": null, "tol": null, "answer": 285730264}
-{"graph": "livejournal", "algo": "core_number", "who": "cugraph", "seconds": 0.6204821680003079, "precision": null, "tol": null, "answer": 45468796}
-{"graph": "livejournal", "algo": "louvain_communities", "who": "cugraph", "seconds": 27.380621317002806, "precision": null, "tol": null, "answer": 0.755163961828176}
+{"graph": "livejournal", "algo": "single_source_shortest_path_length", "who": "cugraph", "seconds": 0.02134221399319358, "precision": null, "tol": null, "answer": [4400347, 18727263]}
+{"graph": "livejournal", "algo": "weakly_connected_components", "who": "cugraph", "seconds": 0.05890206999902148, "precision": null, "tol": null, "answer": 1876}
+{"graph": "livejournal", "algo": "triangles", "who": "cugraph", "seconds": 0.5459769099979894, "precision": null, "tol": null, "answer": 285730264}
+{"graph": "livejournal", "algo": "core_number", "who": "cugraph", "seconds": 0.6160409359872574, "precision": null, "tol": null, "answer": 45468796}
+{"graph": "livejournal", "algo": "louvain_communities", "who": "cugraph", "seconds": 28.145025479010656, "precision": null, "tol": null, "answer": 0.7553219082017381}
+{"graph": "livejournal", "algo": "k_truss, k=5", "who": "cugraph", "seconds": 2.1936209769919515, "precision": null, "tol": null, "answer": 23448554}
+{"graph": "livejournal", "algo": "pagerank", "who": "bloodgraph", "seconds": 0.695621, "error": 3.752891512232225e-09}
+{"graph": "livejournal", "algo": "hits", "who": "bloodgraph", "seconds": 1.62232, "error": 8.530322392018249e-12}
+{"graph": "livejournal", "algo": "eigenvector_centrality", "who": "bloodgraph", "seconds": 1.408241, "error": 8.565965067089923e-12}
+{"graph": "livejournal", "algo": "betweenness_centrality, k=10", "who": "bloodgraph", "seconds": 1.26513, "answer": 0.00386638719525275}
+{"graph": "livejournal", "algo": "betweenness_centrality, k=100", "who": "bloodgraph", "seconds": 6.339816, "answer": 0.0003762505346394486}
+{"graph": "livejournal", "algo": "single_source_shortest_path_length", "who": "bloodgraph", "seconds": 0.063054, "answer": [4400347, 18727263]}
+{"graph": "livejournal", "algo": "weakly_connected_components", "who": "bloodgraph", "seconds": 0.030335, "answer": 1876}
+{"graph": "livejournal", "algo": "triangles", "who": "bloodgraph", "seconds": 0.72388, "answer": 285730264}
+{"graph": "livejournal", "algo": "core_number", "who": "bloodgraph", "seconds": 0.196247, "answer": 45468796}
+{"graph": "livejournal", "algo": "k_truss, k=5", "who": "bloodgraph", "seconds": 3.105193, "answer": 23448554}
+{"graph": "livejournal", "algo": "louvain_communities", "who": "bloodgraph", "seconds": 2.861435, "answer": 0.7655232214053659}

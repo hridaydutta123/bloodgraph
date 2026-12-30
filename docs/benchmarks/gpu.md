@@ -11,13 +11,13 @@ NVIDIA's two GPU libraries in three tests:
 |---|---|---|---|---|
 | [Whole Python calls](#whole-python-calls), NVIDIA's networks | nx-cugraph | **<!-- bench:won calls 0 -->** | <!-- bench:won calls 1 --> | <!-- bench:won calls 2 --> |
 | [Calculation only](#calculation-only), NVIDIA's networks | cuGraph | **<!-- bench:won calc 0 -->** | <!-- bench:won calc 1 --> | <!-- bench:won calc 2 --> |
-| [Calculation only](#our-networks), our networks | cuGraph | **48** | – | 12 |
+| [Calculation only](#our-networks), our networks | cuGraph | **50** | – | 10 |
 
 **What decides it:**
 
 - **The analysis.** BloodGraph leads at communities, k-cores and connected components. The GPU leads at
   PageRank and most betweenness runs.
-- **The size.** BloodGraph wins everything on the small network. On the two largest, the GPU wins more
+- **The size.** BloodGraph wins all but one test on the small network. On the two largest, the GPU wins more
   of the pure calculations.
 - **What you wait for.** In a whole Python call the answer also has to reach Python. That takes the GPU
   longer, so BloodGraph wins more often there.
@@ -36,6 +36,9 @@ files for both sides. NVIDIA took no part. In both tests, each side has the netw
 From the call until its result is a Python object, as NVIDIA measures it.
 
 <!-- bench:nxgrid calls -->
+
+NVIDIA calls k-truss with k = 2, which keeps every edge: the GPU returns at once, while BloodGraph writes a
+new network. The next test has k = 5, where there is work to do.
 
 NVIDIA [ended nx-cugraph](https://docs.nvidia.com/datascience/notices/rsn0066/) with release 26.12, while
 cuGraph continues.
@@ -59,23 +62,23 @@ default settings, as in NVIDIA's benchmark, it stops early on large networks:
 | | Time | Total error | True top 100 found |
 |---|---|---|---|
 | cit-Patents, BloodGraph | 0.50 s | 0.000000002 | **100** |
-| cit-Patents, nx-cugraph, default | 0.37 s | 0.19 | 21 |
+| cit-Patents, nx-cugraph, default | 0.41 s | 0.19 | 21 |
 | cit-Patents, nx-cugraph, tight tolerance | **0.43 s** | 0.00000007 | 100 |
-| LiveJournal, BloodGraph | 1.08 s | 0.000000004 | **100** |
-| LiveJournal, nx-cugraph, default | 0.68 s | 0.33 | 52 |
+| LiveJournal, BloodGraph | 1.13 s | 0.000000004 | **100** |
+| LiveJournal, nx-cugraph, default | 0.72 s | 0.33 | 52 |
 | LiveJournal, nx-cugraph, tight tolerance | **0.96 s** | 0.0000001 | 100 |
 
 This is a setting, not a bug: pass a smaller `tol`. The GPU stays faster.
 
 ### All times
 
-??? note "Whole Python calls: 19 functions"
+??? note "Whole Python calls: 21 functions"
 
     NVIDIA's own figures come from another machine (Xeon w9-3495X, RTX 3090) and nx-cugraph 25.02.
 
     <!-- bench:nxtables -->
 
-??? note "Calculation only: 10 analyses"
+??? note "Calculation only: 11 analyses"
 
     <!-- bench:calctable -->
 
@@ -88,7 +91,7 @@ GPU is faster.
 
 <!-- bench:grid gpu -->
 
-Four of the 60 tests are within 5%, two each way; treat them as ties. Orkut does not fit in 8 GB, and
+Two of the 60 tests are within 5%; treat them as ties. Orkut does not fit in 8 GB, and
 that is not counted as a win. With BloodGraph limited to one CPU thread, cuGraph is faster in 50 of 60.
 
 ### Exact times
@@ -98,8 +101,7 @@ that is not counted as a win. With BloodGraph limited to one CPU thread, cuGraph
 ### From a text file to an answer
 
 A complete run on LiveJournal: start, read the 500 MB edge list, analyze it and exit. Shorter is
-better. Memory is system RAM; cuGraph uses GPU memory on top of it. These cuGraph runs did not use a
-memory pool, which can make it faster.
+better. Memory is system RAM; cuGraph uses GPU memory on top of it. cuGraph uses a memory pool here too.
 
 <!-- bench:jobs livejournal gpu -->
 

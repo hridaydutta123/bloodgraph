@@ -36,7 +36,7 @@ com-LiveJournal above, which has 35 million undirected ones.
   weights, and the faster run within the error limit counts. On LiveJournal the 32-bit run took 0.275 s
   and just missed the limit (1.1e-7).
 - Until 30 December 2026 we showed cuGraph without the memory pool, which made it look slower than it
-  is. The text-file runs still use the old setup.
+  is.
 - cuGraph times leave out copying the graph to the GPU.
 
 ## Rules: NVIDIA's networks
@@ -48,17 +48,17 @@ seconds). Less than 10% apart counts as level.
 
 **Whole Python calls**
 
-- As NVIDIA does: from the Python call until its Python result exists, with nx-cugraph 26.10.
+- As NVIDIA does: from the Python call until its Python result exists, with nx-cugraph 26.12.
 - nx-cugraph ran with and without a 6 GB memory pool. The faster counts.
 - Louvain, PageRank and HITS run with each library's default settings. Katz is not counted: each
   side picks its own alpha.
 - Not counted either: HITS on amazon0302, where nx-cugraph stops without a result at default settings, and
   eigenvector on cit-Patents, which has no cycles and so no clear answer.
-- Not in BloodGraph: personalized PageRank, k-truss, sampled edge betweenness, ego graphs.
+- Not in BloodGraph: sampled edge betweenness, ego graphs.
 
 **Calculation only**
 
-- cuGraph 26.10 with a 6 GB memory pool, called directly. Its result stays on the GPU. BloodGraph
+- cuGraph 26.12 with a 6 GB memory pool, called directly. Its result stays on the GPU. BloodGraph
   reports its own calculation time.
 - PageRank, HITS and eigenvector must solve their defining equation to 0.000001 of the total score. We
   checked both sides with the same independent code. cuGraph ran in single and double precision with up
@@ -70,8 +70,10 @@ seconds). Less than 10% apart counts as level.
 
 - 30 December 2026: BloodGraph 0.40.0 keeps the network loaded between Python calls. Before, it read its
   file on every call and won 14 of 69 whole Python calls.
-- The times on our own networks are from the versions before it. A new run with 0.40.0 gave nearly the
-  same result (49 of 60 against cuGraph), so we kept the published one.
+- 30 December 2026: every BloodGraph and cuGraph result was measured again, with 0.43.0 and cuGraph 26.12. The
+  exceptions are Orkut, which cuGraph cannot hold, and the last two columns of the PageRank accuracy table
+  (cuGraph 26.10). Personalized PageRank and k-truss are new. The CPU
+  libraries' times are from the day before.
 
 ## Are the answers right?
 

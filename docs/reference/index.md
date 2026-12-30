@@ -1,10 +1,10 @@
 ---
-description: "82 commands in 10 families, with one consistent interface."
+description: "83 commands in 10 families, with one consistent interface."
 ---
 
 # Command reference
 
-82 commands across 10 families. Every command:
+83 commands across 10 families. Every command:
 
 - reads a `.bgraph` graph (or ingests text on the fly),
 - writes data to **stdout** and diagnostics to **stderr**,
@@ -18,7 +18,7 @@ description: "82 commands in 10 families, with one consistent interface."
 | Ingest & store | `import` `convert` `export` `info` `doctor` | [ingest-store](ingest-store.md) |
 | Generators | `generate` | [generators](generators.md) |
 | Centrality | `degree` `pagerank` `hits` `betweenness` `edge-betweenness` `closeness` `closeness-weighted` `harmonic` `eigenvector` `katz` `constraint` `strength` `average-neighbor-degree` | [centrality](centrality.md) |
-| Structure | `components` `strongly-connected` `triangles` `clustering` `transitivity` `kcore` `assortativity` `reciprocity` `dyad-census` `triad-census` `density` `diameter` `radius` `center` `periphery` `eccentricity` `average-path-length` `wiener-index` `efficiency` `efficiency-per-vertex` `small-world` `spectral-radius` `bipartite` `bipartite-projection` `powerlaw-fit` `degree-distribution` `rich-club` | [structure](structure.md) |
+| Structure | `components` `strongly-connected` `triangles` `clustering` `transitivity` `kcore` `ktruss` `assortativity` `reciprocity` `dyad-census` `triad-census` `density` `diameter` `radius` `center` `periphery` `eccentricity` `average-path-length` `wiener-index` `efficiency` `efficiency-per-vertex` `small-world` `spectral-radius` `bipartite` `bipartite-projection` `powerlaw-fit` `degree-distribution` `rich-club` | [structure](structure.md) |
 | Communities | `communities` `conductance` `coverage` `modularity-score` | [communities](communities.md) |
 | Paths & flows | `shortest-path` `bfs` `dijkstra` `mst` `max-flow` `has-cycle` `reachability` `neighbors` `edges` | [paths-flows](paths-flows.md) |
 | Structure search | `coloring` `independent-set` `matching` `vertex-cover` | [structure-search](structure-search.md) |

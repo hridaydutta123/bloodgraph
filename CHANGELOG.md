@@ -1,3 +1,18 @@
+## 0.43.0 — 2026-12-30
+
+Two missing analyses, and new comparisons with the current cuGraph.
+
+### Added
+- Personalized PageRank: `pagerank --from A,B`, with `--from-weights 3,1` to make some vertices count more. In
+  Python, `pagerank(personalization=...)` takes a list or a dict, as in NetworkX.
+- `ktruss`: the truss number of every edge, or with `--k K -o FILE` the K-truss as a network. In Python,
+  `truss_numbers()` and `k_truss(k)`.
+
+### Changed
+- All comparisons with cuGraph were measured again, on its current version 26.12. The picture is the same. The GPU
+  also wins the new analyses on the larger networks.
+- PageRank may take 200 sweeps instead of 100, so that slow networks still reach the documented accuracy.
+
 ## 0.42.0 — 2026-12-30
 
 The same answer every time.

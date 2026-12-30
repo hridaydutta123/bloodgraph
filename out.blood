@@ -233,6 +233,22 @@ pub fn raw(rows: u64, vertices: Vec<u64>, ints: Vec<u64>, floats: Vec<Vec<f64>>)
     std.sys.Stdio.write_out(buf.view_of())?;
 }
 
+// One number per edge, after its two vertices.
+pub fn raw_edges(from: Vec<u32>, to: Vec<u32>, number: Vec<u64>) needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let buf = std.bytes.Bytes.with_capacity(8 + number.len() * 24);
+    buf.push_u64_le(number.len());
+    for x in from.view_of() {
+        buf.push_u64_le(x.to_u64());
+    }
+    for x in to.view_of() {
+        buf.push_u64_le(x.to_u64());
+    }
+    for x in number.view_of() {
+        buf.push_u64_le(x);
+    }
+    std.sys.Stdio.write_out(buf.view_of())?;
+}
+
 pub fn raw_ints(ints: Vec<u64>) needs { std.sys.Stdio } fails { std.sys.IoError } {
     raw(ints.len(), Vec.new<u64>(), ints, Vec.new<Vec<f64>>())?
 }

@@ -1,5 +1,7 @@
-# Install a released version on Macs, as a user would. A run of its own, so that a release
-# does not fail when GitHub has no free Mac; mac-retry.yml starts it again then.
+# Install a released version on Macs, as a user would. A run of its own, so that a release does
+# not wait for a free Mac. When GitHub has none, `result` starts another run; it is red only
+# when an install really failed. (mac-retry.yml cannot help: GitHub does not report the end of
+# runs that a workflow started.)
 name: Mac install
 
 on:
@@ -8,6 +10,10 @@ on:
       version:
         description: 'Version on PyPI, like 0.41.0'
         required: true
+        type: string
+      attempt:
+        description: 'Counts the runs that found no free Mac'
+        default: '1'
         type: string
 
 jobs:
@@ -20,6 +26,7 @@ jobs:
           - {os: macos-15, arch: arm64}
           - {os: macos-15-intel, arch: x64}
     runs-on: ${{ matrix.os }}
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -31,3 +38,32 @@ jobs:
         env:
           VERSION: ${{ inputs.version }}
         run: bash scripts/check_install.sh "$VERSION"
+
+  result:
+    needs: install
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      VERSION: ${{ inputs.version }}
+      ATTEMPT: ${{ inputs.attempt }}
+    steps:
+      - name: Fail on a real problem, start again if no Mac was free
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" \
+            --jq '.jobs[] | select(.name | startswith("pip install")) | select(.conclusion != "success") | "\(.conclusion) \(.steps | length) \(.name)"' > jobs.txt
+          cat jobs.txt
+          if grep -v '^cancelled 0 ' jobs.txt; then
+            echo "::error::The install failed on a Mac"
+            exit 1
+          fi
+          if [ -s jobs.txt ] && [ "$ATTEMPT" -lt 12 ]; then
+            gh workflow run mac-install.yml --ref "$GITHUB_REF_NAME" -f version="$VERSION" -f attempt="$((ATTEMPT + 1))"
+            echo "::notice::No Mac was free, trying again"
+          elif [ -s jobs.txt ]; then
+            echo "::warning::No Mac was free in $ATTEMPT runs, so the install was not checked there"
+          fi

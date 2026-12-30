@@ -313,3 +313,33 @@ test "kernels: eigenvector without cycles counts the longest paths" {
         }
     }
 }
+
+test "kernels: truss numbers of two cliques that share an edge" {
+    provide { std.tasks.PoolTasks } {
+        // vertices 0-4 all linked, 3-6 all linked (both hold 3-4), a tail 6-7, a loop and a repeat
+        let g = bloodgraph.import.from_edge_list("0 1\n0 2\n0 3\n0 4\n1 2\n1 3\n1 4\n2 3\n2 4\n3 4\n3 5\n3 6\n4 5\n4 6\n5 6\n6 7\n7 7\n0 1\n", false)?;
+        for t in [1u64, 4] {
+            let r = truss(g, std.u64.MAX, t)?;
+            assert r.number.len() == 16;
+            for e in 0..r.number.len() {
+                let last = std.num.parse_u64(bloodgraph.graph.label(g, r.to[e].to_u64())) ?? 0;
+                let want: u64 = if last <= 4 { 5 } else if last <= 6 { 4 } else { 2 };
+                assert r.number[e] == want;
+            }
+            let sub = truss_graph(g, truss(g, 5, t)?, 5);
+            assert sub.n == 5 && sub.m == 20;
+        }
+    }
+}
+
+test "kernels: personalized pagerank stays where the walk can go" {
+    provide { std.tasks.PoolTasks } {
+        let g = bloodgraph.import.from_edge_list("0 1\n1 2\n2 0\n3 4\n", false)?;
+        for t in [1u64, 4] {
+            let x = pagerank_steady(g, g, [1.0f64, 0.0, 0.0, 0.0, 0.0].to_vec(), 0.85, 1.0e-12, 500, t);
+            assert (x[0] + x[1] + x[2] - 1.0).abs() < 1.0e-12;
+            assert x[0] > x[1] && (x[1] - x[2]).abs() < 1.0e-9;
+            assert x[3] == 0.0 && x[4] == 0.0;
+        }
+    }
+}

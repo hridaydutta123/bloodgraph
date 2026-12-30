@@ -31,8 +31,19 @@ def load(path, cls):
 
 
 K = dict(backend="cugraph")
+
+
+def swapped(G):
+    """NVIDIA's personalization: each vertex gets the PageRank of one from the other half of the list."""
+    v, x = zip(*nx.pagerank(G, **K).items())
+    half = len(v) // 2
+    return dict(zip(v, x[half:2 * half] + x[:half] + x[2 * half:]))
+
+
+PERSONAL = {}
 D = {  # on the directed graph
     "pagerank": lambda G, h: nx.pagerank(G, **K),
+    "pagerank_personalized": lambda G, h: nx.pagerank(G, personalization=PERSONAL, **K),
     "hits": lambda G, h: nx.hits(G, normalized=True, **K),
     "eigenvector_centrality": lambda G, h: nx.eigenvector_centrality(G, max_iter=150, **K),
     "katz_centrality": lambda G, h: nx.katz_centrality(G, normalized=True, **K),
@@ -76,6 +87,8 @@ def main():
         print(json.dumps({"start": a}), flush=True)
         row = {"algo": a}
         try:
+            if a == "pagerank_personalized":
+                PERSONAL.update(swapped(G))
             times = []
             for i in range(4):
                 t = time.perf_counter()

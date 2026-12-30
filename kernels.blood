@@ -73,13 +73,14 @@ const PUSH: f64 = 1.3;
 pub fn pagerank(g: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } fails { std.NotFound } {
     if g.directed {
         let gi = transpose(g, threads);
-        pagerank_pull(g, gi, damping, tol, max_iter, threads)
+        pagerank_pull(g, gi, Vec.new<f64>(), damping, tol, max_iter, threads)
     } else {
-        pagerank_pull(g, g, damping, tol, max_iter, threads)
+        pagerank_pull(g, g, Vec.new<f64>(), damping, tol, max_iter, threads)
     }
 }
 
-pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+// `jump` says where a restarting walk lands, as shares that add up to 1; empty means anywhere.
+pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, jump: Vec<f64>, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
     let n = g.n;
     let out = Vec.filled<f64>(n, 0.0);
     if n == 0 {
@@ -87,6 +88,7 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
     }
     let t = fit(threads, g);
     let inv: f64 = 1.0 / n.to_f64();
+    let even = jump.is_empty();
     let rank = Vec.zeroed_atomic_u64(n);
     let share = Vec.zeroed_atomic_u64(n);
     let chunks = balanced(gi.offsets, n, parts_for(t));
@@ -102,12 +104,13 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
     let lost = std.tasks.for_n_bounded(nc, t, { c =>
         let dd: f64 = 0.0;
         for u in chunks[c].lo..chunks[c].hi {
-            rank[u].store(inv.to_bits(), .Relaxed);
+            let x = if even { inv } else { jump[u] };
+            rank[u].store(x.to_bits(), .Relaxed);
             let deg = g.offsets[u + 1] - g.offsets[u];
             if deg == 0 {
-                dd += inv;
+                dd += x;
             } else {
-                small[u].store((inv / deg.to_f64()).to_f32().to_bits(), .Relaxed);
+                small[u].store((x / deg.to_f64()).to_f32().to_bits(), .Relaxed);
             }
         }
         dd
@@ -124,7 +127,8 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
     let calm = false;
     let best: f64 = 2.0;
     while rough < max_iter {
-        let base: f64 = (1.0 - damping) * mass * inv + damping * dang * inv;
+        let pool: f64 = (1.0 - damping) * mass + damping * dang;
+        let base = pool * inv;
         let src = from;
         let dst = into;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
@@ -137,7 +141,7 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
                     sum += std.f32.from_bits(small[src + w.to_u64()].load(.Relaxed)).to_f64();
                 }
                 let old = std.f64.from_bits(rank[v].load(.Relaxed));
-                let d = push * (base + damping * sum - old);
+                let d = push * ((if even { base } else { pool * jump[v] }) + damping * sum - old);
                 let x: f64 = old + d;
                 e += if d < 0.0 { 0.0 - d } else { d };
                 rank[v].store(x.to_bits(), .Relaxed);
@@ -169,7 +173,7 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
             let pools = std.tasks.for_n_bounded(nc, t, { c =>
                 let dd: f64 = 0.0;
                 for v in chunks[c].lo..chunks[c].hi {
-                    let x = if keep { std.f64.from_bits(rank[v].load(.Relaxed)) * fix } else { inv };
+                    let x = if keep { std.f64.from_bits(rank[v].load(.Relaxed)) * fix } else if even { inv } else { jump[v] };
                     rank[v].store(x.to_bits(), .Relaxed);
                     let deg = g.offsets[v + 1] - g.offsets[v];
                     if deg == 0 {
@@ -230,7 +234,8 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
     let last: f64 = 2.0;
     let goal = tol;
     while it < max_iter {
-        let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
+        let pool: f64 = (1.0 - damping) * mass + damping * dangling;
+        let base = pool * inv;
         let errs = std.tasks.for_n_bounded(nc, t, { c =>
             let e: f64 = 0.0;
             let sumx: f64 = 0.0;
@@ -241,7 +246,7 @@ pub fn pagerank_pull(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.G
                     sum += std.f64.from_bits(share[w.to_u64()].load(.Relaxed));
                 }
                 let old = std.f64.from_bits(rank[v].load(.Relaxed));
-                let d = push * (base + damping * sum - old);
+                let d = push * ((if even { base } else { pool * jump[v] }) + damping * sum - old);
                 let x: f64 = old + d;
                 e += if d < 0.0 { 0.0 - d } else { d };
                 rank[v].store(x.to_bits(), .Relaxed);
@@ -309,7 +314,7 @@ fn publish(g: view bloodgraph.graph.Graph, part: Chunk, rank: Vec<std.sync.Atomi
 // diverge on tight clusters. Plain sweeps always converge.
 const WAVES: u64 = 16;
 
-pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
+pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph.Graph, jump: Vec<f64>, damping: f64, tol: f64, max_iter: u64, threads: u64) -> Vec<f64> needs { std.tasks.Tasks } {
     let n = g.n;
     let out = Vec.filled<f64>(n, 0.0);
     if n == 0 {
@@ -317,13 +322,14 @@ pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
     }
     let t = fit(threads, g);
     let inv: f64 = 1.0 / n.to_f64();
+    let even = jump.is_empty();
     let rank = Vec.zeroed_atomic_u64(n);
     let share = Vec.zeroed_atomic_u64(n);
     let chunks = balanced(gi.offsets, n, WAVES * 32);
     let nc = chunks.len();
     let lost = std.tasks.for_n_bounded(nc, t, { c =>
         for v in chunks[c].lo..chunks[c].hi {
-            rank[v].store(inv.to_bits(), .Relaxed);
+            rank[v].store((if even { inv } else { jump[v] }).to_bits(), .Relaxed);
         }
         publish(g, chunks[c], rank, share)
     });
@@ -334,7 +340,7 @@ pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
     let mass: f64 = 1.0;
     let it: u64 = 0;
     while it < max_iter {
-        let base: f64 = (1.0 - damping) * mass * inv + damping * dangling * inv;
+        let pool: f64 = (1.0 - damping) * mass + damping * dangling;
         let diff: f64 = 0.0;
         dangling = 0.0;
         mass = 0.0;
@@ -350,7 +356,7 @@ pub fn pagerank_steady(g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
                         sum += std.f64.from_bits(share[w.to_u64()].load(.Relaxed));
                     }
                     let old = std.f64.from_bits(rank[v].load(.Relaxed));
-                    let d = base + damping * sum - old;
+                    let d = pool * (if even { inv } else { jump[v] }) + damping * sum - old;
                     e += if d < 0.0 { 0.0 - d } else { d };
                     sumx += old + d;
                     rank[v].store((old + d).to_bits(), .Relaxed);
@@ -581,6 +587,268 @@ pub fn triangles_vertex(g: view bloodgraph.graph.Graph, threads: u64) -> Vec<u64
             part[i] = count[rank[c * block + i].to_u64()].load(.Relaxed);
         }
     });
+    out
+}
+
+// ---- k-truss ----
+// The truss number of an edge is the largest k for which it lies in a k-truss: a subgraph
+// where every edge is part of at least k - 2 triangles. Count the triangles of every edge,
+// then remove the edges with the fewest, level by level (Kabir and Madduri, 2017).
+pub struct Truss {
+    pub from: Vec<u32>,
+    pub to: Vec<u32>,
+    pub number: Vec<u64>,
+}
+
+// Threads that lower one counter at the same moment may take it below its level for an
+// instant. This keeps it above zero.
+const SPARE: u32 = 1024;
+
+// Arc from u to w, by binary search in lo..hi of a sorted list; hi if there is none.
+fn seek(targets: Vec<u32>, lo: u64, hi: u64, w: u32) -> u64 {
+    let a = lo;
+    let b = hi;
+    while a < b {
+        let mid = (a + b) / 2;
+        if targets[mid] < w {
+            a = mid + 1;
+        } else {
+            b = mid;
+        }
+    }
+    a
+}
+
+// Numbers above `most` are given as `most`, which saves the work of telling them apart.
+pub fn truss(input: view bloodgraph.graph.Graph, most: u64, threads: u64) -> Truss needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+    if input.directed {
+        fail bloodgraph.algos.AlgoError.NeedsUndirected;
+    }
+    let t = fit(threads, input);
+    let g = simplify(input, t); // sorted lists, each edge once, no loops
+    let n = g.n;
+    let m = g.m / 2;
+    let off = g.offsets;
+    let adj = g.targets;
+    // edge numbers: every edge u < v, in the order of u and then v
+    let first = Vec.with_capacity<u64>(n + 1);
+    let from = Vec.with_capacity<u32>(m);
+    let to = Vec.with_capacity<u32>(m);
+    for u in 0..n {
+        first.push(from.len());
+        for i in seek(adj, off[u], off[u + 1], u.to_u32())..off[u + 1] {
+            from.push(u.to_u32());
+            to.push(adj[i]);
+        }
+    }
+    first.push(from.len());
+    if most <= 2 {
+        return Truss { from: from, to: to, number: Vec.filled<u64>(m, 2) };
+    }
+    let id = Vec.zeroed_atomic_u32(g.m);
+    let chunks = balanced(off, n, parts_for(t));
+    std.tasks.for_n_unordered(chunks.len(), t, { c =>
+        for u in chunks[c].lo..chunks[c].hi {
+            let above = seek(adj, off[u], off[u + 1], u.to_u32());
+            for i in off[u]..above {
+                let w = adj[i].to_u64();
+                id[i].store(seek(to, first[w], first[w + 1], u.to_u32()).to_u32(), .Relaxed);
+            }
+            for i in above..off[u + 1] {
+                id[i].store((first[u] + i - above).to_u32(), .Relaxed);
+            }
+        }
+    });
+    // triangles of every edge, scanning the shorter of its two lists
+    let count = Vec.zeroed_atomic_u32(m);
+    let cursor = std.sync.Atomic.new(0u64);
+    std.tasks.for_n_unordered(t, t, { _w =>
+        let mark = Vec.filled<u8>(n, 0);
+        while true {
+            let c = cursor.fetch_add(1, .Relaxed);
+            if c >= chunks.len() {
+                break;
+            }
+            for u in chunks[c].lo..chunks[c].hi {
+                let du = off[u + 1] - off[u];
+                for i in off[u]..off[u + 1] {
+                    mark[adj[i].to_u64()] = 1;
+                }
+                for i in off[u]..off[u + 1] {
+                    let v = adj[i].to_u64();
+                    let dv = off[v + 1] - off[v];
+                    if dv < du || dv == du && v < u {
+                        let both: u32 = SPARE;
+                        for j in off[v]..off[v + 1] {
+                            both += mark[adj[j].to_u64()].to_u32();
+                        }
+                        count[id[i].load(.Relaxed).to_u64()].store(both, .Relaxed);
+                    }
+                }
+                for i in off[u]..off[u + 1] {
+                    mark[adj[i].to_u64()] = 0;
+                }
+            }
+        }
+    });
+    let number = Vec.filled<u64>(m, 0);
+    let state = Vec.zeroed_atomic_u32(m); // 0 waiting, 1 being removed, 2 gone
+    let left = identity_list(m);
+    while left.len() > 0 {
+        let low = std.u32.MAX;
+        for e in left.view_of() {
+            low = std.num.min(low, count[e.to_u64()].load(.Relaxed));
+        }
+        if (low - SPARE).to_u64() + 2 >= most {
+            for e in left.view_of() {
+                number[e.to_u64()] = most;
+            }
+            break;
+        }
+        let now = Vec.new<u32>();
+        let rest = Vec.with_capacity<u32>(left.len());
+        for e in left.view_of() {
+            if count[e.to_u64()].load(.Relaxed) == low {
+                now.push(e);
+            } else {
+                rest.push(e);
+            }
+        }
+        while now.len() > 0 {
+            for e in now.view_of() {
+                state[e.to_u64()].store(1, .Relaxed);
+                number[e.to_u64()] = (low - SPARE).to_u64() + 2;
+            }
+            if low > SPARE {
+                let pieces = now.len() / 256 + 1;
+                let size = now.len();
+                let more = std.tasks.for_n_bounded(pieces, if size < 1024 { 1 } else { t }, { p =>
+                    let next = Vec.new<u32>();
+                    for k in (size * p / pieces)..(size * (p + 1) / pieces) {
+                        let e = now[k];
+                        let a = from[e.to_u64()].to_u64();
+                        let b = to[e.to_u64()].to_u64();
+                        if off[a + 1] - off[a] > off[b + 1] - off[b] {
+                            let swap = a;
+                            a = b;
+                            b = swap;
+                        }
+                        let j = off[b];
+                        let end = off[b + 1];
+                        let far = (end - j) / 16 > off[a + 1] - off[a];
+                        for i in off[a]..off[a + 1] {
+                            let w = adj[i];
+                            if far {
+                                j = seek(adj, j, end, w);
+                            } else {
+                                while j < end && adj[j] < w {
+                                    j += 1;
+                                }
+                            }
+                            if j == end {
+                                break;
+                            }
+                            if adj[j] != w {
+                                continue;
+                            }
+                            let x = id[i].load(.Relaxed);
+                            let y = id[j].load(.Relaxed);
+                            let sx = state[x.to_u64()].load(.Relaxed);
+                            let sy = state[y.to_u64()].load(.Relaxed);
+                            if sx == 2 || sy == 2 {
+                                continue;
+                            }
+                            // a triangle that loses two edges at once is taken off the third only once
+                            if sx == 0 && (sy == 0 || e < y) && lower(count, x, low) {
+                                next.push(x);
+                            }
+                            if sy == 0 && (sx == 0 || e < x) && lower(count, y, low) {
+                                next.push(y);
+                            }
+                        }
+                    }
+                    next
+                });
+                for e in now.view_of() {
+                    state[e.to_u64()].store(2, .Relaxed);
+                }
+                now = Vec.new<u32>();
+                for part in more.view_of() {
+                    for e in part.view_of() {
+                        now.push(e);
+                    }
+                }
+            } else {
+                for e in now.view_of() {
+                    state[e.to_u64()].store(2, .Relaxed);
+                }
+                now = Vec.new<u32>();
+            }
+        }
+        left = Vec.with_capacity<u32>(rest.len());
+        for e in rest.view_of() {
+            if state[e.to_u64()].load(.Relaxed) == 0 {
+                left.push(e);
+            }
+        }
+    }
+    Truss { from: from, to: to, number: number }
+}
+
+// The k-truss of g as a network of its own: the edges with truss number k or more, and their vertices.
+pub fn truss_graph(g: view bloodgraph.graph.Graph, r: Truss, k: u64) -> bloodgraph.graph.Graph {
+    let deg = Vec.filled<u64>(g.n, 0);
+    for e in 0..r.number.len() {
+        if r.number[e] >= k {
+            deg[r.from[e].to_u64()] += 1;
+            deg[r.to[e].to_u64()] += 1;
+        }
+    }
+    let new = Vec.filled<u32>(g.n, 0);
+    let names = Vec.new<str>();
+    let offsets = Vec.new<u64>();
+    let at: u64 = 0;
+    offsets.push(0);
+    for v in 0..g.n {
+        if deg[v] > 0 {
+            new[v] = names.len().to_u32();
+            names.push(bloodgraph.graph.label(g, v));
+            at += deg[v];
+            offsets.push(at);
+        }
+    }
+    // Edges come ordered by their first vertex, then the second. Lower neighbors are all
+    // written before higher ones, so every list comes out sorted.
+    let next = offsets.clone();
+    let targets = Vec.filled<u32>(at, 0);
+    for up in [false, true] {
+        for e in 0..r.number.len() {
+            if r.number[e] >= k {
+                let a = new[r.from[e].to_u64()];
+                let b = new[r.to[e].to_u64()];
+                let at_vertex = if up { a } else { b };
+                targets[next[at_vertex.to_u64()]] = if up { b } else { a };
+                next[at_vertex.to_u64()] += 1;
+            }
+        }
+    }
+    bloodgraph.graph.Graph { n: names.len(), m: at, directed: false, offsets: offsets, targets: targets, names: names, weights: Vec.new<f64>() }
+}
+
+// Takes one triangle off edge e, but never below `low`. True for the thread that gets it there.
+fn lower(count: Vec<std.sync.Atomic<u32>>, e: u32, low: u32) -> bool {
+    let old = count[e.to_u64()].fetch_sub(1, .Relaxed);
+    if old <= low {
+        count[e.to_u64()].fetch_add(1, .Relaxed);
+    }
+    old == low + 1
+}
+
+fn identity_list(n: u64) -> Vec<u32> {
+    let out = Vec.with_capacity<u32>(n);
+    for i in 0..n {
+        out.push(i.to_u32());
+    }
     out
 }
 

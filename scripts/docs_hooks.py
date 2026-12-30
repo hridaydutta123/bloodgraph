@@ -322,12 +322,12 @@ TIE = 1.1  # nx-cugraph benchmark: closer than 10% counts as level
 NX_GRAPHS = [("netscience", "netscience", "5.5K edges"), ("amazon0302", "amazon0302", "1.2M edges"),
              ("citpatents", "cit-Patents", "16.5M edges"), ("livejournal", "soc-LiveJournal1", "68.5M edges")]
 NX_NAMES = {
-    "pagerank": "PageRank", "hits": "HITS", "eigenvector_centrality": "Eigenvector", "katz_centrality": "Katz",
+    "pagerank": "PageRank", "pagerank_personalized": "Personalized<br>PageRank", "hits": "HITS", "eigenvector_centrality": "Eigenvector", "katz_centrality": "Katz",
     "out_degree_centrality": "Out-degree", "betweenness_centrality, k=10": "Betweenness, k=10",
     "betweenness_centrality, k=100": "Betweenness, k=100", "is_weakly_connected": "Is it connected?",
     "number_weakly_connected_components": "Component count", "weakly_connected_components": "Components",
     "overall_reciprocity": "Reciprocity", "single_source_shortest_path_length": "Distances from one",
-    "descendants": "Descendants", "triangles": "Triangles", "clustering": "Clustering",
+    "descendants": "Descendants", "k_truss": "k-truss, k=2", "k_truss, k=5": "k-truss, k=5", "triangles": "Triangles", "clustering": "Clustering",
     "average_clustering": "Average clustering", "transitivity": "Transitivity", "core_number": "k-core",
     "louvain_communities": "Louvain"}
 

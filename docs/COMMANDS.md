@@ -25,7 +25,7 @@ scores. `--threads K` uses K processor threads, and `--deterministic` makes the 
 | Command | Notes |
 |---|---|
 | `degree [--centrality] [--model in]` | Degree / Freeman centrality / in-degree. |
-| `pagerank [--weighted]` | Power iteration, L1 tol 1e-8. `pagerank_par` used when `--threads > 1`. |
+| `pagerank [--weighted] [--from A,B] [--from-weights 3,1]` | Power iteration, L1 tol 1e-8. `--from` ranks as seen from these vertices (personalized PageRank). |
 | `hits` | Hubs & authorities. |
 | `betweenness [--samples N] [--exact] [--weighted]` | Brandes. `--exact` = all sources; `--weighted` = Dijkstra shortest paths (matches `nx.betweenness_centrality(weight=...)` to 1e-14). |
 | `edge-betweenness [--top N]` | Girvan–Newman edge scores over shortest paths (exact vs `nx.edge_betweenness_centrality`). |
@@ -44,6 +44,7 @@ scores. `--threads K` uses K processor threads, and `--deterministic` makes the 
 | `triangles [--per-vertex]` | Sorted-adjacency counting. |
 | `clustering [--local\|--average]` | Global / per-vertex / weighted. `transitivity` is a NetworkX-compatible alias. |
 | `kcore` | Batagelj–Zaversnik. |
+| `ktruss [--k K -o out.bgraph]` | Truss number of every edge; with `--k`, saves the K-truss as a network. |
 | `assortativity`, `reciprocity`, `dyad-census` | Degree correlation, directed reciprocity, dyad classes. |
 | `average-neighbor-degree` | knn(v): mean neighbor degree (exact vs NetworkX). |
 | `bipartite [--membership]` | BFS 2-coloring check; reports an odd-cycle conflict vertex when not bipartite. |

@@ -34,6 +34,7 @@ largest     34
 | `clustering` | global; `--local` per-vertex; `--average` their mean; `--weighted-clustering` | `nx.transitivity` / `nx.clustering` (weighted: Onnela, `weight=`) |
 | `transitivity` | alias of global clustering | `nx.transitivity` |
 | `kcore` | per-vertex core numbers; directed graphs use in + out degree | `nx.core_number` |
+| `ktruss` | truss number of every edge; `--k K -o out.bgraph` saves the K-truss | `nx.k_truss` |
 | `density` | edges / possible edges | `nx.density` |
 | `average-neighbor-degree` | knn(v) | `nx.average_neighbor_degree` |
 
@@ -42,6 +43,19 @@ $ bloodgraph triangles k.bgraph
 metric     value
 ---------  -----
 triangles  45
+```
+
+A **k-truss** is the largest part of a network where every edge belongs to at least k − 2 triangles.
+It finds tighter groups than a k-core. The truss number of an edge is the largest such k. In Python:
+`g.truss_numbers()` and `g.k_truss(4)`.
+
+```console
+$ bloodgraph ktruss k.bgraph --top 3
+source  target  truss
+------  ------  -----
+0       1       5
+0       2       5
+0       3       5
 ```
 
 ## Directed structure

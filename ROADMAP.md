@@ -23,8 +23,8 @@ the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python test
 
 ## 0.43: missing analyses, current comparisons
 
-- [ ] Personalized PageRank and k-truss, checked against NetworkX.
-- [ ] Both GPU comparisons run again on the current cuGraph release. Losses are published like wins.
+- [x] Personalized PageRank and k-truss, checked against NetworkX.
+- [x] Both GPU comparisons run again on the current cuGraph release. Losses are published like wins.
 
 ## 0.44: hard conditions
 

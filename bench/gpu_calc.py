@@ -19,7 +19,7 @@ side, directed, undirected, *only = sys.argv[1:]
 SOLVED = ["pagerank", "hits", "eigenvector_centrality"]
 ON_DIRECTED = SOLVED + ["betweenness_centrality, k=10", "betweenness_centrality, k=100",
                         "single_source_shortest_path_length"]
-ALGOS = ON_DIRECTED + ["weakly_connected_components", "triangles", "core_number", "louvain_communities"]
+ALGOS = ON_DIRECTED + ["weakly_connected_components", "triangles", "core_number", "k_truss, k=5", "louvain_communities"]
 
 
 def answer(algo, x):
@@ -57,7 +57,10 @@ def show(algo, seconds, **more):
 
 
 def ours():
+    import tempfile
     import bloodgraph as bg
+    folder = tempfile.TemporaryDirectory()
+    scratch = folder.name
     d, u = bg.read(directed), bg.read(undirected)
     n, off, dst = load_bgraph(directed)
     hub = d._name(int(np.argmax(np.diff(off) + np.bincount(dst, minlength=n))))  # as in nx_cugraph_worker.py
@@ -65,7 +68,7 @@ def ours():
     calls = {"pagerank": "pagerank", "hits": "hits", "eigenvector_centrality": "eigenvector",
              "betweenness_centrality, k=10": "betweenness --samples 10", "betweenness_centrality, k=100": "betweenness --samples 100",
              "weakly_connected_components": "components --membership", "triangles": "triangles --per-vertex",
-             "core_number": "kcore", "louvain_communities": "communities --membership"}
+             "core_number": "kcore", "k_truss, k=5": f"ktruss --k 5 -o {scratch}/truss.bgraph", "louvain_communities": "communities --membership"}
     for algo in only or ALGOS:
         g = d if algo in ON_DIRECTED else u
         command, *rest = calls.get(algo, "bfs").split() + ([] if algo in calls else ["--from", str(d._all_names()[hub] if d._has_names else hub)])
@@ -75,6 +78,9 @@ def ours():
             code, output, message = g._engine.ask([command, g.path, *rest, "--threads", os.cpu_count(), "--profile", "--format", "raw"])
             assert code == 0, message
             spent.append(int(re.search(rb"compute_us=(\d+)", message)[1]) / 1e6)
+        if algo.startswith("k_truss"):  # it writes the network it found; count the edges
+            show(algo, sorted(spent[1:])[1], answer=int(re.search(rb" m=(\d+)", message)[1]))
+            continue
         rows, some = (int(x) for x in np.frombuffer(output[0], "<u8", 2))
         at = 24 + (8 * rows if some else 0)  # past the header, vertex numbers and type of the column
         x = np.frombuffer(output[0], "<f8" if algo in SOLVED or algo.startswith("bet") else "<i8", rows, at)
@@ -118,7 +124,8 @@ def gpu():
              "betweenness_centrality, k=100": lambda g: cugraph.betweenness_centrality(g, k=starts[100], normalized=False),
              "weakly_connected_components": cugraph.weakly_connected_components,
              "single_source_shortest_path_length": lambda g: cugraph.bfs(g, hub),
-             "triangles": cugraph.triangle_count, "core_number": cugraph.core_number, "louvain_communities": cugraph.louvain}
+             "triangles": cugraph.triangle_count, "core_number": cugraph.core_number,
+             "k_truss, k=5": lambda g: cugraph.k_truss(g, 5), "louvain_communities": cugraph.louvain}
 
     def result(algo, r):
         if algo == "single_source_shortest_path_length":
@@ -129,6 +136,8 @@ def gpu():
             frame, x = r[0].to_pandas(), np.arange(size) + size  # a vertex without edges is on its own
             x[frame["vertex"].to_numpy()] = frame["partition"].to_numpy()
             return answer(algo, x)
+        if algo.startswith("k_truss"):
+            return r.number_of_edges()
         if algo == "weakly_connected_components":
             return answer(algo, r["labels"].to_pandas().to_numpy()) + size - len(r)
         if algo.startswith("betweenness"):

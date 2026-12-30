@@ -13,7 +13,7 @@ MOST = os.cpu_count() or 4
 QUICK = """info|stats|degree|degree --centrality|degree --in|pagerank|pagerank --weighted|hits|betweenness --samples 40|betweenness --samples 5 --weighted
 edge-betweenness --samples 40|eigenvector|katz|katz --weighted|strength|components --membership|strongly-connected|scc
 has-cycle|triangles|triangles --per-vertex|clustering --local|clustering --average|clustering --weighted|clustering --weighted-clustering|transitivity
-kcore|assortativity|reciprocity|dyad-census|rich-club|density|diameter --approximate|spectral-radius|powerlaw-fit|degree-distribution
+kcore|ktruss|pagerank --from 0,1,2|assortativity|reciprocity|dyad-census|rich-club|density|diameter --approximate|spectral-radius|powerlaw-fit|degree-distribution
 average-neighbor-degree|bipartite --membership|bfs --from 0|dijkstra --from 0|mst|articulation|bridges|communities --membership
 communities --membership --algorithm label-prop|conductance|coverage|modularity-score|modularity-score --per-community|coloring --membership
 independent-set --membership|matching --membership|vertex-cover --membership|edges|constraint|robustness --samples 5"""

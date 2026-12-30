@@ -212,6 +212,23 @@ def _(c):
     both(got, solve_pagerank(c, "weight"), as_map(c.I.pagerank(damping=0.85, weights=c.W)), 1e-7)
 
 
+@check("pagerank --from", "udwx")
+def _(c):
+    weight = "weight" if c.weighted else None
+    chosen = [v * 7919 % c.n for v in range(3)]
+    for shares in (None, [2.5, 0, 1e-3]):
+        start = {}
+        for v, x in zip(chosen, shares or [1, 1, 1]):
+            start[v] = start.get(v, 0) + x
+        flags = ["--from", ",".join(map(str, chosen))] + (["--from-weights", ",".join(map(str, shares))] if shares else [])
+        want = nx.pagerank(c.G, personalization=start, weight=weight, tol=1e-12 / c.n, max_iter=10000)
+        for t in (1, 4):
+            got = c.col("pagerank", "pagerank", *flags, *(["--weighted"] if weight else []), "--threads", t)
+            same_map(got, want, 1e-7)
+            if abs(sum(got.values()) - 1) > 1e-9:
+                raise Mismatch("the scores do not add up to 1")
+
+
 @check("betweenness --exact", "ud")
 def _(c):
     for t in (1, 4):
@@ -393,6 +410,25 @@ def _(c):
 def _(c):
     for t in (1, 4):
         both(c.col("core", "kcore", "--top", c.n, "--threads", t), nx.core_number(c.G), as_map(c.I.coreness()))
+
+
+@check("ktruss", "u")
+def _(c):
+    simple = nx.Graph((a, b) for a, b in c.G.edges() if a != b)
+    for t in (1, 4):
+        rows = c.raw("ktruss", "--threads", t)
+        got = {frozenset((int(r["source"]), int(r["target"]))): r["truss"] for r in rows}
+        if len(got) != len(rows) or len(got) != simple.number_of_edges():
+            raise Mismatch(f"{len(rows)} edges listed, expected {simple.number_of_edges()}")
+        for k in range(2, max(got.values(), default=2) + 2):
+            if {e for e, x in got.items() if x >= k} != set(map(frozenset, nx.k_truss(simple, k).edges())):
+                raise Mismatch(f"{k}-truss differs")
+    out = c.path + ".truss"
+    subprocess.run([BG, "ktruss", c.path, "--k", "4", "-o", out], check=True, capture_output=True)
+    n, a, _, names = load_all(out)
+    want = nx.k_truss(simple, 4)
+    if {(names[x], names[y]) for x, y in a} != {(str(x), str(y)) for e in want.edges() for x, y in (e, e[::-1])} or n != len(want):
+        raise Mismatch("the saved 4-truss differs")
 
 
 @check("assortativity", "ud", has_edges)

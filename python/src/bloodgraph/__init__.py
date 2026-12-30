@@ -8,7 +8,7 @@
 A graph lives in a .bgraph file. The first analysis starts the bundled engine, which
 loads the file and stays ready for the next one, until the graph is closed or freed.
 """
-import array, json, os, struct, subprocess, sys, tempfile, threading, weakref
+import array, itertools, json, os, struct, subprocess, sys, tempfile, threading, weakref
 
 __all__ = ["Graph", "from_networkx", "read", "BloodGraphError"]
 _BIN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "bin", "bloodgraph" + (".exe" if os.name == "nt" else ""))
@@ -214,7 +214,7 @@ class Graph:
         self._n = int.from_bytes(h[8:16], "little")
         self._arcs = int.from_bytes(h[16:24], "little")
         self.directed, self.weighted, self._has_names = bool(h[24] & 1), bool(h[24] & 4), bool(h[24] & 2)
-        self._labels = None
+        self._labels = self._index = None
         self._engine, self._lock = None, threading.Lock()
 
     def __len__(self):
@@ -256,6 +256,12 @@ class Graph:
             return self._names.index(v)
         except ValueError:
             raise KeyError(v) from None
+
+    def _ids(self):
+        """{vertex: its position}"""
+        if self._index is None:
+            self._index = {v: i for i, v in enumerate(self._all_names())}
+        return self._index
 
     def _all_names(self):
         """Every vertex, in the engine's order. A file's own names are read once."""
@@ -321,9 +327,32 @@ class Graph:
         """Degree divided by the number of other vertices."""
         return self._scores("degree", centrality=True)
 
-    def pagerank(self, *, weighted=False, threads=1, deterministic=False):
-        """With several threads the last digits vary from run to run, unless deterministic=True."""
-        return self._scores("pagerank", weighted=weighted, threads=threads, deterministic=deterministic)
+    def pagerank(self, *, personalization=None, weighted=False, threads=1, deterministic=False):
+        """Importance by links. `personalization` ranks as seen from some vertices: a list of them,
+        or {vertex: weight} as in NetworkX.
+
+        With several threads the last digits vary from run to run, unless deterministic=True."""
+        ask = dict(weighted=weighted, threads=threads, deterministic=deterministic)
+        if personalization is None:
+            return self._scores("pagerank", **ask)
+        if not isinstance(personalization, dict):
+            personalization = dict.fromkeys([personalization] if isinstance(personalization, (str, bytes)) else personalization, 1.0)
+        if not personalization:
+            raise ValueError("personalization needs at least one vertex")
+        if len(personalization) * 4 > self._n:
+            names = self._all_names()
+            weights = array.array("d", map(personalization.get, names, itertools.repeat(0.0)))
+            if sum(map(personalization.__contains__, names)) < len(personalization):
+                raise KeyError(next(iter(personalization.keys() - set(names))))
+        else:
+            weights, ids = array.array("d", bytes(8 * self._n)), self._ids()
+            for v, w in personalization.items():
+                weights[ids[v]] = w
+        with tempfile.TemporaryDirectory(prefix="bloodgraph-") as folder:
+            path = os.path.join(folder, "shares")
+            with open(path, "wb") as f:
+                f.write(_little("d", weights))
+            return self._scores("pagerank", from_shares=path, **ask)
 
     def betweenness(self, *, weighted=False, samples=None, threads=1, deterministic=False):
         """Unnormalized. Exact, or estimated from `samples` source vertices.
@@ -357,6 +386,26 @@ class Graph:
 
     def core_numbers(self, *, threads=1):
         return self._scores("kcore", threads=threads)
+
+    def truss_numbers(self, *, threads=1):
+        """{(a, b): k} for every edge: the largest k for which it is in the k-truss, where every
+        edge is part of at least k - 2 triangles."""
+        names = self._all_names()
+        data = memoryview(self._engine_run(["ktruss", self.path, "--threads", threads, "--format", "raw"]))
+        size = 8 * _native("Q", data[:8])[0]
+        a, b, k = (_native("Q", data[8 + i * size:8 + (i + 1) * size]) for i in range(3))
+        return dict(zip(zip(map(names.__getitem__, a), map(names.__getitem__, b)), k))
+
+    def k_truss(self, k, *, threads=1):
+        """The k-truss as a new Graph: the largest part where every edge is in at least k - 2 triangles."""
+        g = Graph.__new__(Graph)
+        g._own_file()
+        self._engine_run(["ktruss", self.path, "--k", k, "-o", g.path, "--threads", threads])
+        g._names = None
+        g._header()
+        if self._names is not None:  # the engine wrote our numbers; give back the vertices they stand for
+            g._names = [self._names[i] for i in g._read_labels()]
+        return g
 
     def components(self, *, threads=1):
         """{"components": how many, "largest": size of the largest}"""

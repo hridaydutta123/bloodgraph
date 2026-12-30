@@ -61,8 +61,10 @@ nav:
       - Quickstart tour: tutorials/quickstart.md
       - Weighted networks: tutorials/weighted.md
       - Parity with NetworkX: tutorials/networkx-parity.md
+      - Coming from NetworkX: tutorials/from-networkx.md
   - Reference:
       - Command families: reference/index.md
+      - Python: reference/python.md
       - Ingest & store: reference/ingest-store.md
       - Generators: reference/generators.md
       - Centrality: reference/centrality.md

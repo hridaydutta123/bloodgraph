@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 0.42.0";
+pub const VERSION: str = "bloodgraph 0.43.0";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }
@@ -22,6 +22,9 @@ struct Opts {
     side: u64,
     seed: u64,
     from_name: str,
+    from_weights: str,
+    from_shares: str,
+    k: u64,
     to_name: str,
     threads: u64,
     profile: bool,
@@ -57,6 +60,9 @@ fn default_opts() -> Opts {
         side: 0,
         seed: 0,
         from_name: "",
+        from_weights: "",
+        from_shares: "",
+        k: 0,
         to_name: "",
         threads: 1,
         profile: false,
@@ -100,6 +106,8 @@ ingest / store:
 centrality:
   degree <g.bgraph> [--top N] [--centrality]
   pagerank <g.bgraph> [--top N] [--weighted]
+                                          --from A,B ranks as seen from these vertices (personalized);
+                                          --from-weights 3,1 makes some count more
   hits <g.bgraph> [--top N]               hubs & authorities
   betweenness <g.bgraph> [--samples N | --exact | --weighted]
   edge-betweenness <g.bgraph> [--top N]   Girvan-Newman edge scores
@@ -118,6 +126,7 @@ structure:
   triangles <g.bgraph>                    total / per-vertex (--per-vertex)
   clustering <g.bgraph> [--local | --average]  global, per-vertex or mean (weighted aware)
   kcore <g.bgraph> [--top N]              k-core decomposition
+  ktruss <g.bgraph> [--top N]             truss number of every edge; --k K -o <out.bgraph> saves the K-truss
   assortativity <g.bgraph>                degree assortativity
   reciprocity <g.bgraph>                  directed edge reciprocity
   dyad-census <g.bgraph>                  mutual / asymmetric / null dyads
@@ -225,7 +234,7 @@ info
 stats
 export -o --output
 degree --centrality --in
-pagerank --weighted
+pagerank --weighted --from --from-weights --from-shares
 hits
 betweenness --samples --exact --weighted
 edge-betweenness --samples --exact
@@ -244,6 +253,7 @@ triangles --per-vertex --vertex
 clustering --local --average --weighted --weighted-clustering
 transitivity
 kcore
+ktruss --k -o --output
 assortativity
 reciprocity
 dyad-census
@@ -500,7 +510,7 @@ fn switch(mut opts: Opts, a: str) -> bool {
     true
 }
 
-const VALUED: str = "--format -f --output -o --top --threads --samples --from --to --min-degree --vertices --size --nodes --m --prob --probability --probability-in --probability-out --blocks --seed --side --algorithm --algorithms --model --strategy";
+const VALUED: str = "--format -f --output -o --top --threads --samples --from --from-weights --from-shares --to --k --min-degree --vertices --size --nodes --m --prob --probability --probability-in --probability-out --blocks --seed --side --algorithm --algorithms --model --strategy";
 
 fn set_value(mut opts: Opts, a: str, v: str) needs { std.sys.Stdio } fails { CliErr } {
     if a == "--format" || a == "-f" {
@@ -527,6 +537,15 @@ fn set_value(mut opts: Opts, a: str, v: str) needs { std.sys.Stdio } fails { Cli
     } else if a == "--from" {
         opts.from_name = v.clone();
         opts.has_from = true;
+    } else if a == "--from-weights" {
+        opts.from_weights = v.clone();
+    } else if a == "--from-shares" {
+        opts.from_shares = v.clone();
+    } else if a == "--k" {
+        opts.k = parse_num(a, v)?;
+        if opts.k < 2 {
+            usage("--k needs at least 2; every edge is in the 2-truss")?;
+        }
     } else if a == "--to" {
         opts.to_name = v.clone();
         opts.has_to = true;
@@ -1029,7 +1048,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
         rows.push(r);
         r = Vec.new<str>();
         r.push("execution");
-        r.push("1 thread by default; --threads N for import, pagerank, eigenvector, katz, hits, components, bfs, kcore, triangles, clustering, reciprocity, betweenness, closeness, harmonic, communities");
+        r.push("1 thread by default; --threads N for import, pagerank, eigenvector, katz, hits, components, bfs, kcore, ktruss, triangles, clustering, reciprocity, betweenness, closeness, harmonic, communities");
         rows.push(r);
         r = Vec.new<str>();
         r.push("inputs");
@@ -1064,7 +1083,7 @@ fn run(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.ta
 // Runs one command on a loaded graph. `gi` keeps the reversed arcs once they are needed.
 fn answer(p: Parsed, g: view bloodgraph.graph.Graph, mut gi: bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.import.ImportError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound, std.Malformed, std.io.TooLong, std.Overflow } {
     let opts = p.opts.clone();
-    if opts.has_from {
+    if opts.has_from && p.cmd != "pagerank" {
         opts.from = find_vertex(g, opts.from_name)?;
     }
     if opts.has_to {
@@ -1194,11 +1213,129 @@ fn find_vertex(g: view bloodgraph.graph.Graph, name: str) -> u64 needs { std.sys
     0
 }
 
-// Commands whose result is one or two numbers per vertex.
+// Scales weights to add up to 1.
+fn shares_of(move w: Vec<f64>) -> Vec<f64> needs { std.sys.Stdio } fails { CliErr } {
+    let most: f64 = 0.0;
+    for x in w.view_of() {
+        if !(x >= 0.0 && x <= std.f64.MAX) {
+            usage("the weights of the starting vertices must be zero or more, not $x")?;
+        }
+        most = if x > most { x } else { most };
+    }
+    if most == 0.0 {
+        usage("at least one starting vertex needs a weight above zero")?;
+    }
+    let total: f64 = 0.0;
+    for x in w.view_of() {
+        total += x / most; // scaled first, so that huge weights cannot overflow
+    }
+    for i in 0..w.len() {
+        w[i] = w[i] / most / total;
+    }
+    w
+}
+
+// For `pagerank --from A,B`: the share of each vertex, together 1. Empty without --from.
+// --from-shares FILE has a weight for every vertex, as 64-bit floats; the Python package uses it.
+fn restarts(p: Parsed, g: view bloodgraph.graph.Graph) -> Vec<f64> needs { std.sys.Fs, std.sys.Stdio } fails { CliErr, std.sys.IoError } {
+    let out = Vec.new<f64>();
+    if p.opts.from_shares != "" {
+        let raw = std.sys.Fs.read(p.opts.from_shares)?;
+        if raw.len() != g.n * 8 {
+            usage("--from-shares needs a file with ${g.n} numbers of 8 bytes")?;
+        }
+        for v in 0..g.n {
+            out.push(std.f64.from_bits(bloodgraph.graph.load_u64(raw.view_of(), v * 8)));
+        }
+        return shares_of(move out)?;
+    }
+    if !p.opts.has_from {
+        if p.opts.from_weights != "" {
+            usage("--from-weights needs --from")?;
+        }
+        return out;
+    }
+    // a name may hold a comma itself, so look for the whole text first
+    let whole = p.opts.from_name;
+    let picked = Vec.new<u64>();
+    let ids: std.Map<str, u64> = std.Map.new<str, u64>();
+    for v in 0..g.names.len() {
+        ids.insert(g.names[v].clone(), v);
+    }
+    if ids.contains(whole) {
+        picked.push(ids.get(whole) ?? 0);
+    } else {
+        for name in whole.split(",").view_of() {
+            if g.names.len() == 0 {
+                picked.push(find_vertex(g, name)?);
+            } else {
+                if !ids.contains(name) {
+                    usage("no vertex $name in this graph")?;
+                }
+                picked.push(ids.get(name) ?? 0);
+            }
+        }
+    }
+    out = Vec.filled<f64>(g.n, 0.0);
+    if p.opts.from_weights == "" {
+        for v in picked.view_of() {
+            out[v] += 1.0;
+        }
+        return shares_of(move out)?;
+    }
+    let weights = p.opts.from_weights.split(",");
+    if weights.len() != picked.len() {
+        usage("--from names ${picked.len()} vertices, but --from-weights has ${weights.len()} numbers")?;
+    }
+    for i in 0..picked.len() {
+        let w = std.num.parse_f64(weights[i]) ?? -1.0;
+        if !(w >= 0.0 && w <= std.f64.MAX) {
+            usage("--from-weights needs numbers of zero or more, not ${weights[i]}")?;
+        }
+        out[picked[i]] += w;
+    }
+    shares_of(move out)?
+}
+
+fn cmd_truss(p: Parsed, g: view bloodgraph.graph.Graph) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks } fails { CliErr, std.sys.IoError, bloodgraph.graph.IoError, bloodgraph.algos.AlgoError, bloodgraph.out.FmtErr, std.NotFound } {
+    if (p.opts.k > 0) != (p.opts.out != "") {
+        usage("ktruss saves a K-truss with both --k K and -o FILE; without them it lists the truss number of every edge")?;
+    }
+    let t0 = std.perf.now_ns();
+    let r = bloodgraph.kernels.truss(g, if p.opts.k > 0 { p.opts.k } else { std.u64.MAX }, p.opts.threads)?;
+    lap(p, "compute", t0);
+    if p.opts.k > 0 {
+        let sub = bloodgraph.kernels.truss_graph(g, r, p.opts.k);
+        bloodgraph.graph.save(sub, p.opts.out)?;
+        std.sys.Stdio.eprintln("${p.opts.k}-truss: n=${sub.n} m=${sub.m / 2} -> ${p.opts.out}");
+        return 0;
+    }
+    if p.opts.fmt == bloodgraph.out.Format.Raw {
+        bloodgraph.out.raw_edges(r.from, r.to, r.number)?;
+        return 0;
+    }
+    let cols = Vec.new<str>();
+    cols.push("source");
+    cols.push("target");
+    cols.push("truss");
+    let rows = Vec.new<Vec<str>>();
+    let pick = top_u64(r.number, if p.opts.has_top { p.opts.top } else { r.number.len() })?;
+    for e in pick.view_of() {
+        let row = Vec.new<str>();
+        row.push(bloodgraph.graph.label(g, r.from[e].to_u64()));
+        row.push(bloodgraph.graph.label(g, r.to[e].to_u64()));
+        row.push("${r.number[e]}");
+        rows.push(row);
+    }
+    bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
+    0
+}
+
+// Commands whose result is one or two numbers per vertex, or per edge.
 fn has_raw(p: Parsed) -> bool {
     let c = p.cmd;
     c == "pagerank" || c == "eigenvector" || c == "katz" || c == "hits" || c == "betweenness" || c == "closeness" ||
-        c == "closeness-weighted" || c == "harmonic" || c == "kcore" || c == "bfs" || c == "layout" ||
+        c == "closeness-weighted" || c == "harmonic" || c == "kcore" || c == "bfs" || c == "layout" || c == "ktruss" ||
         (c == "clustering" && p.opts.model != "" && p.opts.model != "average") || (c == "triangles" && p.opts.model == "vertex") ||
         ((c == "communities" || c == "components") && p.opts.membership)
 }
@@ -1228,14 +1365,13 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
     }
     let t0 = std.perf.now_ns();
     if p.cmd == "pagerank" {
+        let jump = restarts(p, g)?;
         let scores = if p.opts.model == "weighted" {
-            bloodgraph.algos.pagerank_weighted(g, 0.85, 1.0e-8, 100)?
+            bloodgraph.algos.pagerank_weighted(g, jump, 0.85, 1.0e-8, 200)?
+        } else if p.opts.steady {
+            bloodgraph.kernels.pagerank_steady(g, gi, jump, 0.85, 1.0e-8, 200, p.opts.threads)
         } else {
-            if p.opts.steady {
-                bloodgraph.kernels.pagerank_steady(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
-            } else {
-                bloodgraph.kernels.pagerank_pull(g, gi, 0.85, 1.0e-8, 100, p.opts.threads)
-            }
+            bloodgraph.kernels.pagerank_pull(g, gi, jump, 0.85, 1.0e-8, 200, p.opts.threads)
         };
         lap(p, "compute", t0);
         return cmd_scored(p, g, scores, "pagerank")?;
@@ -1280,6 +1416,9 @@ fn dispatch(p: Parsed, g: view bloodgraph.graph.Graph, gi: view bloodgraph.graph
         }
         bloodgraph.out.emit(p.opts.fmt, cols, rows)?;
         return 0;
+    }
+    if p.cmd == "ktruss" {
+        return cmd_truss(p, g)?;
     }
     if p.cmd == "scc" || p.cmd == "strongly-connected" {
         let c = bloodgraph.algos.scc(g)?;

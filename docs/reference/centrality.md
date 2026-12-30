@@ -40,6 +40,7 @@ Sum of incident weights (the weighted degree). **nx**: `G.degree(v, weight='weig
 
 ```
 pagerank <g.bgraph> [--top N] [--weighted] [--threads K]
+         [--from A,B,... [--from-weights 3,1,...]]
 ```
 
 Power iteration, damping 0.85, L1 tolerance 1e-8, max 200 iterations.
@@ -53,6 +54,21 @@ vertex  pagerank
 33      0.10091918229800931
 0       0.0969972853799119
 32      0.07169322593964687
+```
+
+`--from` gives **personalized PageRank**: importance as seen from the vertices you name, instead of
+from everywhere. Use it to find what is close and well connected to a few known vertices.
+`--from-weights` makes some of them count more. Vertices they cannot reach score 0.
+**nx**: `nx.pagerank(G, personalization={...})`. In Python: `g.pagerank(personalization=[33, 5])`,
+or `{33: 3, 5: 1}` with weights.
+
+```console
+$ bloodgraph pagerank k.bgraph --from 16 --top 3
+vertex  pagerank
+------  -------------------
+16      0.20955455793070102
+5       0.14012837156979946
+6       0.14012837145468618
 ```
 
 ## `hits`
