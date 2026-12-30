@@ -170,3 +170,19 @@ jobs:
           pip install build
           python3 -m build --wheel python
           gh release upload "$TAG" bloodgraph python/dist/*.whl --clobber
+
+  pypi:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write  # PyPI trusted publishing: no password or token stored
+    steps:
+      - name: Get the released wheel
+        run: |
+          mkdir dist
+          v="${GITHUB_REF_NAME#v}"
+          curl -fsSL --retry 5 --retry-all-errors --output-dir dist -O "https://github.com/$GITHUB_REPOSITORY/releases/download/v$v/bloodgraph-$v-py3-none-manylinux_2_34_x86_64.whl"
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
