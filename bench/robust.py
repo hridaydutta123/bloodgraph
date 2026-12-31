@@ -177,18 +177,23 @@ def documented():
                 block = re.sub(r"^ +", "", block, flags=re.M)
                 name = re.match(r"# (\S+\.toml)", block)
                 (d / (name[1] if name else "pipeline.toml")).write_text(block)
-            for block in re.findall(r"^ *```(?:console|sh|bash)\n(.*?)```", text, re.M | re.S):
+            blocks = re.findall(r"^ *```(?:console|sh|bash)\n(.*?)```", text, re.M | re.S)
+            # the flags a page uses decide which stand-in file suits it
+            page_words = {w for b in blocks for w in b.split()}
+            for block in blocks:
                 for line in block.replace("\\\n", " ").splitlines():
                     line = re.sub(r"^\s*(\$ )?(\./)?", "", line)
                     if not line.startswith("bloodgraph "):
                         continue
                     if re.search(r"[<>]\w|\.\.\.|\[", line):
                         continue  # a pattern to fill in, not a command
+                    if line.rstrip().endswith(NEEDS_OWN_DATA):
+                        continue  # real command, but its vertices live in the reader's own network
                     words = shlex.split(re.split(r"\s[|>]\s?|\s#\s|&&", line)[0], comments=True)[1:]
                     outs = {i + 1 for i, w in enumerate(words) if w in ("-o", "--output")}
                     for i, w in enumerate(words):
                         if i and i not in outs and "." in w and not w.startswith("-") and not (d / w).exists():
-                            stand_in(d / w, words)
+                            stand_in(d / w, words, page_words)
                     code, _, err = run(d, *words)
                     count += 1
                     if code:
@@ -206,17 +211,51 @@ def documented():
     return sum(c for _, c in done)
 
 
-def stand_in(path, words):
+def asked_for(words):
+    """The vertices a documented command names, so a stand-in can contain them."""
+    want = []
+    for i, w in enumerate(words[:-1]):
+        if w in ("--from", "--to"):
+            v = words[i + 1]
+            if "/" not in v and not v.endswith((".csv", ".bgraph", ".txt")):
+                want += [x for x in v.split(",") if x]
+    return want
+
+
+def named_graph(path, words, want, directed):
+    """A small graph that really holds the vertices the page talks about."""
+    ring = list(dict.fromkeys(want)) + ["spare1", "spare2"]
+    text = "".join(f"{a},{b},{1 + i % 5}\n" for i, (a, b) in enumerate(zip(ring, ring[1:] + ring[:1])))
+    source = path.with_suffix(".stand-in.csv")
+    source.write_text(text)
+    simple = "--simple" in words
+    code, _, err = run(path.parent, "import", source.name, "-o", path.name, "--compact",
+                       *(["--directed"] if directed else []), *(["--unweighted"] if simple else ["--weights"]),
+                       *(["--simple"] if simple else []))
+    assert code == 0, err
+
+
+NEEDS_OWN_DATA = "needs the page's own data"
+
+
+def stand_in(path, words, page_words=frozenset()):
     kind = path.suffix
     path.parent.mkdir(parents=True, exist_ok=True)
     if kind == ".bgraph":
-        directed = {"strongly-connected", "triad-census", "has-cycle"} & set(words) or path.stem.startswith(("d", "web"))
+        directed = bool({"strongly-connected", "triad-census", "has-cycle"} & set(words)) or path.stem.startswith(("d", "web"))
         two = "bipartite" in " ".join(words)
+        want = asked_for(words)
+        # karate is numbered 0..33; anything else named needs a graph of its own
+        if want and not all(v.isdecimal() and int(v) < 34 for v in want):
+            named_graph(path, words, want, directed)
+            return
         shutil.copy(STORE / ("two.bgraph" if two else "d.bgraph" if directed else "k.bgraph"), path)
     elif kind in (".graphml", ".xml", ".net", ".paj", ".dot", ".gv", ".json"):
         real = {".xml": ".graphml", ".paj": ".net", ".gv": ".dot"}.get(kind, kind)
         run(STORE, "export", "w.bgraph", "-o", f"s{real}")
         shutil.copy(STORE / f"s{real}", path)
+    elif kind == ".csv" and "--simple" in page_words and "--unweighted" not in page_words:
+        shutil.copy(STORE / "k.csv", path)   # --simple cannot merge weighted links
     else:
         shutil.copy(STORE / "w.csv", path)
 

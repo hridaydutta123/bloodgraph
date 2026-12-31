@@ -47,7 +47,7 @@ is the money: a product nothing links to is a product nobody browses into.
 ## How deep is the site?
 
 ```bash
-bloodgraph bfs wiki.bgraph --from 232335       # the front page
+bloodgraph bfs wiki.bgraph --from 232335   # the front page, so it needs the page's own data
 ```
 
 <!-- uc:answer site-links hops-from-home -->

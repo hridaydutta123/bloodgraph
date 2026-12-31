@@ -45,9 +45,9 @@ intuition for. Further down the list it is far less obvious.
 Two more questions, one command each:
 
 ```bash
-bloodgraph import breaks.csv -o debian-und.bgraph --simple   # --simple: 69 packages need each other
-bloodgraph articulation debian-und.bgraph      # packages that would split the archive
-bloodgraph kcore debian-und.bgraph --top 10    # how deep in the web each package sits
+bloodgraph import breaks.csv -o archive-und.bgraph --simple   # --simple: 69 packages need each other
+bloodgraph articulation archive-und.bgraph      # packages that would split the archive
+bloodgraph kcore archive-und.bgraph --top 10    # how deep in the web each package sits
 ```
 
 <!-- uc:number supply-chain articulation_points --> packages are cut points: remove one and some
@@ -57,7 +57,7 @@ And from the other direction — what does installing one package drag in?
 
 ```bash
 bloodgraph import depends.csv -o depends.bgraph --directed
-bloodgraph bfs depends.bgraph --from ffmpeg
+bloodgraph bfs depends.bgraph --from ffmpeg      # needs the page's own data
 ```
 
 <!-- uc:answer supply-chain one-package -->

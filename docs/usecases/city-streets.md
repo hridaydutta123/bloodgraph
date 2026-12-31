@@ -43,7 +43,7 @@ Elsenbrücke. Anyone who drives in Berlin can check this answer against a Monday
 ## How long is the drive from the depot?
 
 ```bash
-bloodgraph dijkstra berlin.bgraph --from 2509242379   # the junction by the depot
+bloodgraph dijkstra berlin.bgraph --from 2509242379   # needs the page's own data
 ```
 
 One command gives the driving time from one place to all
