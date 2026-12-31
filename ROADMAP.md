@@ -8,6 +8,20 @@ explained, and nothing you rely on changes before 2.0.
 Each version ships when every check in its list passes, not on a date. All existing checks (unit tests,
 the audit against NetworkX, igraph and SciPy, the busy-CPU test, the Python tests) must pass every time.
 
+## 1.1: the Python package does everything the command line does
+
+Today 35 of the 83 promised commands are callable from Python. The rest fall back to shelling out or
+are missing. Adding functions breaks nothing — 1.x only promises that what exists stays.
+
+- [ ] Every computing command has a Python function that returns the same columns the CLI prints, and
+      `bench/interface.py --update` records them, so the promise grows with the code.
+- [ ] Every new function is differential-tested against the CLI itself on the awkward-graph fixtures
+      (same command, same bytes in, same numbers out), not against NetworkX again.
+- [ ] Every new function is tested on the karate club, on a disconnected network, and on a network
+      with self-loops and repeated edges.
+- [ ] `python/tests` runs the whole set in CI, and the docs' [Python reference](reference/python.md)
+      lists one entry per command with its exact return shape.
+
 ## 0.41: clear and predictable
 
 - [x] A wrong option, value, file or vertex gets a message that names it and says what to do.
