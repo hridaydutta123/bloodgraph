@@ -756,16 +756,23 @@ def uc_summary():
 
 
 def uc_table():
-    """<!-- uc:table --> every measured task of every case, in one table."""
-    out = ['<div class="heat-wrap"><table class="heat uc-all"><thead><tr><th scope="col">Case</th>'
-           '<th scope="col">Task</th><th scope="col">BloodGraph</th><th scope="col">igraph</th>'
-           '<th scope="col">NetworkX</th></tr></thead><tbody>']
-    for case, title, *_ in CASES:
+    """<!-- uc:table --> every measured task of every case, in one table.
+
+    Each case opens with a row of its own across the whole width, so no cell has to be
+    stretched over several rows."""
+    out = ['<div class="heat-wrap"><table class="heat uc-all">'
+           '<thead><tr><th scope="col">Task</th><th scope="col">BloodGraph</th>'
+           '<th scope="col">igraph</th><th scope="col">NetworkX</th></tr></thead><tbody>']
+    for case, title, data, *_ in CASES:
         tasks = list(dict.fromkeys(r["task"] for r in uc_rows(case, "time")))
-        for i, task in enumerate(tasks):
+        done = [t for t in tasks if (uc_time(case, t, "bloodgraph") or {}).get("seconds")]
+        if not done:
+            continue
+        out.append(f'<tr class="uc-case"><th scope="colgroup" colspan="4">'
+                   f'<a href="{CASE_PAGE.get(case, case)}/">{title}</a>'
+                   f'<span class="uc-case-data">{data}</span></th></tr>')
+        for task in done:
             mine = uc_time(case, task, "bloodgraph")
-            if not mine or not mine["seconds"]:
-                continue
             cells = []
             for tool in ("bloodgraph", "igraph", "networkx"):
                 r = uc_time(case, task, tool)
@@ -779,8 +786,7 @@ def uc_table():
                         "h-loss" if x < 0.95 else "h-tie" if x <= 1.05 else f"h{sum(x >= s for s in STEPS)}")
                     label = seconds(r["seconds"]) + ("" if tool == "bloodgraph" else f"<br><small>{times(x)}</small>")
                     cells.append(f'<td class="{cls}">{label}</td>')
-            first = f'<th scope="row" rowspan="{len(tasks)}">{title}</th>' if i == 0 else ""
-            out.append(f'<tr>{first}<td class="uc-task">{TASKS.get(task, task)}</td>{"".join(cells)}</tr>')
+            out.append(f'<tr><th scope="row" class="uc-task">{TASKS.get(task, task)}</th>{"".join(cells)}</tr>')
     return "".join(out) + "</tbody></table></div>"
 
 

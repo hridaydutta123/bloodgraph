@@ -602,8 +602,8 @@
 [data-md-color-scheme="slate"] .uc-checks li.uc-yes .uc-mark { background: rgba(70, 200, 130, .16); color: #5fd49a; }
 
 .md-typeset table.uc-all td { font-variant-numeric: tabular-nums; }
-.md-typeset table.uc-all td.uc-task { text-align: left; font-variant-numeric: normal; }
-.md-typeset table.uc-all th[scope="row"] { vertical-align: top; }
+
+
 .md-typeset table.uc-all small { opacity: .8; }
 
 @media screen and (max-width: 60em) {
@@ -614,3 +614,41 @@
   .md-typeset .uc-cards small { min-height: 0; }
 }
 .uc-vs { margin-top: .15rem; font-size: .64rem; color: var(--md-default-fg-color--light); }
+
+/* the big use-case table: a row per case, then its tasks */
+.md-typeset table.uc-all { width: 100%; }
+.md-typeset table.uc-all th[scope="colgroup"] {
+  padding: 1.1rem .4rem .35rem;
+  border-bottom: 1px solid var(--bg-line);
+  background: none;
+  font-size: .78rem;
+  font-weight: 700;
+  color: var(--md-default-fg-color);
+  text-align: left;
+}
+.md-typeset table.uc-all tr.uc-case:first-child th { padding-top: .2rem; }
+.md-typeset table.uc-all th[scope="colgroup"] a { color: inherit; }
+.md-typeset table.uc-all th[scope="colgroup"] a:hover { color: var(--md-typeset-a-color); }
+.uc-case-data {
+  margin-left: .6rem;
+  font-size: .62rem;
+  font-weight: 400;
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--md-default-fg-color--light);
+}
+.md-typeset table.uc-all th.uc-task {
+  width: 40%;
+  padding: .5rem .8rem .5rem .9rem;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  white-space: normal;        /* .heat keeps its first column on one line; these wrap */
+  line-height: 1.35;
+  color: var(--md-default-fg-color);
+}
+.md-typeset table.uc-all th[scope="colgroup"] { white-space: normal; }
+@media screen and (max-width: 44.9em) {
+  .md-typeset table.uc-all th.uc-task { width: 34%; }
+  .uc-case-data { display: block; margin: .15rem 0 0; }
+}
