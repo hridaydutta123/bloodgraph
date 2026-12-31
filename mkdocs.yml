@@ -77,6 +77,14 @@ nav:
       - Visualization: reference/visualization.md
       - One-page cheat sheet: COMMANDS.md
       - What stays the same: reference/stability.md
+  - Use cases:
+      - Overview: usecases/index.md
+      - A software supply chain: usecases/supply-chain.md
+      - Finding genes behind a disease: usecases/disease-genes.md
+      - Triaging suspicious payments: usecases/fraud.md
+      - The streets of a city: usecases/city-streets.md
+      - What a shop's customers buy together: usecases/shop.md
+      - The internal links of a website: usecases/site-links.md
   - Examples gallery: gallery.md
   - Benchmarks:
       - Overview: benchmarks/index.md

@@ -1,0 +1,159 @@
+{"case": "supply-chain", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.16871186401112936, "status": "ok", "reps": 3, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "load", "tool": "networkx", "seconds": 0.4426354040042497, "status": "ok", "reps": 1, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "load", "tool": "igraph", "seconds": 0.17435242899227887, "status": "ok", "reps": 1, "note": "from a space-separated copy, the format igraph reads fastest"}
+{"case": "supply-chain", "kind": "fact", "key": "packages", "value": 59414, "note": ""}
+{"case": "supply-chain", "kind": "fact", "key": "arcs", "value": 264122, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "blast-radius-all", "tool": "bloodgraph", "seconds": 0.9484891579777468, "status": "ok", "reps": 3, "note": "every package in the archive, in one command"}
+{"case": "supply-chain", "kind": "answer", "task": "blast-radius-all", "columns": ["Package", "Packages that break with it"], "rows": [["gcc-12-base", 49388], ["libgcc-s1", 49380], ["libc6", 49380], ["zlib1g", 39120], ["libzstd1", 34375], ["liblzma5", 33665], ["libmd0", 33340], ["libpcre2-8-0", 32194], ["libselinux1", 31912], ["libbz2-1.0", 29584], ["libssl3", 29116], ["libcrypt1", 28806]], "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "blast-radius-all", "tool": "networkx", "seconds": 4.548294229985913, "status": "ok", "reps": 1, "note": "one search per package"}
+{"case": "supply-chain", "kind": "time", "task": "blast-radius-all", "tool": "igraph", "seconds": 0.23298631701618433, "status": "ok", "reps": 1, "note": "one search per package"}
+{"case": "supply-chain", "kind": "check", "what": "breakage counts of 200 packages match NetworkX", "agrees": true, "detail": ""}
+{"case": "supply-chain", "kind": "time", "task": "articulation", "tool": "bloodgraph", "seconds": 0.01414516000659205, "status": "ok", "reps": 3, "note": ""}
+{"case": "supply-chain", "kind": "fact", "key": "articulation_points", "value": 4322, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "articulation", "tool": "networkx", "seconds": 0.17298842599848285, "status": "ok", "reps": 1, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "articulation", "tool": "igraph", "seconds": 0.03633532699313946, "status": "ok", "reps": 3, "note": ""}
+{"case": "supply-chain", "kind": "check", "what": "the same cut packages as NetworkX", "agrees": true, "detail": "4,322 packages"}
+{"case": "supply-chain", "kind": "answer", "task": "one-package", "columns": ["Package", "Packages it pulls in", "Longest chain, in steps"], "rows": [["ffmpeg", 233, 7], ["python3", 40, 6], ["nginx", 28, 5]], "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "kcore", "tool": "bloodgraph", "seconds": 0.02705536998109892, "status": "ok", "reps": 3, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "kcore", "tool": "networkx", "seconds": 1.4172505089954939, "status": "ok", "reps": 1, "note": ""}
+{"case": "supply-chain", "kind": "time", "task": "kcore", "tool": "igraph", "seconds": 0.03162570300628431, "status": "ok", "reps": 3, "note": ""}
+{"case": "supply-chain", "kind": "check", "what": "the same k-core numbers as NetworkX", "agrees": true, "detail": "deepest core 28"}
+{"case": "supply-chain", "kind": "fact", "key": "max_core", "value": 28, "note": ""}
+{"case": "fraud-triage", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.13988237900775857, "status": "ok", "reps": 3, "note": ""}
+{"case": "fraud-triage", "kind": "time", "task": "load", "tool": "networkx", "seconds": 0.5423612470040098, "status": "ok", "reps": 1, "note": ""}
+{"case": "fraud-triage", "kind": "time", "task": "load", "tool": "igraph", "seconds": 0.22460615800810046, "status": "ok", "reps": 1, "note": "from a space-separated copy, the format igraph reads fastest"}
+{"case": "fraud-triage", "kind": "fact", "key": "transactions", "value": 203769, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "payments", "value": 234355, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "labelled", "value": 46564, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "known_criminal", "value": 4545, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "batches", "value": 49, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "batches_used", "value": 40, "note": ""}
+{"case": "fraud-triage", "kind": "time", "task": "triage", "tool": "bloodgraph", "seconds": 1.2429144910129253, "status": "ok", "reps": 2, "note": "40 batches"}
+{"case": "fraud-triage", "kind": "time", "task": "triage", "tool": "igraph", "seconds": 2.7390691330074333, "status": "ok", "reps": 1, "note": "40 batches"}
+{"case": "fraud-triage", "kind": "time", "task": "triage", "tool": "networkx", "seconds": 13.310160652006743, "status": "ok", "reps": 1, "note": "40 batches"}
+{"case": "fraud-triage", "kind": "fact", "key": "precision_at_100", "value": 0.32625, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "precision_at_100_by_luck", "value": 0.07604658777091448, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "triage_lift", "value": 4.290133319101804, "note": ""}
+{"case": "fraud-triage", "kind": "check", "what": "the same scores as NetworkX run to convergence", "agrees": true, "detail": "largest difference 8e-10"}
+{"case": "fraud-triage", "kind": "fact", "key": "bloodgraph_gap", "value": 7.508291514565779e-10, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "networkx_default_gap", "value": 0.019134126146778195, "note": ""}
+{"case": "fraud-triage", "kind": "time", "task": "features", "tool": "bloodgraph", "seconds": 0.109912940999493, "status": "ok", "reps": 3, "note": "degree, PageRank, k-core, triangles, group size"}
+{"case": "fraud-triage", "kind": "time", "task": "features", "tool": "igraph", "seconds": 0.1283217269810848, "status": "ok", "reps": 1, "note": "the same five"}
+{"case": "fraud-triage", "kind": "time", "task": "features", "tool": "networkx", "seconds": 1.4321527389984112, "status": "ok", "reps": 1, "note": "the same five"}
+{"case": "fraud-triage", "kind": "check", "what": "the same degree as NetworkX", "agrees": true, "detail": ""}
+{"case": "fraud-triage", "kind": "check", "what": "the same k-core as NetworkX", "agrees": true, "detail": ""}
+{"case": "fraud-triage", "kind": "check", "what": "the same triangles as NetworkX", "agrees": true, "detail": ""}
+{"case": "fraud-triage", "kind": "check", "what": "the same group size as NetworkX", "agrees": true, "detail": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "f1_given", "value": 0.8247096092925026, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "f1_both", "value": 0.8290100582318687, "note": ""}
+{"case": "fraud-triage", "kind": "fact", "key": "f1_graph", "value": 0.0018264840182648401, "note": ""}
+{"case": "fraud-triage", "kind": "answer", "task": "model", "columns": ["What the detector sees", "Precision", "Recall", "F1"], "rows": [["The 166 features in the file", "0.963", "0.721", "0.825"], ["With the five network measures", "0.971", "0.723", "0.829"], ["The network measures alone", "0.083", "0.001", "0.002"]], "note": "criminal transactions in later batches, a random forest trained on the earlier ones"}
+{"case": "disease-genes", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.26524233698728494, "status": "ok", "reps": 3, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "proteins", "value": 16201, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "links", "value": 473860, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "diseases", "value": 259, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "disease_genes", "value": 16179, "note": ""}
+{"case": "disease-genes", "kind": "time", "task": "load", "tool": "networkx", "seconds": 0.5383612549921963, "status": "ok", "reps": 1, "note": ""}
+{"case": "disease-genes", "kind": "time", "task": "load", "tool": "igraph", "seconds": 0.33051735200569965, "status": "ok", "reps": 1, "note": "weights kept"}
+{"case": "disease-genes", "kind": "time", "task": "sweep", "tool": "bloodgraph", "seconds": 19.115886326006148, "status": "ok", "reps": 2, "note": "259 diseases"}
+{"case": "disease-genes", "kind": "time", "task": "sweep", "tool": "igraph", "seconds": 86.78342448698822, "status": "ok", "reps": 1, "note": "259 diseases"}
+{"case": "disease-genes", "kind": "time", "task": "sweep", "tool": "networkx", "seconds": 56.360420573997544, "status": "ok", "reps": 1, "note": "259 diseases"}
+{"case": "disease-genes", "kind": "fact", "key": "seconds_per_disease_bloodgraph", "value": 0.07380651091122065, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_100_spread", "value": 0.22709563233072097, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_500_spread", "value": 0.4297176978424133, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "median_rank_spread", "value": 1218, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "mean_rank_spread", "value": 3129.0675659104845, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_100_partners", "value": 0.24385607406916213, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_500_partners", "value": 0.4260244703540024, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "median_rank_partners", "value": 1344, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "mean_rank_partners", "value": 7112.763825873697, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_100_links", "value": 0.04494722466978412, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "recall_500_links", "value": 0.1342847686117803, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "median_rank_links", "value": 3422, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "mean_rank_links", "value": 4664.889025137953, "note": ""}
+{"case": "disease-genes", "kind": "answer", "task": "found", "columns": ["Disease", "Known genes", "Hidden found in the top 100", "Middle one's place"], "rows": [["Kartagener Syndrome", 22, "100%", 16], ["Bardet-Biedl Syndrome", 22, "100%", 7], ["MITOCHONDRIAL COMPLEX I DEFICIENCY", 21, "100%", 6], ["NADH:Q(1) Oxidoreductase deficiency", 20, "100%", 60], ["Leber Congenital Amaurosis", 22, "91%", 10], ["Leigh Disease", 23, "83%", 43], ["Venous Thrombosis", 20, "80%", 48], ["Influenza", 49, "72%", 22], ["Retinitis Pigmentosa", 75, "68%", 26], ["Glomerulonephritis", 28, "64%", 49]], "note": ""}
+{"case": "disease-genes", "kind": "check", "what": "the same scores as NetworkX run to convergence", "agrees": true, "detail": "largest difference 1e-08"}
+{"case": "disease-genes", "kind": "fact", "key": "networkx_default_gap", "value": 0.002393353767538087, "note": ""}
+{"case": "disease-genes", "kind": "fact", "key": "bloodgraph_gap", "value": 1.4223238944260919e-08, "note": ""}
+{"case": "disease-genes", "kind": "check", "what": "the same top 100 genes as igraph", "agrees": true, "detail": "100% shared"}
+{"case": "city-streets", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.33126963398535736, "status": "ok", "reps": 3, "note": ""}
+{"case": "city-streets", "kind": "time", "task": "load", "tool": "networkx", "seconds": 1.2711947969801258, "status": "ok", "reps": 1, "note": ""}
+{"case": "city-streets", "kind": "time", "task": "load", "tool": "igraph", "seconds": 0.44803300499916077, "status": "ok", "reps": 1, "note": "from a space-separated copy"}
+{"case": "city-streets", "kind": "fact", "key": "junctions", "value": 251322, "note": ""}
+{"case": "city-streets", "kind": "fact", "key": "roads", "value": 508602, "note": ""}
+{"case": "city-streets", "kind": "time", "task": "distances-from-one", "tool": "bloodgraph", "seconds": 1.7136593250033911, "status": "ok", "reps": 2, "note": "20 starting points, every junction reached"}
+{"case": "city-streets", "kind": "time", "task": "distances-from-one", "tool": "networkx", "seconds": 7.316690464998828, "status": "ok", "reps": 1, "note": "20 starting points"}
+{"case": "city-streets", "kind": "time", "task": "distances-from-one", "tool": "igraph", "seconds": 1.3117862250073813, "status": "ok", "reps": 1, "note": "20 starting points"}
+{"case": "city-streets", "kind": "check", "what": "the same driving times as NetworkX", "agrees": true, "detail": "246,884 junctions from one start"}
+{"case": "city-streets", "kind": "time", "task": "through-traffic", "tool": "bloodgraph", "seconds": 1.766212407994317, "status": "ok", "reps": 2, "note": "estimated from 100 junctions"}
+{"case": "city-streets", "kind": "time", "task": "through-traffic", "tool": "networkx", "seconds": 110.25889477899182, "status": "ok", "reps": 1, "note": "the same 100 junctions' worth of work"}
+{"case": "city-streets", "kind": "time", "task": "through-traffic", "tool": "igraph", "seconds": null, "status": "n/a", "note": "igraph has no sampling: it would have to start from all 251,322 junctions"}
+{"case": "city-streets", "kind": "answer", "task": "through-traffic", "columns": ["Street", "Through traffic, busiest = 100"], "rows": [["A 100", 100], ["Tunnel Ortsteil Britz", 79], ["Stadtring Berlin", 76], ["Am Treptower Park", 57], ["Tunnel Grenzallee", 57], ["Elsenbr\u00fccke", 55], ["An den Treptowers", 55], ["Elsenstra\u00dfe", 55], ["Autobahnzubringer Dresden", 55], ["A 113", 55], ["A113 Autobahnzubringer Dresden", 52], ["Alt-Stralau", 47]], "note": "estimated from 100 starting junctions"}
+{"case": "city-streets", "kind": "time", "task": "cut-junctions", "tool": "bloodgraph", "seconds": 0.031240437005180866, "status": "ok", "reps": 3, "note": ""}
+{"case": "city-streets", "kind": "fact", "key": "cut_junctions", "value": 83748, "note": ""}
+{"case": "city-streets", "kind": "time", "task": "cut-junctions", "tool": "networkx", "seconds": 0.6662969759781845, "status": "ok", "reps": 1, "note": ""}
+{"case": "city-streets", "kind": "time", "task": "cut-junctions", "tool": "igraph", "seconds": 0.08181720998254605, "status": "ok", "reps": 3, "note": ""}
+{"case": "city-streets", "kind": "check", "what": "the same junctions as NetworkX", "agrees": true, "detail": "83,748 junctions"}
+{"case": "city-streets", "kind": "answer", "task": "city", "columns": ["Measure", "Value"], "rows": [["Junctions", "251,322"], ["Stretches of road", "508,602"], ["Junctions that would cut the map if closed", "83,748"]], "note": ""}
+{"case": "site-links", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.8518736269907095, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "time", "task": "load", "tool": "igraph", "seconds": 5.982353403000161, "status": "ok", "reps": 1, "note": "from a space-separated copy"}
+{"case": "site-links", "kind": "time", "task": "load", "tool": "networkx", "seconds": 20.436221670999657, "status": "ok", "reps": 1, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "pages", "value": 286329, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "links", "value": 13075439, "note": ""}
+{"case": "site-links", "kind": "time", "task": "pagerank", "tool": "bloodgraph", "seconds": 0.7323413470003288, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "time", "task": "pagerank", "tool": "igraph", "seconds": 0.7268104040122125, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "time", "task": "pagerank", "tool": "networkx", "seconds": 10.642074697010685, "status": "ok", "reps": 1, "note": ""}
+{"case": "site-links", "kind": "answer", "task": "pagerank", "columns": ["Page", "Share of a reader's attention"], "rows": [["Wayback Machine", "0.5152%"], ["United States", "0.4186%"], ["International Standard Book Number", "0.4132%"], ["France", "0.2021%"], ["Geographic coordinate system", "0.1787%"], ["Digital Object Identifier", "0.1657%"], ["United Kingdom", "0.1650%"], ["Internet Movie Database", "0.1644%"], ["Population", "0.1583%"], ["Definition", "0.1425%"], ["English language", "0.1357%"], ["City", "0.1332%"]], "note": ""}
+{"case": "site-links", "kind": "check", "what": "the same ranking as NetworkX run to convergence", "agrees": true, "detail": "largest difference 2e-10"}
+{"case": "site-links", "kind": "fact", "key": "bloodgraph_gap", "value": 2.280752696350464e-10, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "networkx_default_gap", "value": 0.0004866319997539961, "note": ""}
+{"case": "site-links", "kind": "check", "what": "nearly the same top 100 pages as igraph", "agrees": true, "detail": "98 of 100 shared; igraph is 4e-04 from the converged answer, we are 2e-10"}
+{"case": "site-links", "kind": "time", "task": "orphans", "tool": "bloodgraph", "seconds": 0.14651168999262154, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "orphans", "value": 31015, "note": ""}
+{"case": "site-links", "kind": "time", "task": "orphans", "tool": "networkx", "seconds": 0.03321968999807723, "status": "ok", "reps": 1, "note": ""}
+{"case": "site-links", "kind": "time", "task": "orphans", "tool": "igraph", "seconds": 0.007542603998444974, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "check", "what": "the same orphan pages as NetworkX", "agrees": true, "detail": "31,015 pages"}
+{"case": "site-links", "kind": "time", "task": "hops-from-home", "tool": "bloodgraph", "seconds": 0.12933469100971706, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "time", "task": "hops-from-home", "tool": "networkx", "seconds": 1.012717095989501, "status": "ok", "reps": 1, "note": ""}
+{"case": "site-links", "kind": "time", "task": "hops-from-home", "tool": "igraph", "seconds": 0.1483227029966656, "status": "ok", "reps": 3, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "reachable_from_home", "value": 248889, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "more_than_three_clicks", "value": 175389, "note": ""}
+{"case": "site-links", "kind": "fact", "key": "unreachable_from_home", "value": 37440, "note": ""}
+{"case": "site-links", "kind": "answer", "task": "hops-from-home", "columns": ["Clicks from the front page", "Pages"], "rows": [[0, "1"], [1, "125"], [2, "7,926"], [3, "65,448"], [4, "116,566"], [5, "47,731"], [6, "9,200"]], "note": ""}
+{"case": "site-links", "kind": "time", "task": "what-a-link-would-do", "tool": "bloodgraph", "seconds": 0.09309286100324243, "status": "ok", "reps": 3, "note": "20 pages seeded"}
+{"case": "site-links", "kind": "time", "task": "what-a-link-would-do", "tool": "igraph", "seconds": 0.7265675620001275, "status": "ok", "reps": 1, "note": "20 pages seeded"}
+{"case": "site-links", "kind": "time", "task": "what-a-link-would-do", "tool": "networkx", "seconds": 8.687582679005573, "status": "ok", "reps": 1, "note": "20 pages seeded"}
+{"case": "site-links", "kind": "time", "task": "profile", "tool": "bloodgraph", "seconds": 1.05139476901968, "status": "ok", "reps": 1, "note": "four measures, one pass over the file"}
+{"case": "shop-baskets", "kind": "time", "task": "load", "tool": "bloodgraph", "seconds": 0.48307637200923637, "status": "ok", "reps": 3, "note": ""}
+{"case": "shop-baskets", "kind": "time", "task": "load", "tool": "networkx", "seconds": 1.011113211978227, "status": "ok", "reps": 1, "note": ""}
+{"case": "shop-baskets", "kind": "time", "task": "load", "tool": "igraph", "seconds": 0.4070538919768296, "status": "ok", "reps": 1, "note": "from a space-separated copy"}
+{"case": "shop-baskets", "kind": "fact", "key": "products", "value": 4173, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "pairs", "value": 997542, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "orders", "value": 41937, "note": ""}
+{"case": "shop-baskets", "kind": "time", "task": "families", "tool": "bloodgraph", "seconds": 0.10027587198419496, "status": "ok", "reps": 3, "note": ""}
+{"case": "shop-baskets", "kind": "time", "task": "families", "tool": "bloodgraph-quality", "seconds": 0.11146701200050302, "status": "ok", "reps": 1, "note": ""}
+{"case": "shop-baskets", "kind": "time", "task": "families", "tool": "igraph", "seconds": 0.4996195129933767, "status": "ok", "reps": 3, "note": "without the weights, as ours"}
+{"case": "shop-baskets", "kind": "time", "task": "families", "tool": "networkx", "seconds": 6.6649190679891035, "status": "ok", "reps": 1, "note": "without the weights, as ours"}
+{"case": "shop-baskets", "kind": "time", "task": "families-weighted", "tool": "igraph", "seconds": 0.9197802029957529, "status": "ok", "reps": 3, "note": "using how often two products were bought together"}
+{"case": "shop-baskets", "kind": "fact", "key": "families", "value": 31, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "largest_family", "value": 1930, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "modularity_bloodgraph", "value": 0.1192752448633678, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "weighted_modularity_bloodgraph", "value": 0.14424534177732687, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "modularity_igraph", "value": 0.11704354760955617, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "weighted_modularity_igraph", "value": 0.14091038592596103, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "modularity_networkx", "value": 0.11872207658874188, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "weighted_modularity_networkx", "value": 0.14358178755993617, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "modularity_igraph_weighted", "value": 0.10120391868054097, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "weighted_modularity_igraph_weighted", "value": 0.16477164879692746, "note": ""}
+{"case": "shop-baskets", "kind": "fact", "key": "modularity_reported_by_bloodgraph", "value": 0.11927524486336785, "note": ""}
+{"case": "shop-baskets", "kind": "answer", "task": "families", "columns": ["Products in the family", "The four best-selling of them"], "rows": [[1930, "White Hanging Heart T-Light Holder, Jumbo Bag Red Retrospot, Regency Cakestand 3 Tier, Lunch Bag Red Retrospot"], [1181, "Lunch Bag Suki  Design, Lunch Bag Spaceboy Design, Lunch Bag  Black Skull., Small Popcorn Holder"], [832, "Lunch Bag Woodland, Red Retrospot Charlotte Bag, Charlotte Bag Suki Design, Plasters In Tin Spaceboy"], [131, "Chunky Silver Necklace Pastel Flowe, Carnival Bracelet, Ant Copper Lime Boudicca Bracelet, Turq+Red Boudicca Large Bracelet"], [16, "Flower Fairy Oil Burner Set Rose, Flower Fairy Oil Burner Set Summer, F.Fairy S/3 Candle/Glass  Rose, Blue Flock Glass Candleholder"], [12, "Silver/Mop Orbit Necklace, Gold M Pearl  Orbit Necklace, Gold/M.O.P Pendant Orbit Necklace, Silver M.O.P Orbit Drop Earrings"]], "note": ""}
+{"case": "shop-baskets", "kind": "answer", "task": "recommend", "columns": ["Holding this", "Bought with it most often", "Bought with it far more than with anything else"], "rows": [["Regency Cakestand 3 Tier", "White Hanging Heart T-Light Holder, Jumbo Bag Red Retrospot, Pack Of 72 Retrospot Cake Cases", "Regency Teapot Roses, Regency Sugar Bowl Green, Pink Regency Teacup And Saucer"], ["White Hanging Heart T-Light Holder", "Jumbo Bag Red Retrospot, Regency Cakestand 3 Tier, Lunch Bag Red Retrospot", "Candleholder Pink Hanging Heart, Red Hanging Heart T-Light Holder, Hanging Metal Heart Lantern"], ["Party Bunting", "White Hanging Heart T-Light Holder, Regency Cakestand 3 Tier, Jumbo Bag Red Retrospot", "Tea Time Party Bunting, Spotty Bunting, Blue Happy Birthday Bunting"], ["Strawberry Ceramic Trinket Box", "White Hanging Heart T-Light Holder, Jumbo Bag Red Retrospot, Regency Cakestand 3 Tier", "Choc Truffle Gold Trinket Pot, Sweetheart Ceramic Trinket Box, Pink Doughnut Trinket Pot"]], "note": "the second list divides by how much each product sells anyway"}
+{"case": "shop-baskets", "kind": "time", "task": "recommend-all", "tool": "bloodgraph", "seconds": 9.322847841976909, "status": "ok", "reps": 1, "note": "200 products"}
+{"case": "shop-baskets", "kind": "time", "task": "recommend-all", "tool": "igraph", "seconds": 11.37615469499724, "status": "ok", "reps": 1, "note": "200 products"}
+{"case": "shop-baskets", "kind": "time", "task": "recommend-all", "tool": "networkx", "seconds": 186.24933651500032, "status": "ok", "reps": 1, "note": "200 products"}
+{"case": "shop-baskets", "kind": "time", "task": "connectors", "tool": "bloodgraph", "seconds": 9.2667763660138, "status": "ok", "reps": 3, "note": "every product, exactly"}
+{"case": "shop-baskets", "kind": "time", "task": "connectors", "tool": "igraph", "seconds": 18.572916905017337, "status": "ok", "reps": 1, "note": "every product, exactly"}
+{"case": "shop-baskets", "kind": "time", "task": "connectors", "tool": "networkx", "seconds": 785.6762123650115, "status": "ok", "reps": 1, "note": "every product, exactly"}
+{"case": "shop-baskets", "kind": "answer", "task": "connectors", "columns": ["Product", "How often it stands on the way between two others"], "rows": [["White Hanging Heart T-Light Holder", 565164], ["Rex Cash+Carry Jumbo Shopper", 346161], ["Regency Cakestand 3 Tier", 128540], ["Assorted Colour Bird Ornament", 122784], ["Wooden Frame Antique White", 98074], ["Jumbo Bag Red Retrospot", 84015], ["Retrospot Tea Set Ceramic 11 Pc", 78125], ["Paper Chain Kit 50'S Christmas", 75695], ["Home Building Block Word", 74595], ["Pack Of 72 Retrospot Cake Cases", 73319]], "note": ""}
+{"case": "shop-baskets", "kind": "check", "what": "the same betweenness as NetworkX", "agrees": true, "detail": "largest difference 1e-09"}
+{"case": "shop-baskets", "kind": "check", "what": "as good a split into families as igraph and NetworkX", "agrees": true, "detail": "modularity, higher is better"}

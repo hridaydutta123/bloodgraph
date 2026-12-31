@@ -8,6 +8,13 @@ description: "Split a network into groups and measure how good the split is."
 score. With several threads, `louvain` and `label-prop` vary slightly between runs;
 [`--deterministic`](scale.md#the-same-answer-every-time) prevents that.
 
+!!! warning "Weights are ignored"
+
+    All three detectors use the links only, not their weights. If the weights carry the meaning
+    — how often two products were bought together, how strong a tie is — a weighted detector
+    elsewhere may find a better split. We measured that on a shop's orders in the
+    [retail use case](../usecases/shop.md#where-igraph-does-it-better).
+
 ## The three algorithms
 
 ```console

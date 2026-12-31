@@ -488,6 +488,7 @@ def jobs(graph, kind):
 
 MAKE = {f.__name__: f for f in (chart, summary, score, grid, datasets, panels, versus, single, scaling, jobs,
                                 nxgrid, nxtables, calctable)} | {"won": count_won}
+# the use-case markers are added at the end of this file
 
 
 def figure_card(name, title, text, code):
@@ -499,7 +500,14 @@ def figure_card(name, title, text, code):
             + f'    ```\n\n<p class="fig-files"><a href="../{at}.pdf" download>PDF</a><a href="../{at}.svg" download>SVG</a></p>\n\n</div>\n')
 
 
+INLINE = ("number", "seconds", "speedup")
+
+
 def on_page_markdown(md, page, config, files):
+    # Inline numbers must be put in before the markdown is rendered: a comment alone on a line
+    # would otherwise become a paragraph of its own.
+    md = re.sub(r"<!-- uc:(number|seconds|speedup)([\w\-. ]*) -->",
+                lambda m: UC_MAKE[m[1]](*m[2].split()), md)
     if "<!-- gallery -->" not in md:
         return md
     out = []
@@ -512,6 +520,8 @@ def on_page_markdown(md, page, config, files):
 
 def on_page_content(html, page, config, files):
     html = re.sub(r"<!-- bench:(\w+)([\w ]*) -->", lambda m: MAKE[m[1]](*m[2].split()), html)
+    html = re.sub(r"<!-- uc:(\w+)([\w\-. ]*) -->",
+                  lambda m: "" if m[1] in INLINE else UC_MAKE[m[1]](*m[2].split()), html)
     if not page.meta.get("template"):
         html = re.sub(r"<h1[^>]*>.*?</h1>", "", html, count=1, flags=re.S)
     return html
@@ -525,3 +535,260 @@ def on_post_build(config):
         f.write('<!doctype html><meta charset="utf-8"><title>Moved</title>'
                 '<link rel="canonical" href="../benchmarks/gpu/"><meta http-equiv="refresh" content="0; url=../benchmarks/gpu/#nvidias-networks">'
                 '<a href="../benchmarks/gpu/#nvidias-networks">This page has moved.</a>')
+
+
+# ---------------------------------------------------------------- use cases
+# bench/results/usecases.jsonl holds every measurement of the case studies. These markers put
+# them on the page, so a page can never claim a number that was not measured.
+UC = load("usecases.jsonl")
+UC_TOOLS = [("bloodgraph", "BloodGraph"), ("igraph", "igraph"), ("networkit", "NetworKit"),
+            ("networkx", "NetworkX"), ("pandas", "pandas")]
+UC_NAME = dict(UC_TOOLS)
+# case, title, the data, the question, the one task the case is built around, what that task does
+CASES = [
+    ("supply-chain", "A software supply chain", "Debian: 59,414 packages",
+     "If this package breaks, what else breaks?", "blast-radius-all", "every package answered"),
+    ("disease-genes", "Finding genes behind a disease", "STRING: 16,201 human proteins",
+     "Which genes should the lab try next?", "sweep", "259 diseases screened"),
+    ("fraud-triage", "Triaging suspicious payments", "Elliptic: 203,769 Bitcoin transactions",
+     "Which unlabelled payments deserve a look first?", "triage", "40 batches queued"),
+    ("city-streets", "The streets of a city", "Berlin: 251,322 junctions",
+     "Which streets carry the traffic that is only passing through?", "through-traffic",
+     "through traffic estimated"),
+    ("shop-baskets", "What a shop's customers buy together", "A UK gift shop: 41,937 orders",
+     "Which products belong on a shelf together?", "connectors", "every product ranked"),
+    ("site-links", "The internal links of a website", "Simple Wikipedia: 13.3M links",
+     "Which pages does your own linking push to the top?", "pagerank", "286,329 pages ranked"),
+]
+CASE_PAGE = {"fraud-triage": "fraud", "shop-baskets": "shop"}
+
+
+def uc_rows(case, kind):
+    return [r for r in UC if r["case"] == case and r["kind"] == kind]
+
+
+def uc_fact(case, key, default=None):
+    for r in uc_rows(case, "fact"):
+        if r["key"] == key:
+            return r["value"]
+    return default
+
+
+def uc_number(case, key, how="n"):
+    """<!-- uc:number CASE key [n|s|pct|x] --> one measured number, in the sentence."""
+    v = uc_fact(case, key)
+    if v is None:
+        return "?"
+    return {"n": lambda x: f"{round(x):,}", "s": seconds, "pct": lambda x: f"{x:.0%}",
+            "pct1": lambda x: f"{x:.1%}", "x": times, "f": lambda x: f"{x:.3f}",
+            "sci": lambda x: f"{x:.0e}".replace("e-0", " in 10^").replace("e-", " in 10^"),
+            "small": lambda x: f"{x:.2g}"}[how](v)
+
+
+def uc_time(case, task, tool):
+    for r in uc_rows(case, "time"):
+        if r["task"] == task and r["tool"] == tool:
+            return r
+    return None
+
+
+def uc_speedup(case, task, against="networkx", how="x"):
+    """How many times faster BloodGraph was than one other tool at one task."""
+    mine, other = uc_time(case, task, "bloodgraph"), uc_time(case, task, against)
+    if not mine or not other or not mine["seconds"] or not other["seconds"]:
+        return "?"
+    return times(other["seconds"] / mine["seconds"])
+
+
+def uc_times(case, *tasks):
+    """<!-- uc:times CASE task [task ...] --> a bar panel per task."""
+    titles = {r["task"]: r["task"] for r in uc_rows(case, "time")}
+    out = []
+    for task in (tasks or list(dict.fromkeys(r["task"] for r in uc_rows(case, "time")))):
+        rows = [r for r in uc_rows(case, "time") if r["task"] == task]
+        if not rows:
+            continue
+        items, notes = [], {}
+        for tool, _ in UC_TOOLS:
+            r = next((x for x in rows if x["tool"] == tool), None)
+            if r is None:
+                continue
+            notes[tool] = r.get("note", "")
+            items.append((tool, r["seconds"], "cannot do it" if r["status"] == "n/a" else
+                          "over the limit" if r["status"] == "timeout" else "not run"))
+        if not any(v for _, v, _ in items):
+            continue
+        out.append(uc_bars(TASKS.get(task, titles[task]), items, notes))
+    return '<div class="bench bench-2 uc-times">' + "".join(out) + "</div>"
+
+
+def uc_bars(title, items, notes):
+    top = max(v for _, v, _ in items if v is not None)
+    ours = next((v for k, v, _ in items if k == "bloodgraph"), None)
+    out = [f'<div class="bench-panel"><h3>{title}</h3>']
+    for tool, v, missing in items:
+        us = " is-us" if tool == "bloodgraph" else ""
+        note = notes.get(tool, "")
+        if v is None:
+            out.append(f'<div class="bench-row" title="{h.escape(note)}"><span class="who">{UC_NAME[tool]}</span>'
+                       f'<span class="track"></span><span class="val">{missing}</span></div>')
+            continue
+        tip = f"{UC_NAME[tool]}: {seconds(v)}" + (f", {times(v / ours)} BloodGraph's time" if not us and ours else "")
+        tip += f" — {note}" if note else ""
+        out.append(f'<div class="bench-row{us}" title="{h.escape(tip)}"><span class="who">{UC_NAME[tool]}</span>'
+                   f'<span class="track"><span class="fill" style="width:{100 * v / top:.2f}%"></span></span>'
+                   f'<span class="val">{seconds(v)}</span></div>')
+    return "".join(out) + "</div>"
+
+
+TASKS = {
+    "load": "Read the file",
+    "blast-radius-all": "What breaks, for every package",
+    "articulation": "Packages that hold it together",
+    "kcore": "How deep each package sits",
+    "sweep": "259 diseases, start to finish",
+    "triage": "Rank the payments in 40 batches",
+    "features": "Five measures of every transaction",
+    "distances-from-one": "Driving times from 20 depots",
+    "through-traffic": "Streets that carry through traffic",
+    "cut-junctions": "Junctions that would cut the map",
+    "families": "Split the catalogue into families",
+    "families-weighted": "The same, using the weights",
+    "recommend-all": "What goes with it, for 200 products",
+    "connectors": "Products that connect the rest",
+    "pagerank": "Rank every page",
+    "orphans": "Pages nothing links to",
+    "hops-from-home": "Clicks from the front page",
+    "what-a-link-would-do": "What a new link would do",
+    "profile": "Five measures in one pass",
+}
+
+
+def uc_answer(case, task):
+    """<!-- uc:answer CASE task --> the real output of the commands on the page."""
+    r = next((x for x in uc_rows(case, "answer") if x["task"] == task), None)
+    if r is None:
+        return ""
+    head = "".join(f"<th>{h.escape(str(c))}</th>" for c in r["columns"])
+    body = "".join("<tr>" + "".join(f"<td>{h.escape(str(c))}</td>" for c in row) + "</tr>" for row in r["rows"])
+    note = f'<p class="note">{h.escape(r["note"])}</p>' if r.get("note") else ""
+    return f'<div class="uc-answer"><table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>{note}</div>'
+
+
+def uc_checks(case):
+    """<!-- uc:checks CASE --> what was compared with the established tools, and whether it matched."""
+    rows = uc_rows(case, "check")
+    if not rows:
+        return ""
+    out = []
+    for r in rows:
+        mark = "uc-yes" if r["agrees"] else "uc-no"
+        word = "matches" if r["agrees"] else "differs"
+        detail = f' <small>{h.escape(r["detail"])}</small>' if r.get("detail") else ""
+        out.append(f'<li class="{mark}"><span class="uc-mark">{word}</span>{h.escape(r["what"])}{detail}</li>')
+    return f'<ul class="uc-checks">{"".join(out)}</ul>'
+
+
+def uc_cards(where="usecases"):
+    """<!-- uc:cards [home] --> the overview: one card per case."""
+    at = "" if where == "usecases" else "usecases/"
+    out = []
+    for case, title, data, question, task, what in CASES:
+        out.append(f'<a href="{at}{CASE_PAGE.get(case, case)}/"><strong>{title}</strong>'
+                   f'<small>{question}</small><span class="uc-data">{data}</span>'
+                   f'{uc_headline(case, task, what)}</a>')
+    return f'<div class="uc-cards">{"".join(out)}</div>'
+
+
+def uc_headline(case, task, what):
+    """The card's number: the case's own task, and how the usual tools did on it."""
+    mine = uc_time(case, task, "bloodgraph")
+    if not mine or not mine["seconds"]:
+        return ""
+    others = [(r["seconds"], t) for r, t in ((uc_time(case, task, t), t) for t in ("igraph", "networkx"))
+              if r and r["seconds"]]
+    line = f'<span class="uc-win">{seconds(mine["seconds"])}, {what}</span>'
+    if not others:
+        return line + '<span class="uc-vs">igraph and NetworkX cannot do this one</span>'
+    best, who = min(others)
+    x = best / mine["seconds"]
+    verdict = (f"{times(x)} faster than {UC_NAME[who]}" if x > 1.05 else
+               f"level with {UC_NAME[who]}" if x > 0.95 else
+               f"{UC_NAME[who]} does it in {seconds(best)}")
+    return line + f'<span class="uc-vs">{verdict}</span>'
+
+
+def uc_best_line(case):
+    """The biggest measured gap of a case against the usual tools."""
+    best, what = None, ""
+    for r in uc_rows(case, "time"):
+        if r["tool"] != "bloodgraph" or not r["seconds"] or r["task"] == "load":
+            continue
+        for other in ("networkx", "igraph"):
+            o = uc_time(case, r["task"], other)
+            if o and o["seconds"]:
+                x = o["seconds"] / r["seconds"]
+                if best is None or x > best:
+                    best, what = x, f"{times(x)} faster than {UC_NAME[other]}: {TASKS.get(r['task'], r['task']).lower()}"
+    return what
+
+
+def uc_summary():
+    """<!-- uc:summary --> the four numbers at the top of the overview."""
+    tools = {"networkx": [], "igraph": []}
+    for case, *_ in CASES:
+        for r in uc_rows(case, "time"):
+            if r["tool"] != "bloodgraph" or not r["seconds"]:
+                continue
+            for other in tools:
+                o = uc_time(case, r["task"], other)
+                if o and o["seconds"]:
+                    tools[other].append(o["seconds"] / r["seconds"])
+    checks = [r for case, *_ in CASES for r in uc_rows(case, "check")]
+    if not checks:
+        return ""
+    cells = [(str(len(CASES)), "fields, real public data"),
+             (times(statistics.median(tools["networkx"])), "faster than NetworkX, middle task"),
+             (times(statistics.median(tools["igraph"])), "faster than igraph, middle task"),
+             (f"{sum(r['agrees'] for r in checks)}/{len(checks)}", "answers matched the usual tools")]
+    return '<div class="kpis">' + "".join(
+        f'<div class="stat"><span class="n">{n}</span><span class="l">{l}</span></div>' for n, l in cells) + "</div>"
+
+
+def uc_table():
+    """<!-- uc:table --> every measured task of every case, in one table."""
+    out = ['<div class="heat-wrap"><table class="heat uc-all"><thead><tr><th scope="col">Case</th>'
+           '<th scope="col">Task</th><th scope="col">BloodGraph</th><th scope="col">igraph</th>'
+           '<th scope="col">NetworkX</th></tr></thead><tbody>']
+    for case, title, *_ in CASES:
+        tasks = list(dict.fromkeys(r["task"] for r in uc_rows(case, "time")))
+        for i, task in enumerate(tasks):
+            mine = uc_time(case, task, "bloodgraph")
+            if not mine or not mine["seconds"]:
+                continue
+            cells = []
+            for tool in ("bloodgraph", "igraph", "networkx"):
+                r = uc_time(case, task, tool)
+                if r is None:
+                    cells.append('<td class="h-none">not run</td>')
+                elif r["seconds"] is None:
+                    cells.append(f'<td class="h-none">{"cannot do it" if r["status"] == "n/a" else r["status"]}</td>')
+                else:
+                    x = r["seconds"] / mine["seconds"]
+                    cls = "" if tool == "bloodgraph" else (
+                        "h-loss" if x < 0.95 else "h-tie" if x <= 1.05 else f"h{sum(x >= s for s in STEPS)}")
+                    label = seconds(r["seconds"]) + ("" if tool == "bloodgraph" else f"<br><small>{times(x)}</small>")
+                    cells.append(f'<td class="{cls}">{label}</td>')
+            first = f'<th scope="row" rowspan="{len(tasks)}">{title}</th>' if i == 0 else ""
+            out.append(f'<tr>{first}<td class="uc-task">{TASKS.get(task, task)}</td>{"".join(cells)}</tr>')
+    return "".join(out) + "</tbody></table></div>"
+
+
+def uc_seconds(case, task, tool="bloodgraph"):
+    """<!-- uc:seconds CASE task [tool] --> one measured time, in the sentence."""
+    r = uc_time(case, task, tool)
+    return seconds(r["seconds"]) if r and r["seconds"] else "?"
+
+
+UC_MAKE = {"times": uc_times, "seconds": uc_seconds, "answer": uc_answer, "checks": uc_checks, "cards": uc_cards,
+           "summary": uc_summary, "table": uc_table, "number": uc_number, "speedup": uc_speedup}

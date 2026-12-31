@@ -3,7 +3,7 @@
 <img src="docs/img/readme-hero.svg" alt="BloodGraph: understand huge networks in seconds" width="100%">
 
 Find the influencers, communities and weak points in networks with millions of
-connections. **83 commands in a single 1.4 MB file**, written in
+connections. **83 commands in a single 1.9 MB file**, written in
 [Blood](https://blood-lang.org), with nothing else to install.
 
 [![CI](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml/badge.svg)](https://github.com/hridaydutta123/bloodgraph/actions/workflows/ci.yml)
@@ -12,7 +12,7 @@ connections. **83 commands in a single 1.4 MB file**, written in
 [![Tests](https://img.shields.io/badge/unit%20tests-115%2F115-brightgreen)](#correctness--validation)
 [![Platform](https://img.shields.io/badge/platform-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)](#installation)
 
-[Installation](#installation) · [Quick start](#quick-start) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Figures](#figures-for-your-paper) · [Benchmarks](#benchmarks) · [Correctness](#correctness--validation) · [Contributing](#contributing)
+[Installation](#installation) · [Quick start](#quick-start) · [Docs site](https://hridaydutta123.github.io/bloodgraph/) · [Commands](docs/COMMANDS.md) · [Figures](#figures-for-your-paper) · [Use cases](#what-people-use-it-for) · [Benchmarks](#benchmarks) · [Correctness](#correctness--validation) · [Contributing](#contributing)
 
 </div>
 
@@ -167,6 +167,28 @@ Fenwick tree), Erdős–Rényi, Watts–Strogatz, stochastic block model,
 configuration model, complete, star, grid, random regular.
 
 Every command on one page: **[docs/COMMANDS.md](docs/COMMANDS.md)**.
+
+## What people use it for
+
+Six questions people in six fields really ask, each answered on public data from start to
+finish, and timed against the tool that field uses today. Where another tool wins, the page
+says so.
+
+<!-- usecases:start -->
+
+| Field | The question | BloodGraph | Best of igraph / NetworkX |
+|---|---|---:|---:|
+| [Software](https://hridaydutta123.github.io/bloodgraph/usecases/supply-chain/) | What breaks if this package breaks, for all 59,414 | **0.95 s** | 0.23 s <sub>igraph</sub> |
+| [Biology](https://hridaydutta123.github.io/bloodgraph/usecases/disease-genes/) | Rank candidate genes for 259 diseases | **19.1 s** | 56.4 s <sub>NetworkX</sub> |
+| [Finance](https://hridaydutta123.github.io/bloodgraph/usecases/fraud/) | Queue the payments around known criminal ones | **1.24 s** | 2.74 s <sub>igraph</sub> |
+| [Cities](https://hridaydutta123.github.io/bloodgraph/usecases/city-streets/) | Find the streets carrying through traffic | **1.77 s** | 110 s <sub>NetworkX</sub> |
+| [Retail](https://hridaydutta123.github.io/bloodgraph/usecases/shop/) | Rank the products that connect the catalogue | **9.27 s** | 18.6 s <sub>igraph</sub> |
+| [Web](https://hridaydutta123.github.io/bloodgraph/usecases/site-links/) | Rank every page of a 13-million-link site | **0.73 s** | 0.73 s <sub>igraph</sub> |
+
+<!-- usecases:end -->
+
+Each case also checks its answers against NetworkX or igraph, and prints the comparison.
+**[All six use cases](https://hridaydutta123.github.io/bloodgraph/usecases/)**
 
 ## Benchmarks
 

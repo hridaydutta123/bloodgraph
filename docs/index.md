@@ -24,6 +24,16 @@ hide:
 
 <p class="more" markdown>Time to finish; shorter is better. Bars are scaled per analysis. Intel i7-14700, com-LiveJournal. [See every result](benchmarks/index.md)</p>
 
+## Six questions, six fields
+
+<p class="lead">Not benchmarks on famous datasets: real questions, public data, and the answer
+end to end. Each one is timed against the tool that field uses today, and says where that tool
+wins.</p>
+
+<!-- uc:cards home -->
+
+<p class="more" markdown>[See how each one was measured](usecases/index.md)</p>
+
 ## From raw data to finished figure
 
 <p class="lead">One tool replaces the scripts, notebooks and converters in between.</p>
@@ -98,4 +108,5 @@ MIT licensed. Use it in research, in products and at work.
 [**Take the tour** Explore a 100,000-node network step by step.](tutorials/quickstart.md)
 [**Read the guide** Learn which analysis answers your question.](userguide/ingest.md)
 [**See the gallery** Figures you can make with a single command.](gallery.md)
+[**Read a use case** How six fields use it, with the timings.](usecases/index.md)
 </div>
