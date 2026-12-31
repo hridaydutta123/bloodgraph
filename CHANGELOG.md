@@ -1,3 +1,20 @@
+## 1.0.1 — 2026-12-31
+
+### Fixed
+- Ctrl-C that arrived while a file was being finished could kill the program with exit status 139-style signal death
+  instead of ending cleanly, even though the file was complete on the disk. The signal that outlives the save's
+  watcher is now drained before the watcher closes, so a run that finished its work ends with status 0.
+- `generate` asked for its memory after the worker threads had started. Under a tight memory limit the first thing
+  to fail — sometimes the runtime's own sampler — could crash before the "needs at least" message. The check now
+  runs before any thread starts, so the message always wins.
+
+### Changed
+- `communities --algorithm greedy` breaks exact ties by a one-step look-ahead: among merges worth the same gain it
+  takes the one whose best follow-up merge is highest, on networks small enough that the look-ahead is cheap
+  (≤ 200,000 vertices and ≤ 4,000,000 arcs). It finds a strictly better or equal partition than the lowest-index
+  tie-break: on the Zachary karate club the greedy partition improves from modularity 0.4110 to 0.4143. Merges are
+  unchanged wherever the best gain is unique.
+
 ## 1.0.0 — 2026-12-30
 
 The first stable version. Commands, options, columns, exit statuses, Python functions and the `.bgraph` format

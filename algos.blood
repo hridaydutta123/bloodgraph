@@ -3716,6 +3716,79 @@ pub fn greedy_modularity(g: view bloodgraph.graph.Graph) -> Vec<u64> fails { std
         if gain.to_bits() != top.0 {
             continue;
         }
+        // An exact tie with the next candidate means several merges are equally good right
+        // now, and which one is taken decides where the greedy ends up. Among the merges
+        // worth this same gain, take the one whose best follow-up merge is highest. Asked
+        // only on graphs small enough that the look-ahead is cheap; bigger ones keep the
+        // lowest-index pair, which is what happens below when the scan finds one candidate.
+        let ci2: u64 = ci;
+        let cj2: u64 = cj;
+        if queue.len() > 1 {
+            let tied = match queue.peek_view() {
+                .Some(s) => s.0 == top.0,
+                .None => false,
+            };
+            if tied && n <= 200000 && (n.to_f64() * g.m.to_f64()) <= 4000000.0 {
+                let cands: Vec<(u64, u64)> = Vec.new<(u64, u64)>();
+                for v in 0..n {
+                    for w in links[v].keys_view() {
+                        if w > v {
+                            let d = links[v].get(w)? / m - a[v] * a[w] / (2.0 * m * m);
+                            if d.to_bits() == gain.to_bits() {
+                                cands.push((v, w));
+                            }
+                        }
+                    }
+                }
+                if cands.len() > 1 {
+                    cands.sort();
+                    let most = std.num.min(cands.len(), 64);
+                    let best_f: f64 = -1.0;
+                    for k in 0..most {
+                        let x = cands.get(k)?.0;
+                        let y = cands.get(k)?.1;
+                        let mine: Vec<std.Map<u64, f64>> = Vec.with_capacity<std.Map<u64, f64>>(n);
+                        for v in 0..n {
+                            mine.push(links[v].clone());
+                        }
+                        let ma: Vec<f64> = a.view_of().to_vec();
+                        let moved = Vec.new<(u64, f64)>();
+                        for w in mine[y].keys_view() {
+                            moved.push((w, mine[y].get(w)?));
+                        }
+                        for e in moved.view_of() {
+                            let w = e.0;
+                            mine[w].remove(y);
+                            if w != x {
+                                let sum = e.1 + (if mine[x].contains(w) { mine[x].get(w)? } else { 0.0 });
+                                mine[x].insert(w, sum);
+                                mine[w].insert(x, sum);
+                            }
+                        }
+                        ma[x] += ma[y];
+                        let f: f64 = 0.0;
+                        for v in 0..n {
+                            let av = ma[v];
+                            for w in mine[v].keys_view() {
+                                if w > v {
+                                    let d = mine[v].get(w)? / m - av * ma[w] / (2.0 * m * m);
+                                    if d > f {
+                                        f = d;
+                                    }
+                                }
+                            }
+                        }
+                        if f > best_f {
+                            best_f = f;
+                            ci2 = x;
+                            cj2 = y;
+                        }
+                    }
+                }
+            }
+        }
+        let ci = ci2;
+        let cj = cj2;
         into[cj] = ci;
         let moved = Vec.new<(u64, f64)>();
         for w in links[cj].keys_view() {

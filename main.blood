@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 1.0.0";
+pub const VERSION: str = "bloodgraph 1.0.1";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }
@@ -823,6 +823,16 @@ fn cmd_import(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock,
     0
 }
 
+// The memory a generated network will take. Every vertex takes 8 bytes and every link at least
+// 4. Asked before the worker threads start, so that with too little memory the answer is the
+// message, not whatever breaks first.
+fn generate_room(p: view Parsed) needs { std.sys.Fs } fails { std.sys.IoError } {
+    let made = p.opts.model;
+    let each = if made == "" || made == "barabasi-albert" || made == "random-regular" || made == "watts-strogatz" { std.num.min(p.opts.m, std.u32.MAX.to_u64()) } else { 0 };
+    let vertices = std.num.min(p.opts.nodes, 1000000000000);
+    bloodgraph.memory.room("this network", vertices * std.num.min(8 + each * 4, 1000000))?;
+}
+
 fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Clock, std.tasks.Tasks, std.sys.Process } fails { CliErr, std.sys.IoError, bloodgraph.import.ImportError, bloodgraph.graph.IoError, std.NotFound, std.Malformed } {
     let out = if p.opts.out == "" { "graph.bgraph" } else { p.opts.out };
     let made = p.opts.model;
@@ -833,9 +843,7 @@ fn cmd_generate(p: Parsed) -> u8 needs { std.sys.Fs, std.sys.Stdio, std.sys.Cloc
         usage("a complete network of ${p.opts.nodes} vertices has ${p.opts.nodes.to_f64() * (p.opts.nodes.to_f64() - 1.0)} arcs. The limit is 100000 vertices")?;
     }
     // every vertex takes 8 bytes and every link at least 4
-    let each = if made == "" || made == "barabasi-albert" || made == "random-regular" || made == "watts-strogatz" { std.num.min(p.opts.m, std.u32.MAX.to_u64()) } else { 0 };
-    let vertices = std.num.min(p.opts.nodes, 1000000000000);
-    bloodgraph.memory.room("this network", vertices * std.num.min(8 + each * 4, 1000000))?;
+    generate_room(p)?;
     let t = std.time.Timer.start();
     let g = if p.opts.model == "watts-strogatz" {
         bloodgraph.generate.watts_strogatz(p.opts.nodes, p.opts.m, p.opts.prob, p.opts.seed)?
@@ -3023,6 +3031,11 @@ fn outcome(args: Vec<str>, loaded: bool, g: view bloodgraph.graph.Graph, mut gi:
             answer(p, g, mut gi)?
         } else {
             if p.opts.out != "" || p.cmd == "generate" {
+                if p.cmd == "generate" {
+                    // Before any thread starts: under a tight memory limit the answer must
+                    // be the message, not whatever breaks first among the worker stacks.
+                    generate_room(p)?;
+                }
                 bloodgraph.files.shield();
             }
             run(p)?

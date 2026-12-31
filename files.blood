@@ -127,7 +127,20 @@ pub fn put(path: str, bytes: [u8]) needs { std.sys.Fs, std.sys.Process, std.sys.
         let part = std.path.join_in(std.path.host_flavor(), dir, ".$leaf$MARK${std.sys.Process.pid()}");
         try {
             fill(part, mode, bytes)?;
+            // The bytes are on the disk and about to take their name. A Ctrl-C sent while
+            // the write was finishing stays pending on fill's watcher, and unblocking the
+            // signal when it closes would kill the program with a complete file on the
+            // disk. Watch through the rename, drain what arrived, and only then close:
+            // from here on the work is done, so the run ends cleanly either way.
             std.sys.Fs.rename(part, real)?;
+            let watch: Option<std.sys.SignalWatcher> = try { .Some(std.sys.Signals.open([std.sys.Signal.Int, std.sys.Signal.Term].to_vec())?) } catch { _ => .None };
+            match watch {
+                .Some(w) => {
+                    let _stop = asked(w);
+                    try { std.sys.Signals.close(move w)?; } catch { _ => {} }
+                },
+                .None => {},
+            }
         } catch {
             std.sys.IoError { path: _, kind: .Other { code: 38 } } => {
                 // ENOSYS: signals cannot be watched here, so save without that
