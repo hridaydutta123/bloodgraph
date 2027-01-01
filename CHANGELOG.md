@@ -1,3 +1,20 @@
+## 1.1.0 — 2027-01-01
+
+### Added
+- The Python package covers every analysis command. 38 new methods on `Graph`: the distance metrics
+  (`radius`, `eccentricity`, `center`, `periphery`, `average_path_length`, `wiener_index`,
+  `small_world`, `efficiency`, `efficiency_per_vertex`, `spectral_radius`), weighted and directed
+  structure (`dijkstra`, `max_flow`, `mst`, `strength`, `constraint`, `average_neighbor_degree`,
+  `assortativity`, `rich_club`, `degree_distribution`, `powerlaw_fit`, `dyad_census`,
+  `triad_census`, `strong_components`, `has_cycle`, `articulation`, `bridges`, `edges`,
+  `neighbors`), the partition and cover problems (`coloring`, `independent_set`, `matching`,
+  `vertex_cover`, `bipartite`), the community scores (`conductance`, `coverage`,
+  `modularity_score`), and links (`link_score`, `robustness`, `layout`). Each is tested against
+  NetworkX or the command line itself, on graphs with named and tuple vertices, isolated vertices,
+  and both directions.
+- 73 Python functions are now part of the [stability promise](https://hridaydutta123.github.io/bloodgraph/reference/stability/),
+  recorded by `bench/interface.py`.
+
 ## 1.0.1 — 2026-12-31
 
 ### Fixed

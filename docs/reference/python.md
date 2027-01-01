@@ -50,6 +50,41 @@ All return `{vertex: score}`.
 | `g.distances(source, threads=1)` | `{vertex: steps}` for every vertex it can reach |
 | `g.reachable(source, threads=1)` | a set |
 | `g.shortest_path(source, target)` | a list of vertices, or `None` |
+| `g.dijkstra(source, threads=1)` | `{vertex: weighted distance}` |
+| `g.max_flow(source, target)` | the largest flow, on a directed graph |
+| `g.mst()` | `{"total_weight": w, "tree_edges": m}` |
+| `g.radius()`, `g.average_path_length()`, `g.wiener_index()`, `g.spectral_radius()` | a number, on a connected graph where it needs one |
+| `g.eccentricity()` | `{vertex: farthest distance}` |
+| `g.center()`, `g.periphery()` | a list of vertices |
+| `g.small_world()` | `{"sigma": ..., "clustering": ..., "clustering_ER": ..., "path_length": ..., "path_ER": ...}` |
+| `g.efficiency()` | `{"global_efficiency": ..., "local_efficiency_mean": ...}` |
+| `g.efficiency_per_vertex()` | `{vertex: local efficiency}` |
+| `g.neighbors(v)` | a list of vertices |
+| `g.edges()` | every edge once, as `(source, target)` pairs |
+| `g.strong_components()` | how many strongly connected components |
+| `g.has_cycle()` | true or false |
+| `g.articulation()` | the vertices whose removal disconnects the graph |
+| `g.bridges()` | the edges whose removal disconnects them, as pairs |
+| `g.layout(threads=1, deterministic=False)` | `{vertex: (x, y)}` for drawing |
+| `g.strength()` | `{vertex: the sum of its edge weights}` |
+| `g.average_neighbor_degree()` | `{vertex: the mean degree of its neighbors}` |
+| `g.constraint()` | `{vertex: Burt's constraint}` |
+| `g.assortativity()` | the correlation of the degrees at the two ends of an edge |
+| `g.rich_club()` | `{k: the density among vertices of degree >= k}` |
+| `g.degree_distribution()` | `{degree: how many vertices have it}` |
+| `g.powerlaw_fit()` | `{"gamma": ..., "d_min": ..., "n_tail": ..., "ks_stat": ...}` |
+| `g.dyad_census()` | `{"mutual": ..., "asymmetric": ..., "null": ...}` on a directed graph |
+| `g.triad_census()` | `{triad: count}`, the 16 MAN types, on a directed graph |
+| `g.coloring()` | `{vertex: color}`, greedy first-fit, proper by construction |
+| `g.independent_set()` | a maximal independent set |
+| `g.matching()` | a maximal matching, as `(source, target)` pairs |
+| `g.vertex_cover()` | a vertex cover at most twice the optimum |
+| `g.bipartite()` | true if the vertices split into two sides with edges only across |
+| `g.conductance(threads=1)` | `{community: its conductance}` |
+| `g.coverage(threads=1)` | the fraction of edges that stay inside communities |
+| `g.modularity_score(per_community=False, threads=1)` | `{"modularity_q": ..., "num_communities": ...}`, with `"communities"` rows too when `per_community=True` |
+| `g.link_score(v, w)` | `{"common_neighbors": ..., "jaccard": ..., "adamic_adar": ..., "resource_allocation": ..., "preferential_attachment": ...}` for one pair |
+| `g.robustness(strategy="degree", threads=1, deterministic=False)` | a list of `{"removed_pct": ..., "lcc_fraction": ...}` rows; `strategy` is `"betweenness"` or `"random"` too |
 
 ## Communities
 

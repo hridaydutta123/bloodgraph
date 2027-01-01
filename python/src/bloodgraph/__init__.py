@@ -315,6 +315,24 @@ class Graph:
         rows = {r["metric"]: r["value"] for r in self.run(command, **flags)}
         return rows if key is None else rows[key]
 
+    def _dict(self, command, column=None, **flags):
+        """{vertex: the named column} from rows that name a vertex."""
+        names = self._all_names()
+        if column is None:
+            column = command.replace("_", "-")
+        return {names[int(r["vertex"])]: r[column] for r in self.run(command, **flags)}
+
+    def _named(self, command, **flags):
+        """[vertex] from rows that name one in a vertex column."""
+        names = self._all_names()
+        return [names[int(r["vertex"])] for r in self.run(command, **flags)]
+
+    def _flagged(self, command):
+        """[vertex] where the command's membership column is set."""
+        names = self._all_names()
+        return [names[int(r["vertex"])] for r in self.run(command, membership=True) if r[command]]
+
+
     # ---- centrality: {vertex: score}
 
     def degree(self):
@@ -462,6 +480,187 @@ class Graph:
         if "path" not in r:
             return None
         return [self._name(v) for v in str(r["path"]).split(" -> ")]
+
+    def dijkstra(self, source, *, threads=1):
+        """{vertex: weighted distance from source}."""
+        return self._dict("dijkstra", "distance", from_=self._id(source), threads=threads)
+
+    def max_flow(self, source, target):
+        """The largest flow from source to target, on a directed graph."""
+        return self._value("max-flow", "max_flow", from_=self._id(source), to=self._id(target))
+
+    def mst(self):
+        """{"total_weight": w, "tree_edges": m} of a minimum spanning tree or forest."""
+        rows = self._value("mst")
+        return {"total_weight": rows["total_weight"], "tree_edges": int(rows["tree_edges"])}
+
+    # ---- structure: distances and layout of the whole graph
+
+    def radius(self):
+        return self._value("radius", "radius")
+
+    def eccentricity(self):
+        """{vertex: its farthest distance} on a connected graph."""
+        return self._dict("eccentricity", "eccentricity")
+
+    def center(self):
+        """The vertices of minimum eccentricity."""
+        return self._named("center")
+
+    def periphery(self):
+        """The vertices of maximum eccentricity."""
+        return self._named("periphery")
+
+    def average_path_length(self):
+        return self._value("average-path-length", "avg_path_length")
+
+    def wiener_index(self):
+        """The sum of shortest-path distances over all vertex pairs."""
+        return self._value("wiener-index", "wiener_index")
+
+    def spectral_radius(self):
+        """The largest eigenvalue of the adjacency matrix."""
+        return self._value("spectral-radius", "spectral_radius")
+
+    def small_world(self):
+        """{sigma, clustering, clustering_ER, path_length, path_ER}: sigma above 1 is small-world."""
+        return self._value("small-world")
+
+    def efficiency(self):
+        """{"global_efficiency": g, "local_efficiency_mean": m}."""
+        return self._value("efficiency")
+
+    def efficiency_per_vertex(self):
+        """{vertex: local efficiency}."""
+        return self._dict("efficiency-per-vertex", "local_efficiency")
+
+    def neighbors(self, v):
+        """The vertices with an edge to or from v."""
+        names = self._all_names()
+        return [names[int(r["neighbor"])] for r in self.run("neighbors", from_=self._id(v))]
+
+    def edges(self):
+        """Every edge once, as (source, target) pairs."""
+        names = self._all_names()
+        return [(names[int(r["source"])], names[int(r["target"])]) for r in self.run("edges")]
+
+    def strong_components(self):
+        """How many strongly connected components there are."""
+        return int(self._value("strongly-connected", "strong_components"))
+
+    def has_cycle(self):
+        return self._value("has-cycle", "has_cycle") == "yes"
+
+    def articulation(self):
+        """The vertices whose removal disconnects the graph."""
+        return self._named("articulation")
+
+    def bridges(self):
+        """The edges whose removal disconnects the graph, as (source, target) pairs."""
+        names = self._all_names()
+        return [(names[int(r["source"])], names[int(r["target"])]) for r in self.run("bridges")]
+
+    def layout(self, *, threads=1, deterministic=False):
+        """{vertex: (x, y)} coordinates for drawing."""
+        names, xs, ys = self._columns("layout", threads=threads, deterministic=deterministic)[:3]
+        return dict(zip(names, zip(xs, ys)))
+
+    # ---- structure: degrees and tails
+
+    def strength(self):
+        """{vertex: the sum of its edge weights} on a weighted graph."""
+        return self._dict("strength", "strength")
+
+    def average_neighbor_degree(self):
+        """{vertex: the mean degree of its neighbors}."""
+        return self._dict("average-neighbor-degree", "avg_neighbor_degree")
+
+    def constraint(self):
+        """{vertex: Burt's constraint, how redundant its ties are}."""
+        return self._dict("constraint", "constraint")
+
+    def assortativity(self):
+        """The correlation of the degrees at the two ends of an edge."""
+        return self._value("assortativity", "assortativity")
+
+    def rich_club(self):
+        """{k: the density among vertices of degree >= k}."""
+        return {int(r["k"]): r["phi"] for r in self.run("rich-club")}
+
+    def degree_distribution(self):
+        """{degree: how many vertices have it}."""
+        return {int(r["degree"]): int(r["count"]) for r in self.run("degree-distribution")}
+
+    def powerlaw_fit(self):
+        """{gamma, d_min, n_tail, ks_stat} of a power law fitted to the degree tail."""
+        return self._value("powerlaw-fit")
+
+    # ---- structure: counts
+
+    def dyad_census(self):
+        """{mutual, asymmetric, null} on a directed graph."""
+        return self._value("dyad-census")
+
+    def triad_census(self):
+        """{triad: count} on a directed graph, the 16 MAN triangle types."""
+        return {str(r["triad"]): int(r["count"]) for r in self.run("triad-census")}
+
+    # ---- partition and cover problems
+
+    def coloring(self):
+        """{vertex: color}; greedy first-fit over descending degree, proper by construction."""
+        return self._dict("coloring", "coloring", membership=True)
+
+    def independent_set(self):
+        """A maximal independent set."""
+        return self._flagged("independent-set")
+
+    def matching(self):
+        """A maximal matching, as (source, target) pairs."""
+        names = self._all_names()
+        mate = {}
+        for r in self.run("matching", membership=True):
+            if isinstance(r["matching"], int):
+                mate[int(r["vertex"])] = r["matching"]
+        return [(names[a], names[b]) for a, b in sorted(mate.items()) if a < b]
+
+    def vertex_cover(self):
+        """A vertex cover at most twice the optimum."""
+        return self._flagged("vertex-cover")
+
+    def bipartite(self):
+        """True if the vertices split into two sides with edges only across."""
+        return self._value("bipartite", "bipartite") == "yes"
+
+    # ---- communities: how good they are
+
+    def conductance(self, *, threads=1):
+        """{community: its conductance} for the communities of `communities()`."""
+        return {int(r["community"]): r["conductance"] for r in self.run("conductance", threads=threads)}
+
+    def coverage(self, *, threads=1):
+        """The fraction of edges that stay inside communities."""
+        return self._value("coverage", "coverage", threads=threads)
+
+    def modularity_score(self, *, per_community=False, threads=1):
+        """{"modularity_q": q, "num_communities": k}; with per_community=True also
+        {"communities": [{community, size, internal_arcs, q_contribution}]}."""
+        out = self._value("modularity-score", threads=threads)
+        if per_community:
+            out["communities"] = self.run("modularity-score", per_community=True, threads=threads)
+        return out
+
+    # ---- links and what if
+
+    def link_score(self, v, w):
+        """{common_neighbors, jaccard, adamic_adar, resource_allocation,
+        preferential_attachment} for one pair."""
+        return self._value("link-score", from_=self._id(v), to=self._id(w))
+
+    def robustness(self, *, strategy="degree", threads=1, deterministic=False):
+        """[{removed_pct, lcc_fraction}]: how much of the graph is left as its best
+        (or `strategy`: betweenness, random) vertices go away."""
+        return self.run("robustness", strategy=strategy, threads=threads, deterministic=deterministic)
 
     # ---- communities
 

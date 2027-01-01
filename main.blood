@@ -1,6 +1,6 @@
 namespace bloodgraph
 
-pub const VERSION: str = "bloodgraph 1.0.1";
+pub const VERSION: str = "bloodgraph 1.1.0";
 
 // Told: the message is already printed. Usage problems exit with 2, data problems with 1.
 pub enum CliErr { Usage, Data, Exited }

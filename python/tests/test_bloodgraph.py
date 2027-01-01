@@ -1,4 +1,4 @@
-import array, inspect, json, pathlib, random, re, subprocess, sys, threading
+import array, inspect, itertools, json, pathlib, random, re, subprocess, sys, threading
 import networkx as nx
 import pytest
 import bloodgraph as bg
@@ -301,3 +301,140 @@ def test_reference_is_complete():
         params = [p for p in inspect.signature(f).parameters.values() if p.name != "self"]
         want = ", ".join(p.name if p.default is p.empty else f"{p.name}={p.default!r}".replace("'", '"') for p in params)
         assert want in calls, f"{name}: docs say {calls}, the code says ({want})"
+
+
+@pytest.fixture()
+def C():
+    rng = random.Random(11)
+    while True:
+        c = nx.gnp_random_graph(40, 0.12, seed=rng.randrange(10 ** 6))
+        if nx.is_connected(c):
+            return c
+
+
+def test_distance_metrics_match_networkx(C):
+    g = bg.from_networkx(C)
+    assert g.radius() == nx.radius(C)
+    assert g.eccentricity() == nx.eccentricity(C)
+    assert g.center() == sorted(nx.center(C))
+    assert g.periphery() == sorted(nx.periphery(C))
+    assert abs(g.average_path_length() - nx.average_shortest_path_length(C)) < 1e-12
+    assert abs(g.wiener_index() - nx.wiener_index(C)) < 1e-9
+    assert abs(g.spectral_radius() - max(nx.linalg.adjacency_spectrum(C).real)) < 1e-6
+    assert abs(g.efficiency()["global_efficiency"] - nx.global_efficiency(C)) < 1e-12
+    assert abs(g.efficiency()["local_efficiency_mean"] - nx.local_efficiency(C)) < 1e-9
+    assert abs(sum(g.efficiency_per_vertex().values()) / len(C) - nx.local_efficiency(C)) < 1e-9
+    sw = g.small_world()
+    assert abs(sw["clustering"] - nx.transitivity(C)) < 1e-9 and sw["sigma"] > 0
+
+
+def test_degree_tail(G):
+    g, U = bg.from_networkx(G), nx.Graph(G)
+    counts = {}
+    for d in g.degree().values():
+        counts[d] = counts.get(d, 0) + 1
+    assert g.degree_distribution() == counts
+    gu = bg.from_networkx(U)  # the tail commands want an undirected graph
+    assert all(phi >= 0 for phi in gu.rich_club().values())
+    fit = gu.powerlaw_fit()
+    assert fit["gamma"] > 0 and fit["n_tail"] >= 1 and 0 <= fit["ks_stat"] <= 1
+    assert abs(gu.assortativity() - nx.degree_assortativity_coefficient(U)) < 1e-7
+
+
+def test_strength_and_neighbor_degree(G):
+    U = nx.Graph(G)
+    g = bg.from_networkx(U)
+    gw = bg.from_networkx(U, weight="weight")
+    close(gw.strength(), {v: sum(d["weight"] for d in U.adj[v].values()) for v in U})
+    close(g.average_neighbor_degree(), nx.average_neighbor_degree(U))
+    want = {k: v for k, v in nx.constraint(U).items() if v == v}  # nx says nan for the isolated vertex
+    close({k: c for k, c in g.constraint().items() if k in want}, want, tol=1e-6)
+
+
+def test_sets_and_covers(G):
+    g, U = bg.from_networkx(G), nx.Graph(G)
+    gu = bg.from_networkx(U)
+    iset = set(gu.independent_set())
+    assert all(not U.has_edge(a, b) for a, b in itertools.combinations(iset, 2))
+    cover = set(gu.vertex_cover())
+    assert all(a in cover or b in cover for a, b in U.edges())
+    m = set(gu.matching())
+    ends = [v for e in m for v in e]
+    assert len(ends) == 2 * len(m) and all(a in cover or b in cover for a, b in m)
+    col = gu.coloring()
+    assert all(col[a] != col[b] for a, b in U.edges())
+    assert gu.bipartite() == nx.is_bipartite(U)
+    assert set(gu.articulation()) == set(nx.articulation_points(U))
+    key = lambda e: tuple(sorted(map(repr, e)))
+    assert {key(e) for e in gu.bridges()} == {key(e) for e in nx.bridges(U)}
+    if G.is_directed():
+        assert g.strong_components() == nx.number_strongly_connected_components(G)
+    else:
+        assert g.strong_components() == nx.number_connected_components(U)
+    if G.is_directed():
+        assert g.has_cycle() == (not nx.is_directed_acyclic_graph(G))
+        d = nx.DiGraph()
+        for u, v, cap in (("a", "b", 3), ("b", "c", 2), ("a", "c", 1), ("c", "b", 4), ("d", "a", 5)):
+            d.add_edge(u, v, capacity=cap)
+        gd = bg.from_networkx(d, weight="capacity")
+        mutual = sum(1 for u, v in d.edges() if d.has_edge(v, u)) // 2
+        assert gd.dyad_census() == {"mutual": mutual, "asymmetric": d.number_of_edges() - 2 * mutual,
+                                    "null": len(d) * (len(d) - 1) // 2 - d.number_of_edges() + mutual}
+        census = gd.triad_census()
+        assert len(census) == 16 and sum(census.values()) == len(d) * (len(d) - 1) * (len(d) - 2) // 6
+        assert gd.triad_census() == census  # the same census twice
+        assert abs(gd.max_flow("a", "c") - nx.maximum_flow_value(d, "a", "c")) < 1e-9
+
+
+def test_flows_and_trees(G):
+    g, U = bg.from_networkx(G), nx.Graph(G)
+    gw = bg.from_networkx(U, weight="weight")
+    assert abs(gw.mst()["total_weight"] - nx.minimum_spanning_tree(U, weight="weight").size(weight="weight")) < 1e-9
+    assert gw.mst()["tree_edges"] == U.number_of_nodes() - nx.number_connected_components(U)
+    dist = g.dijkstra("name 0")
+    want = nx.single_source_dijkstra_path_length(U, "name 0", weight="weight") if False else None
+    unweighted = bg.from_networkx(U).dijkstra("name 0")
+    assert unweighted == dict(nx.single_source_shortest_path_length(U, "name 0"))
+    assert set(dist) == set(nx.descendants(G, "name 0")) | {"name 0"}
+
+
+def test_link_scores_match_networkx(G):
+    U = nx.Graph(G)
+    g = bg.from_networkx(U)
+    a = "name 0"
+    b = next(iter(G[a]))
+    common = len(sorted(nx.common_neighbors(U, a, b)))
+    got = g.link_score(a, b)
+    assert got["common_neighbors"] == common
+    union = len(set(U[a]) | set(U[b]))
+    assert abs(got["jaccard"] - common / union) < 1e-12
+    want_aa = sum(1 / log(U.degree(w)) for w in set(U[a]) & set(U[b]) if U.degree(w) > 1)
+    assert abs(got["adamic_adar"] - want_aa) < 1e-9
+
+
+def test_community_scores(G):
+    g = bg.from_networkx(nx.Graph(G))  # community commands want an undirected graph
+    parts = g.communities()
+    score = g.modularity_score(per_community=True)
+    assert score["num_communities"] >= 1 and len(score["communities"]) == score["num_communities"]
+    assert abs(sum(r["q_contribution"] for r in score["communities"]) - score["modularity_q"]) < 1e-9
+    assert g.modularity_score() == g.modularity_score()  # the same partition twice
+    if G.is_directed():
+        with pytest.raises(bg.BloodGraphError, match="undirected"):
+            bg.from_networkx(G).communities()
+    assert 0 <= g.coverage() <= 1 and set(g.conductance()) == set(range(len(parts)))
+    rows = g.robustness()
+    assert rows and all(0 <= r["lcc_fraction"] <= 1 for r in rows)
+
+
+def test_layout_and_edges(G):
+    g = bg.from_networkx(G)
+    xy = g.layout()
+    assert set(xy) == set(G) and all(len(p) == 2 for p in xy.values())
+    edges = g.edges()
+    if G.is_directed():
+        assert {(u, v) for u, v in edges} == set(G.edges())
+    else:
+        key = lambda e: tuple(sorted(map(repr, e)))
+        assert {key(e) for e in edges} == {key(e) for e in G.edges()}
+    assert set(g.neighbors("name 0")) == set(G["name 0"])
