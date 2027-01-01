@@ -86,6 +86,16 @@ All return `{vertex: score}`.
 | `g.link_score(v, w)` | `{"common_neighbors": ..., "jaccard": ..., "adamic_adar": ..., "resource_allocation": ..., "preferential_attachment": ...}` for one pair |
 | `g.robustness(strategy="degree", threads=1, deterministic=False)` | a list of `{"removed_pct": ..., "lcc_fraction": ...}` rows; `strategy` is `"betweenness"` or `"random"` too |
 
+## New graphs
+
+| Call | Returns |
+|---|---|
+| `g.filter(min_degree=1)` | a new `Graph` without the vertices that had fewer than `min_degree` neighbors |
+| `g.sample(vertices, seed=None)` | a new `Graph` with `vertices` of this one, picked at random; `seed` fixes the pick |
+| `bg.Graph.generate(nodes, m=None, model=None, prob=None, probability_in=None, probability_out=None, blocks=None, seed=None)` | a new `Graph` from a generative model: barabasi-albert (the default), erdos-renyi, watts-strogatz, sbm, configuration, complete, star, grid or random-regular |
+
+Derived graphs keep the engine's own numbering; `list(a_graph)` names every vertex.
+
 ## Communities
 
 | Call | Returns |

@@ -317,20 +317,17 @@ class Graph:
 
     def _dict(self, command, column=None, **flags):
         """{vertex: the named column} from rows that name a vertex."""
-        names = self._all_names()
         if column is None:
             column = command.replace("_", "-")
-        return {names[int(r["vertex"])]: r[column] for r in self.run(command, **flags)}
+        return {self._name(r["vertex"]): r[column] for r in self.run(command, **flags)}
 
     def _named(self, command, **flags):
         """[vertex] from rows that name one in a vertex column."""
-        names = self._all_names()
-        return [names[int(r["vertex"])] for r in self.run(command, **flags)]
+        return [self._name(r["vertex"]) for r in self.run(command, **flags)]
 
     def _flagged(self, command):
         """[vertex] where the command's membership column is set."""
-        names = self._all_names()
-        return [names[int(r["vertex"])] for r in self.run(command, membership=True) if r[command]]
+        return [self._name(r["vertex"]) for r in self.run(command, membership=True) if r[command]]
 
 
     # ---- centrality: {vertex: score}
@@ -536,13 +533,11 @@ class Graph:
 
     def neighbors(self, v):
         """The vertices with an edge to or from v."""
-        names = self._all_names()
-        return [names[int(r["neighbor"])] for r in self.run("neighbors", from_=self._id(v))]
+        return [self._name(r["neighbor"]) for r in self.run("neighbors", from_=self._id(v))]
 
     def edges(self):
         """Every edge once, as (source, target) pairs."""
-        names = self._all_names()
-        return [(names[int(r["source"])], names[int(r["target"])]) for r in self.run("edges")]
+        return [(self._name(r["source"]), self._name(r["target"])) for r in self.run("edges")]
 
     def strong_components(self):
         """How many strongly connected components there are."""
@@ -557,8 +552,7 @@ class Graph:
 
     def bridges(self):
         """The edges whose removal disconnects the graph, as (source, target) pairs."""
-        names = self._all_names()
-        return [(names[int(r["source"])], names[int(r["target"])]) for r in self.run("bridges")]
+        return [(self._name(r["source"]), self._name(r["target"])) for r in self.run("bridges")]
 
     def layout(self, *, threads=1, deterministic=False):
         """{vertex: (x, y)} coordinates for drawing."""
@@ -617,12 +611,11 @@ class Graph:
 
     def matching(self):
         """A maximal matching, as (source, target) pairs."""
-        names = self._all_names()
         mate = {}
         for r in self.run("matching", membership=True):
             if isinstance(r["matching"], int):
-                mate[int(r["vertex"])] = r["matching"]
-        return [(names[a], names[b]) for a, b in sorted(mate.items()) if a < b]
+                mate[self._name(r["vertex"])] = self._name(r["matching"])
+        return [(a, b) for a, b in sorted(mate.items(), key=lambda p: str(p[0])) if str(a) < str(b)]
 
     def vertex_cover(self):
         """A vertex cover at most twice the optimum."""
@@ -661,6 +654,54 @@ class Graph:
         """[{removed_pct, lcc_fraction}]: how much of the graph is left as its best
         (or `strategy`: betweenness, random) vertices go away."""
         return self.run("robustness", strategy=strategy, threads=threads, deterministic=deterministic)
+
+    # ---- new graphs from this one
+
+    def filter(self, *, min_degree=1):
+        """A new Graph with only the vertices that keep `min_degree` neighbors each time
+        one goes away. A repeated save is not needed: the file lives with the Graph."""
+        return self._derived("filter", min_degree=min_degree)
+
+    def sample(self, *, vertices, seed=None):
+        """A new Graph with `vertices` vertices of this one, picked at random;
+        seed fixes the pick."""
+        return self._derived("sample", vertices=vertices, seed=seed)
+
+    @classmethod
+    def generate(cls, *, nodes, m=None, model=None, prob=None, probability_in=None,
+                 probability_out=None, blocks=None, seed=None):
+        """A new Graph from a generative model: barabasi-albert (the default),
+        erdos-renyi, watts-strogatz, sbm, configuration, complete, star, grid or
+        random-regular. The other flags mean what `bloodgraph help generate` says."""
+        folder = tempfile.TemporaryDirectory(prefix="bloodgraph-")
+        out = os.path.join(folder.name, "g.bgraph")
+        args = []
+        if model is not None:
+            args += ["--model", model]
+        args += ["--nodes", nodes]
+        for flag, v in (("--m", m), ("--prob", prob), ("--probability-in", probability_in),
+                        ("--probability-out", probability_out), ("--blocks", blocks), ("--seed", seed)):
+            if v is not None:
+                args += [flag, v]
+        _call("generate", *args, "-o", out)
+        g = cls.__new__(cls)
+        g._names = None
+        g.path = out
+        g._header()
+        g._cleanup = weakref.finalize(g, folder.cleanup)
+        return g
+
+    def _derived(self, command, **flags):
+        """A new Graph from a command that writes one."""
+        folder = tempfile.TemporaryDirectory(prefix="bloodgraph-")
+        out = os.path.join(folder.name, "g.bgraph")
+        _call(command, self.path, "-o", out, *_flags(flags))
+        g = Graph.__new__(Graph)
+        g._names = None
+        g.path = out
+        g._header()
+        g._cleanup = weakref.finalize(g, folder.cleanup)
+        return g
 
     # ---- communities
 

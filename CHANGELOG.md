@@ -1,3 +1,11 @@
+## 1.3.0 — 2027-01-01
+
+### Added
+- Python wrappers for the commands that produce a graph: `g.filter(min_degree=K)`,
+  `g.sample(vertices=N, seed=S)` and `bg.Graph.generate(nodes=N, model=..., seed=S)` each return a
+  new `Graph` whose file lives beside it and is freed with it. The results match the command line
+  byte for byte, and `seed` makes `sample` and `generate` reproducible.
+
 ## 1.2.0 — 2027-01-01
 
 ### Added

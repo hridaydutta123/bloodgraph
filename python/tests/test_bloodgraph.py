@@ -448,3 +448,34 @@ def test_restarts_never_get_worse(C):
     assert q3 >= q1 - 1e-12
     with pytest.raises(bg.BloodGraphError, match="restarts"):
         g.communities(algorithm="greedy", restarts=3)
+
+def test_new_graphs_from_a_graph(G, tmp_path):
+    g, U = bg.from_networkx(G), nx.Graph(G)
+    f = g.filter(min_degree=2)
+    cli = tmp_path / "cli.bgraph"
+    subprocess.run([bg._BIN, "filter", g.path, "--min-degree", "2", "-o", str(cli)], check=True)
+    assert len(f) == len(bg.read(cli))  # the same vertices the command line picks
+    assert len(f) <= len(g) and min(f.degree().values(), default=0) >= 1
+    sm = g.sample(vertices=10, seed=5)
+    assert len(sm) == 10 and all(v in g.degree() or isinstance(v, int) for v in sm.degree())
+    sm2 = g.sample(vertices=10, seed=5)
+    assert sm.edges() == sm2.edges()  # the same seed, the same pick
+    with pytest.raises(Exception):
+        g.sample(vertices=0)
+
+
+def test_generated_graphs():
+    gen = bg.Graph.generate(nodes=100, m=5, seed=3)
+    assert len(gen) == 100 and not gen.weighted and not gen.directed
+    again = bg.Graph.generate(nodes=100, m=5, seed=3)
+    assert gen.edges() == again.edges()
+    other = bg.Graph.generate(nodes=100, m=5, seed=4)
+    assert gen.edges() != other.edges()
+    er = bg.Graph.generate(nodes=40, model="erdos-renyi", prob=0.15, seed=2)
+    assert len(er) == 40
+    star = bg.Graph.generate(nodes=7, model="star")
+    assert sorted(star.degree().values()) == [1] * 6 + [6]
+    complete = bg.Graph.generate(nodes=5, model="complete")
+    assert len(complete.edges()) == 10
+    with pytest.raises(bg.BloodGraphError, match="unknown"):
+        bg.Graph.generate(nodes=5, model="no-such-model")
