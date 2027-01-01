@@ -1284,9 +1284,15 @@ struct Part {
 // ids tend to share neighbors, so this keeps the cache warm. Visiting in id order lets
 // one community snowball along runs of consecutive ids (grids, rings).
 @overflow(wrap)
-fn shuffled(n: u64, run: u64) -> Vec<u32> {
+@overflow(wrap)
+fn mix_seed(seed: u64) -> u64 {
+    0x9E3779B97F4A7C15 ^ (seed * 0x2545F4914F6CDD1D + 0x9E3779B97F4A7C15)
+}
+
+@overflow(wrap)
+fn shuffled(n: u64, run: u64, seed: u64) -> Vec<u32> {
     let o = Vec.with_capacity<u32>(n);
-    let s: u64 = 0x9E3779B97F4A7C15;
+    let s: u64 = if seed == 0 { 0x9E3779B97F4A7C15 } else { mix_seed(seed) };
     let blocks = (n + run - 1) / run;
     let first = Vec.with_capacity<u32>(blocks);
     for b in 0..blocks {
@@ -1322,7 +1328,7 @@ fn shuffled(n: u64, run: u64) -> Vec<u32> {
 
 // Local moving, starting from the partition in `comm` (labels < l.n), until a
 // sweep moves almost nothing. Returns moves made.
-fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
+fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64, seed: u64) -> u64 needs { std.tasks.Tasks } {
     let n = l.n;
     let tot = Vec.zeroed_atomic_u64(n);
     let size = Vec.zeroed_atomic_u32(n);
@@ -1334,7 +1340,7 @@ fn local_move(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: 
         active[v].store(1, .Relaxed);
     }
     let unit = l.weights.len() == 0;
-    let order = shuffled(n, 1024);
+    let order = shuffled(n, 1024, seed);
     let step: u64 = 512;
     let inv: f64 = 1.0 / m2.to_f64();
     let all_moves: u64 = 0;
@@ -1542,7 +1548,7 @@ fn spread(key: u32) -> u64 {
 
 // Local moving with one answer for every number of threads. In each batch the threads
 // only choose, from the state before the batch; the moves are then made in order.
-fn local_move_steady(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64) -> u64 needs { std.tasks.Tasks } {
+fn local_move_steady(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64, seed: u64) -> u64 needs { std.tasks.Tasks } {
     let n = l.n;
     let tot = Vec.zeroed_atomic_u64(n);
     let size = Vec.zeroed_atomic_u32(n);
@@ -1554,7 +1560,7 @@ fn local_move_steady(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, th
         active[v].store(1, .Relaxed);
     }
     let unit = l.weights.len() == 0;
-    let order = shuffled(n, 1024);
+    let order = shuffled(n, 1024, seed);
     let inv: f64 = 1.0 / m2.to_f64();
     let all_moves: u64 = 0;
     for _sweep in 0..32 {
@@ -1654,13 +1660,13 @@ fn local_move_steady(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, th
 }
 
 // With `steady`, the outcome does not depend on the threads. Small levels run on one.
-fn settle(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64, steady: bool) -> u64 needs { std.tasks.Tasks } {
+fn settle(l: view Level, comm: Vec<std.sync.Atomic<u32>>, m2: u64, threads: u64, steady: bool, seed: u64) -> u64 needs { std.tasks.Tasks } {
     if !steady {
-        local_move(l, comm, m2, workers(l.n, threads))
+        local_move(l, comm, m2, workers(l.n, threads), seed)
     } else if l.n < 32768 {
-        local_move(l, comm, m2, 1)
+        local_move(l, comm, m2, 1, seed)
     } else {
-        local_move_steady(l, comm, m2, threads)
+        local_move_steady(l, comm, m2, threads, seed)
     }
 }
 
@@ -1770,12 +1776,10 @@ fn identity(n: u64) -> Vec<std.sync.Atomic<u32>> {
 // Modularity optimization: local moving, fold communities into vertices,
 // repeat until no level moves anything. Deterministic with threads == 1;
 // with more threads, moves race benignly and partitions may vary slightly.
-pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Vec<u64> needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
-    if g.directed {
-        fail bloodgraph.algos.AlgoError.NeedsUndirected;
-    }
+// One louvain pipeline. seed 0 keeps the original vertex order everywhere; another seed
+// shuffles each local move differently, which is where the restarts differ.
+fn louvain_run(g: view bloodgraph.graph.Graph, t: u64, steady: bool, seed: u64) -> Vec<u64> needs { std.tasks.Tasks } {
     let n = g.n;
-    let t = clamp_threads(threads);
     let labels = Vec.with_capacity<u64>(n);
     for v in 0..n {
         labels.push(v);
@@ -1807,7 +1811,7 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Ve
     while levels.len() <= 32 {
         let top = levels.len() - 1;
         let comm = identity(levels[top].n);
-        let moves = settle(levels[top], comm, g.m, t, steady);
+        let moves = settle(levels[top], comm, g.m, t, steady, seed);
         if moves == 0 {
             break;
         }
@@ -1835,7 +1839,7 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Ve
             let c = fold[v].load(.Relaxed).to_u64();
             fine[v].store(part[c].load(.Relaxed), .Relaxed);
         }
-        settle(levels[d], fine, g.m, t, steady);
+        settle(levels[d], fine, g.m, t, steady, seed);
         part = move fine;
     }
     compact(part, n);
@@ -1843,6 +1847,55 @@ pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) -> Ve
         labels[v] = part[v].load(.Relaxed).to_u64();
     }
     labels
+}
+
+// Louvain communities. With restarts above 1 the pipeline runs again from differently
+// shuffled local moves and the partition with the highest modularity wins; a tie keeps
+// the first run, so more restarts can only help.
+pub fn louvain(g: view bloodgraph.graph.Graph, threads: u64, steady: bool, restarts: u64) -> Vec<u64> needs { std.tasks.Tasks } fails { bloodgraph.algos.AlgoError } {
+    if g.directed {
+        fail bloodgraph.algos.AlgoError.NeedsUndirected;
+    }
+    let t = clamp_threads(threads);
+    let best = louvain_run(g, t, steady, 0);
+    let want = std.num.max(restarts, 1);
+    if want == 1 {
+        return best;
+    }
+    let best_q = partition_q(g, best);
+    let best_labels = best;
+    let q = best_q;
+    let winner = best_labels;
+    for r in 1..want {
+        let other = louvain_run(g, t, steady, r);
+        let other_q = partition_q(g, other);
+        if other_q > q {
+            q = other_q;
+            winner = other;
+        }
+    }
+    winner
+}
+
+// The modularity of a partition, on the same terms as the tests' reference and
+// modularity-score: arcs count once per direction, self-loops count as inside.
+fn partition_q(g: view bloodgraph.graph.Graph, labels: Vec<u64>) -> f64 {
+    let inside: f64 = 0.0;
+    let tot = Vec.filled<f64>(g.n, 0.0);
+    for u in 0..g.n {
+        tot[labels[u]] += (g.offsets[u + 1] - g.offsets[u]).to_f64();
+        for i in g.offsets[u]..g.offsets[u + 1] {
+            if labels[g.targets[i].to_u64()] == labels[u] {
+                inside += 1.0;
+            }
+        }
+    }
+    let m2 = g.m.to_f64();
+    let q: f64 = inside / m2;
+    for x in tot.view_of() {
+        q -= (x / m2) * (x / m2);
+    }
+    q
 }
 
 // Racing moves cost the most on coarse levels, where one vertex carries a lot
@@ -1872,7 +1925,7 @@ pub fn label_prop(g: view bloodgraph.graph.Graph, threads: u64, steady: bool) ->
     }
     let t = if steady { 1 } else { clamp_threads(threads) };
     let lab = identity(n);
-    let order = shuffled(n, RUN);
+    let order = shuffled(n, RUN, 0);
     let round: u64 = 0;
     while round < 20 && n > 0 {
         let cursor = std.sync.Atomic.new(0u64);
@@ -1945,7 +1998,7 @@ fn label_prop_steady(g: view bloodgraph.graph.Graph, t: u64) -> Vec<u64> needs {
     let n = g.n;
     let lab = identity(n);
     let next = Vec.zeroed_atomic_u32(n);
-    let order = shuffled(n, RUN);
+    let order = shuffled(n, RUN, 0);
     for r in 0..20 {
         let sum: u64 = 0;
         for b in 0..BATCHES {

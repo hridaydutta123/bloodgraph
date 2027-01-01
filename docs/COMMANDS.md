@@ -63,7 +63,7 @@ scores. `--threads K` uses K processor threads, and `--deterministic` makes the 
 
 | Command | Notes |
 |---|---|
-| `communities [--algorithm label-prop\|louvain\|greedy] [--membership]` | Partition detection; `greedy` = Clauset–Newman–Moore greedy modularity. `--membership` exports vertex→community. |
+| `communities [--algorithm label-prop\|louvain\|greedy] [--membership] [--restarts N]` | Partition detection; `greedy` = Clauset–Newman–Moore greedy modularity. `--membership` exports vertex→community. `--restarts N` (louvain) runs the local moves from N-1 more shuffles and keeps the best partition; ties keep the plain run, so it can only help, at about N times the time. |
 | `conductance`, `coverage`, `modularity-score [--per-community]` | Partition quality on the Louvain partition. |
 
 ## Link prediction / robustness

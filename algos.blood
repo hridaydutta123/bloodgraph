@@ -765,7 +765,7 @@ pub fn induced(g: view bloodgraph.graph.Graph, keep: Vec<bool>) -> bloodgraph.gr
 // ---- Louvain modularity clustering ----
 // Per-vertex community ids. Multi-level implementation: kernels.blood.
 pub fn louvain(g: view bloodgraph.graph.Graph) -> Vec<u64> needs { std.tasks.Tasks } fails { std.NotFound, AlgoError } {
-    bloodgraph.kernels.louvain(g, 1, false)?
+    bloodgraph.kernels.louvain(g, 1, false, 1)?
 }
 
 // ---- Robustness simulation ----

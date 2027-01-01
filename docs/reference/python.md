@@ -90,7 +90,7 @@ All return `{vertex: score}`.
 
 | Call | Returns |
 |---|---|
-| `g.communities(algorithm="louvain", threads=1, deterministic=False)` | A list of sets, largest first. Also `"label-prop"` and `"greedy"`. |
+| `g.communities(algorithm="louvain", restarts=1, threads=1, deterministic=False)` | A list of sets, largest first. Also `"label-prop"` and `"greedy"`. With `restarts` above 1, louvain runs again from differently shuffled local moves and the best partition wins. |
 
 ## Figures
 

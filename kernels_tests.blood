@@ -90,7 +90,7 @@ test "kernels: louvain finds structure on a ring lattice" {
     provide { std.tasks.PoolTasks } {
         let g = bloodgraph.generate.watts_strogatz(5000, 4, 0.01, 1)?;
         for t in 1..=3 {
-            assert modularity(g, louvain(g, t, false)?) > 0.93;
+            assert modularity(g, louvain(g, t, false, 1)?) > 0.93;
         }
     }
 }
@@ -105,11 +105,11 @@ test "kernels: label propagation does not leave singletons" {
 test "kernels: louvain on empty and edgeless graphs" {
     provide { std.tasks.PoolTasks } {
         let e = bloodgraph.graph.new(0, false);
-        assert louvain(e, 2, false)?.len() == 0;
+        assert louvain(e, 2, false, 1)?.len() == 0;
         assert triangles(e, 2)? == 0;
         assert label_prop(e, 2, false).len() == 0;
         let iso = bloodgraph.graph.new(3, false);
-        assert louvain(iso, 2, false)?.len() == 3;
+        assert louvain(iso, 2, false, 1)?.len() == 3;
         assert betweenness(iso, 0, 2, false).len() == 3;
         assert closeness(iso, false, 2)?[1] == 0.0;
     }
@@ -340,6 +340,20 @@ test "kernels: personalized pagerank stays where the walk can go" {
             assert (x[0] + x[1] + x[2] - 1.0).abs() < 1.0e-12;
             assert x[0] > x[1] && (x[1] - x[2]).abs() < 1.0e-9;
             assert x[3] == 0.0 && x[4] == 0.0;
+        }
+    }
+}
+
+test "kernels: louvain restarts never get worse" {
+    provide { std.tasks.PoolTasks } {
+        let g = bloodgraph.generate.barabasi_albert(2000, 6, 3)?;
+        let ts = Vec.new<u64>();
+        ts.push(1u64);
+        ts.push(4u64);
+        for t in ts.view_of() {
+            let one = modularity(g, louvain(g, t, false, 1)?);
+            let many = modularity(g, louvain(g, t, false, 4)?);
+            assert many >= one - 1e-12;
         }
     }
 }

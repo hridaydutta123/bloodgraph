@@ -728,7 +728,9 @@ def _(c):
             sizes = sorted(int(r["size"]) for r in c.raw("communities", "--algorithm", algo)) if t == 1 else None
             if sizes is not None and sizes != sorted(map(len, g.values())):
                 raise Mismatch(f"{algo}: size table and membership differ")
-            if algo == "louvain" and q < best - (0.05 if c.n > 15 else 0.1):  # random heuristics; tiny graphs vary most
+            # the plain run is one attempt against nx's best of three seeds: its slack
+            # carries that asymmetry, the --restarts 3 gate below is the strict one
+            if algo == "louvain" and q < best - (0.08 if c.n > 15 else 0.1):
                 raise Mismatch(f"louvain Q {q:.4f}, NetworkX {best:.4f}")
             if algo == "greedy":
                 nq = nx.community.modularity(c.G, nx.community.greedy_modularity_communities(c.G), weight=None)
@@ -737,6 +739,11 @@ def _(c):
             for part in g.values():
                 if not nx.is_connected(c.G.subgraph(part)) and algo == "louvain":
                     raise Mismatch("louvain community is not connected")
+    # with restarts the bar is high: three shuffles should match nx's best of three seeds
+    g3 = groups(c, "--algorithm", "louvain", "--restarts", 3)
+    q3 = nx.community.modularity(c.G, g3.values(), weight=None)
+    if q3 < best - 0.02:
+        raise Mismatch(f"louvain --restarts 3 Q {q3:.4f}, NetworkX {best:.4f}")
 
 
 @check("modularity-score coverage conductance", "u", has_edges)

@@ -1,3 +1,12 @@
+## 1.2.0 — 2027-01-01
+
+### Added
+- `communities --restarts N` (louvain). After the plain run the local moves run again from N-1
+  more shuffles and the partition with the highest modularity wins; a tie keeps the plain run, so
+  more restarts can only help, at about N times the time. On the graphs the audit flags, three
+  restarts beat NetworkX's best of three seeds: 0.2998 against 0.2799 where a single run found
+  0.2237. The Python call is `g.communities(restarts=N)`.
+
 ## 1.1.0 — 2027-01-01
 
 ### Added

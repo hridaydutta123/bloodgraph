@@ -144,7 +144,8 @@
   "bridges": [],
   "communities": [
    "--algorithm",
-   "--membership"
+   "--membership",
+   "--restarts"
   ],
   "conductance": [],
   "coverage": [],
@@ -597,7 +598,7 @@
   "Graph.closeness": "(self, *, weighted=False, threads=1)",
   "Graph.clustering": "(self, *, threads=1)",
   "Graph.coloring": "(self)",
-  "Graph.communities": "(self, algorithm='louvain', *, threads=1, deterministic=False)",
+  "Graph.communities": "(self, algorithm='louvain', *, restarts=1, threads=1, deterministic=False)",
   "Graph.component_sets": "(self, *, threads=1)",
   "Graph.components": "(self, *, threads=1)",
   "Graph.conductance": "(self, *, threads=1)",

@@ -664,11 +664,16 @@ class Graph:
 
     # ---- communities
 
-    def communities(self, algorithm="louvain", *, threads=1, deterministic=False):
+    def communities(self, algorithm="louvain", *, restarts=1, threads=1, deterministic=False):
         """List of vertex sets, largest first: louvain, greedy or label-prop.
 
         With several threads the sets vary slightly from run to run, unless deterministic=True."""
-        return _groups(*self._columns("communities", algorithm=algorithm, membership=True, threads=threads, deterministic=deterministic))
+        flags = {"algorithm": algorithm, "membership": True, "threads": threads, "deterministic": deterministic}
+        if restarts != 1:
+            if algorithm != "louvain":
+                raise BloodGraphError("restarts apply to louvain")
+            flags["restarts"] = restarts
+        return _groups(*self._columns("communities", **flags))
 
 
     # ---- figures

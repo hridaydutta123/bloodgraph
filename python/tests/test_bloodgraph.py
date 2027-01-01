@@ -438,3 +438,13 @@ def test_layout_and_edges(G):
         key = lambda e: tuple(sorted(map(repr, e)))
         assert {key(e) for e in edges} == {key(e) for e in G.edges()}
     assert set(g.neighbors("name 0")) == set(G["name 0"])
+
+def test_restarts_never_get_worse(C):
+    g = bg.from_networkx(C)
+    one = g.communities(deterministic=True)
+    many = g.communities(restarts=3, deterministic=True)
+    q1 = nx.community.modularity(C, one)
+    q3 = nx.community.modularity(C, many)
+    assert q3 >= q1 - 1e-12
+    with pytest.raises(bg.BloodGraphError, match="restarts"):
+        g.communities(algorithm="greedy", restarts=3)
